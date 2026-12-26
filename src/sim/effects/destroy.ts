@@ -37,8 +37,9 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
   if (od?.effects?.length) area(od.radius ?? 1, od.effects);
   // Whatever was burning leaves its fire behind (an oil barrel bursts into a pool of flame).
   if ((e.status.burning ?? 0) > 0) area(1.2, [{ type: 'heat', amount: 1 }]);
-  const drops: LooseStack[] = od?.loot ? rollLoot(content, od.loot, ctx.rng, e.deep) : [];
-  if (def.container && e.container && !e.container.opened) drops.push(...rollLoot(content, def.container.loot, ctx.rng, e.deep));
+  // (Smashed open it gives what opening it would have, once; already emptied, nothing.)
+  const holds = def.container && e.container ? (e.container.opened ? undefined : def.container.loot) : od?.loot;
+  const drops: LooseStack[] = holds ? rollLoot(content, holds, ctx.rng, e.deep) : [];
   // Whatever it wore or held may be found on it.
   for (const id of [...Object.values(e.worn ?? {}), ...(e.actor?.weapon && !itemDef(content, e.actor.weapon)?.burns ? [e.actor.weapon] : []), ...(e.actor?.sheathed ? [e.actor.sheathed] : [])]) if (ctx.rng.chance(content.gear.rules.dropChance)) drops.push({ id, count: 1 });
   // Broken or butchered, its stuff yields to whoever did it (hide to a knife, planks to an axe).

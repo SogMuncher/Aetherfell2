@@ -3,17 +3,18 @@ import type { BehaviourDef, Entity, ItemId, SimContext } from '../../types';
 import { atWork } from '../rpg/crafting';
 import { addItem, countItem, removeItem, countKind, plainest } from '../../types';
 import { dirAngle, fireIn, hauntNow, isNight, itemDef, madeCount, shortOf, spotYield, thingDef, waysBy, workplaceIn, yieldsOf } from '../../content';
-import { isFood, rackWants, storeNear } from '../stores';
+import { isFood, rackWants, spareIn, storeNear } from '../stores';
 import { fishable } from '../shoals';
 import { fishFrom, rodOn } from './anglers';
 import { openStore } from './storeHands';
 import { chop, isTimber, stoke, woodChore } from './woodwork';
+import { armUp, bank, nurse, nurseNow, shopNow } from './shopHands';
 import { type Senses, go, goVia } from './senses';
 
 type Def = Extract<BehaviourDef, { do: 'chores' }>;
 const HUNGER = 'hunger';
 
-type Chore = NonNullable<Entity['ai']>['chore'];
+export type Chore = NonNullable<Entity['ai']>['chore'];
 
 /**
  * One job at a time (`ai.chore`), each seen through with real things in the hands:
@@ -25,6 +26,7 @@ type Chore = NonNullable<Entity['ai']>['chore'];
  * - fetch: at their work with the rack short of what their role keeps (or their recipes take) and the store holding
  *   it, they walk there, take it, and carry it back in hand to the rack.
  * - feed: hungry with no food on them, they walk to the nearest store that has some and take what they keep on them.
+ * - bank, nurse, arm: a seller's takings and bought-in wares to the store, a healer's draught to the badly hurt, a guard's pick of the racks (shopHands.ts).
  * Done, or past `until`, the hands go back to what they held before.
  */
 export function chores(s: Senses, b: Def): boolean {
@@ -53,6 +55,8 @@ export function chores(s: Senses, b: Def): boolean {
     const st = storeNear(ctx.state, ctx.content, n.locationId, me.pos.x, me.pos.y, true, (o) => !!o.stored?.some((it) => isFood(ctx.content, it.id)));
     if (st) return start(s, { job: 'feed', x: st.pos.x, y: st.pos.y, store: st.id, until: ctx.state.tick + 20 * 150 });
   }
+  const sick = nurseNow(s);
+  if (sick) return start(s, sick);
   const carried = yieldsIn(s);
   // A full load, or food past their own (bought in), goes to the store straight away; other work starts now and then.
   const due = carried >= b.load || carried > yieldsOnly(s);
@@ -67,6 +71,8 @@ export function chores(s: Senses, b: Def): boolean {
     if (st && Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) <= b.reach) return start(s, { job: 'haul', x: st.pos.x, y: st.pos.y, store: st.id, until: ctx.state.tick + 20 * 120 });
   }
   if (Math.hypot(spot.x - me.pos.x, spot.y - me.pos.y) > 3) return false;
+  const shop = shopNow(s, b.reach, spot);
+  if (shop) return start(s, shop);
   const bench = benchNow(ctx, me);
   if (bench) return start(s, { job: 'make', x: bench.pos.x, y: bench.pos.y, store: bench.id, until: ctx.state.tick + 20 * 20 });
   const st = storeNear(ctx.state, ctx.content, n.locationId, me.pos.x, me.pos.y, true);
@@ -80,7 +86,7 @@ export function chores(s: Senses, b: Def): boolean {
 }
 
 const doing = (s: Senses, c: NonNullable<Chore>): boolean =>
-  c.job === 'stoke' ? stoke(s, c) : c.job === 'chop' ? chop(s, c, reap) : c.job === 'reap' ? reap(s, c) : c.job === 'angle' ? fishFrom(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : c.job === 'make' ? toBench(s, c) : fetch(s, c);
+  c.job === 'stoke' ? stoke(s, c) : c.job === 'chop' ? chop(s, c, reap) : c.job === 'reap' ? reap(s, c) : c.job === 'angle' ? fishFrom(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : c.job === 'make' ? toBench(s, c) : c.job === 'bank' ? bank(s, c) : c.job === 'nurse' ? nurse(s, c) : c.job === 'arm' ? armUp(s, c) : fetch(s, c);
 
 function start(s: Senses, c: NonNullable<Chore>): boolean {
   s.me.ai.chore = c;
@@ -179,15 +185,19 @@ function fetch(s: Senses, c: NonNullable<Chore>): boolean {
     if (!st?.stored || st.dead) return false;
     const reach = thingDef(ctx.content, st.def).body.radius + 1.1;
     if (Math.hypot(st.pos.x - me.pos.x, st.pos.y - me.pos.y) > reach) return goVia(s, 'goto', { x: st.pos.x, y: st.pos.y });
-    const k = Math.min(c.n ?? 1, countItem(st.stored, id));
+    // (Silver: never the last the town keeps, whoever else has been at it since.)
+    const k = Math.min(c.n ?? 1, id === ctx.content.rules.currency ? spareIn(ctx.content, st) : countItem(st.stored, id));
     if (k <= 0 || !removeItem(st.stored, id, k)) return false;
+    c.n = k;
     openStore(s, st);
     addItem(me.actor.inventory, id, k);
     takeInHand(ctx, me, id);
     c.got = true;
   }
   if (Math.hypot(c.x - me.pos.x, c.y - me.pos.y) > 1.5) return goVia(s, 'goto', { x: c.x, y: c.y });
-  const have = countItem(me.actor.inventory, id);
+  // (Of silver only what was fetched: the rest in the bag is their own.)
+  const have = id === ctx.content.rules.currency ? Math.min(countItem(me.actor.inventory, id), (c.n ?? 1) - (me.actor.weapon === id ? 1 : 0)) : countItem(me.actor.inventory, id);
+  delete c.got;
   if (have > 0 && removeItem(me.actor.inventory, id, have)) addItem(me.npc.stock, id, have);
   if (me.actor.weapon === id) {
     addItem(me.npc.stock, id, 1);
@@ -227,6 +237,18 @@ function toBench(s: Senses, c: NonNullable<Chore>): boolean {
 
 /** The chore over: what is left in hand goes in the bag and the hand takes back what was put away for it. */
 function end(ctx: SimContext, e: Entity): void {
+  const c = e.ai?.chore;
+  // Called away with the town's silver or a ware off the rack on them: it is still the rack's.
+  if (c?.got && c.item && e.npc && e.actor) {
+    let n = c.n ?? 1;
+    if (e.actor.weapon === c.item) {
+      addItem(e.npc.stock, c.item, 1);
+      e.actor.weapon = null;
+      n--;
+    }
+    const k = Math.min(n, countItem(e.actor.inventory, c.item));
+    if (k > 0 && removeItem(e.actor.inventory, c.item, k)) addItem(e.npc.stock, c.item, k);
+  }
   if (e.ai) delete e.ai.chore;
   emptyHand(ctx, e);
 }

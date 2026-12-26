@@ -217,8 +217,8 @@ export const RULES: RulesDef = {
   crafting: { reach: 1.5, xp: 1.5, faster: 0.06, heatReach: 3, watch: 20, placeReach: 3.5, kitDistance: 3, stroke: 14, lay: 6, raise: { cells: 6, reach: 3 }, patch: { reach: 3, cells: { cloth: 330, wood: 75 }, loads: 12 }, grade: { perLevel: 3, inputs: 1, tool: 0.5, worn: { below: 0.25, grade: -0.25 }, kin: 0.25, kinMost: 2, battered: { below: 0.5, grade: -0.5 }, spread: 0.75 },
     paces: { rush: { name: 'Rush it', time: 0.6, grade: -0.75 }, care: { name: 'Take your time', time: 1.6, grade: 0.6 } },
     misfire: { base: 0.15, perStrength: 0.12, perLevel: 0.05, radius: 2.5, burst: 0.5 } },
-  places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, fortune: [0.5, 1.7], racks: { perWealth: 1.6, most: 1.3, change: 0.2 }, reach: 60, outside: 80, share: { of: 0.3, reach: 40 }, wealth: [0.3, 1.6], keepIn: 0.6, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
-    goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, own: 2, bite: 0.6, price: [0.75, 1.8] },
+  places: { every: 1200, log: 6, fresh: 4, calm: 0.25, forget: 0.03, purse: 12, till: { share: 0.25, range: [12, 60], keep: 0.35, shelf: 5 }, fortune: [0.5, 1.7], racks: { perWealth: 1.6, most: 1.3, change: 0.2 }, reach: 60, outside: 80, share: { of: 0.3, reach: 40 }, wealth: [0.3, 1.6], keepIn: 0.6, settle: { safety: 0.7, perDay: 0.6, each: 0.15 },
+    goods: { eat: 0.3, larder: 3, food: 'bread', field: 0.02, start: 0.5, cap: 2, loose: 12, most: 10, unseen: 3, pang: 0.25, own: 2, fetch: 160, bite: 0.6, price: [0.75, 1.8] },
     quests: { fresh: 4, stale: 6, reach: 14, open: 3, every: 2, liked: 0.6 } },
   family: {
     grown: 12, clings: 0.5, span: [45, 75], old: { role: 'elder', days: 12 }, size: [0.4, 0.88],
@@ -266,7 +266,7 @@ export const RULES: RulesDef = {
   tunes: { phrase: 40, reach: 9, gives: 'heartened', each: 120, most: 6000, company: 0.01, coin: 0.02, charm: 0.1, keep: 10, crowd: 6, xp: 0.05, round: 5, song: 15, warms: 0.08, sung: 'sung' },
   groups: {
     every: 20,
-    spare: 0.5,
+    spare: 0.5, arms: 2,
     // Ground bands fold by rules.awake (200): past it their people would stand frozen. How many are about is the `bodies` budget, nearest first.
     ways: { sky: { show: 300, fold: 420, most: 10, call: 260, talk: 3000, board: 0 }, ground: { show: 170, fold: 200, most: 12, call: 60, talk: 1500, board: 25 }, sea: { show: 300, fold: 420, most: 8, call: 170, talk: 3000, board: 25 } },
     bodies: 90,

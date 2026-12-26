@@ -273,6 +273,12 @@ export const TALK: TalkDef = {
       price: ['I can spare some {item}. {price} coin and it is yours.', 'Aye, {item}. Call it {price} coin.', 'For you? {price} coin for the {item}.'],
       none: ['Sorry, I need what I have.', 'Not today. I am short myself.', 'I have none to spare.'],
     },
+    fund: {
+      label: 'I have more to sell than you have silver. (Up to {n}c more from the town store)',
+      go: ['The town keeps silver for that. Wait here, I will fetch it.', 'More than I keep by me. Give me a moment, the store has it.', 'Worth asking the town for. Do not go anywhere.'],
+      nurse: ['Drink this. Slowly.', 'Here, all of it. You will live.', 'Hold still and swallow.'],
+      arm: ['The town paid good silver for this {item}. It is on the wall tonight.', 'Now that is a better {item} than I had.', 'I will take the {item}. Put my old one on the rack.'],
+    },
     visit: {
       offer: ['{item} from {name}, {n} of them, good as you will find. {price} coin?', 'Fresh in with {name}: {item}, {n} of them. {price} coin takes the lot.', 'You will want this {item}. {price} coin for {n}.'],
       ask: ['Have you {item} to spare? We are short aboard.', 'We could use {item}. What will you take?', 'Any {item}? We pay in silver.'],

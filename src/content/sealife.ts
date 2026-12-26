@@ -158,7 +158,7 @@ export const SEA_LOOT: Record<string, LootDef> = {
   seal: { entries: [{ item: 'sealMeat', min: 1, max: 2, chance: 1 }, { item: 'blubber', min: 1, max: 3, chance: 1 }, { item: 'sealPelt', min: 1, max: 1, chance: 1 }] },
   shark: { entries: [{ item: 'sharkMeat', min: 2, max: 3, chance: 1 }, { item: 'blubber', min: 1, max: 1, chance: 0.6 }, { item: 'sharkSkin', min: 1, max: 2, chance: 1 }] },
   // Its belly holds what it took off the boats before yours.
-  seaSerpent: { entries: [{ item: 'serpentHide', min: 6, max: 9, chance: 1 }, { item: 'serpentTooth', min: 2, max: 4, chance: 1 }, { item: 'serpentMeat', min: 3, max: 5, chance: 1 }, { item: 'coin', min: 20, max: 90, chance: 0.8 }, { item: 'darkPearl', min: 1, max: 2, chance: 0.5 }, { item: '', gear: { qualities: ['fine', 'masterwork'] }, min: 1, max: 1, chance: 0.5 }] },
+  seaSerpent: { entries: [{ item: 'serpentHide', min: 6, max: 9, chance: 1 }, { item: 'serpentTooth', min: 2, max: 4, chance: 1 }, { item: 'serpentMeat', min: 3, max: 5, chance: 1 }, { item: 'coin', min: 20, max: 90, chance: 0.8 }, { item: 'darkPearl', min: 1, max: 2, chance: 0.5 }, { item: '', gear: { qualities: ['common', 'fine'], wear: [0.04, 0.24] }, min: 1, max: 1, chance: 0.5 }] },
 };
 
 export const SEA_RECIPES: Record<string, RecipeDef> = {

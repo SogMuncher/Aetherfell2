@@ -40,7 +40,10 @@ if (v) {
         store.stored = [...(store.stored ?? []).filter((s) => s.id !== CONTENT.rules.currency), { id: CONTENT.rules.currency, count: Math.round((store.founded ?? 100) * wealth) }];
         later(1);
       }
-      return { quality: mean(rack()), price: dearAt(sim.state, CONTENT, seller, kind) };
+      const quality = mean(rack());
+      // (What the store happens to hold of the kind moves its price too: asked with none there.)
+      store.stored = (store.stored ?? []).filter((s) => !s.id.startsWith('gear:cuirass:leather'));
+      return { quality, price: dearAt(sim.state, CONTENT, seller, kind) };
     };
     const [lean, flush] = [after(0.3), after(1.6)];
     check('days on, a town fallen poor has crude pieces hanging and one grown rich fine ones', lean.quality < 0 && flush.quality > 0, `${lean.quality.toFixed(2)} against ${flush.quality.toFixed(2)}`);

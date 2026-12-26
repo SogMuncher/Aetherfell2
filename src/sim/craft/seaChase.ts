@@ -227,8 +227,10 @@ export function hunt(ctx: SimContext, f: Group, ship: Entity, hands: readonly En
     // A hook that missed is wound in for another throw.
     const hook = ctx.query.near(p.x, p.y, 40).find((o) => o.tether?.craft === ship.id && thingDef(ctx.content, o.def).hooks);
     if (hook && hook.aboard !== ship.id && !hook.tether?.reel && Math.abs(hook.vz) < 1) haulIn(ctx, ship, hook.def);
-    const thrower = hands.filter((h) => boards(h) && h.aboard === ship.id).sort((a, b) => offHull(q, qd, a.pos.x, a.pos.y) - offHull(q, qd, b.pos.x, b.pos.y))[0];
-    if (thrower && offHull(q, qd, thrower.pos.x, thrower.pos.y) < THROW) {
+    // (With all her boarders over already, whoever is left aboard throws.)
+    const off = (h: Entity): number => offHull(q, qd, h.pos.x, h.pos.y);
+    const thrower = hands.filter((h) => h.aboard === ship.id && off(h) < THROW).sort((a, b) => Number(boards(b)) - Number(boards(a)) || off(a) - off(b))[0];
+    if (thrower) {
       const deck = [...(qd.walk?.points ?? [])].map((w) => ({ ...aboard(q, qd, w[0], w[1]), z: q.z + w[2] + 0.2 })).sort((a, b) => Math.hypot(a.x - thrower.pos.x, a.y - thrower.pos.y) - Math.hypot(b.x - thrower.pos.x, b.y - thrower.pos.y))[0];
       if (deck && heave(ctx, ship, thrower, { ...deck, vx: q.craft?.vel.x ?? 0, vy: q.craft?.vel.y ?? 0 })) f.chase = Math.max(f.chase ?? 0, state.tick - CHASE + FIGHT);
     }

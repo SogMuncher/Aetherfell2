@@ -147,8 +147,9 @@
   Trade (`trade.ts`, words and numbers `talk.trade`): every person has "Let us trade.", a trade box (`DialogueView.trade`)
   of their goods (rack `npc.stock` + bag, coin too) and your bag; input `barter` {give, take}. They ask value x (1 + ask
   - regard - their want of coin), pay value x (pay + regard + `RoleDef.trade.favours` + need it eases, via `sate` effects).
-  Short within `tolerance` they deal but like you less; overpay or gift warms them. Coin and need-easing goods go to their
-  bag, the rest on the rack. `trade.mend` (smith) and `trade.tend` (healer: effects on you) are priced the same way.
+  Short within `tolerance` they deal but like you less; overpay or gift warms them. Need-easing goods go to their
+  bag, the rest on the rack. A seller's silver is the till (coin on the rack, `rules.places.till`): made up from and paid back into the town store by hand (`sim/ai/shopHands.ts`, unseen: placeGoods), never the store's last
+  `keep`; option `fund` sends them for more when you bring something dear. Bought-in wares (`boughtIn`) go on to the store past `shelf` stacks, onto the watch (role `arms`) and out with caravans (`rules.groups.arms`); a healer takes `tend.gives` off the shelf to the badly hurt. Check: `shopSmoke`. `trade.mend` (smith) and `trade.tend` (healer: effects on you) are priced the same way.
   `channel` items are read for that long (hurt = broken off, rpgSystem). Check: `tradeSmoke`.
 - Travel scroll (`ItemDef.picks`, sim/wayfaring.ts, check `scrollSmoke`): using it opens a page (a `DialogueView` whose speaker is the reader)
   of the land's discovered places, towns first, then nearest; picking starts the reading (`actor.using.to`). It sets you in a town's square,

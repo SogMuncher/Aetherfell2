@@ -70,7 +70,7 @@ export function takeFinds(ctx: SimContext, g: Group, loc: Location, share: numbe
 }
 
 /** These are among what it sells from now on, wherever it lands. */
-function noteHaul(g: Group, ids: readonly ItemId[]): void {
+export function noteHaul(g: Group, ids: readonly ItemId[]): void {
   if (ids.length) g.haul = [...new Set([...(g.haul ?? []), ...ids.map(ungraded)])];
 }
 

@@ -151,6 +151,27 @@ export const UNDER_PROPS: Record<ArtId, ArtDef> = {
       ] },
     ],
   },
+  // Emptied long ago: bare wood.
+  weaponRackOpen: {
+    ppm: 20,
+    variants: 3,
+    colors: { wood: ['@plank'] },
+    parts: [
+      { shape: 'box', align: true, size: [0.12, 0.03, 0.45], color: 'wood', surface: 'wood' },
+      { shape: 'box', align: true, count: 2, spread: 0.8, turn: 90, size: [0.04, 0.6, 0.04], color: 'wood', surface: 'wood' },
+      { shape: 'box', align: true, size: [0.05, 0.03, 0.45], raise: 1.1, color: 'wood', surface: 'wood' },
+    ],
+  },
+  lecternOpen: {
+    ppm: 20,
+    variants: 3,
+    colors: { wood: ['@plank'] },
+    parts: [
+      { shape: 'box', align: true, size: [0.2, 0.03, 0.2], color: 'wood', surface: 'wood' },
+      { shape: 'box', align: true, size: [0.05, 0.5, 0.05], color: 'wood', surface: 'wood' },
+      { shape: 'box', align: true, size: [0.2, 0.03, 0.26], raise: 1.02, lean: -20, color: 'wood', surface: 'wood' },
+    ],
+  },
   plateSpike: plate(['#9a9a9a', '#b0b0b0']),
   plateFrost: plate(['#80c8f0', '#a0d8ff']),
   plateGust: plate(['#c8e8d0', '#a8d8b8']),

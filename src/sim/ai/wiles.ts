@@ -50,8 +50,8 @@ function head(s: Senses, to: Vec2, foe: Entity): true {
 
 export function mend(s: Senses, b: Def<'mend'>): boolean {
   const { me, ctx } = s;
-  // On its knees it stays there till it is let go.
-  if (me.ai.yielded || me.hp >= me.maxHp * b.below) return false;
+  // (Down on their knees they stay there till they are let go: resting would hold them on the spot.)
+  if (me.hp >= me.maxHp * b.below || me.ai.yielded) return false;
   // One that has had enough leaves the field before it rests (sim/routed.ts).
   if (me.ai.beaten && me.ai.trek && Math.hypot(me.ai.trek.x - me.pos.x, me.ai.trek.y - me.pos.y) > 10) return false;
   // Not what a full belly would refuse: they would stand with it in their hand until they bled out.

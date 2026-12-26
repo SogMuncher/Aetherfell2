@@ -19,7 +19,7 @@ export interface TradeDef {
   /** Tends your body for a price: `use` lands on you like a draught; `whole` when there is nothing to tend. */
   /** Teaches the first of `recipes` you do not know for a price ({what}, {price} in the label). */
   teach?: { recipes: readonly string[]; label: string; price: number; done: string; broke: string; ask: { label: string; say: string } };
-  tend?: { label: string; /** The same for another of the party ({who}): a hired hand, a horse. */ other: string; doneOther: string; price: number; use: Effect[]; done: string; broke: string; whole: string };
+  tend?: { label: string; /** The same for another of the party ({who}): a hired hand, a horse. */ other: string; doneOther: string; price: number; use: Effect[]; /** What they take off the rack to the badly hurt of their own place (sim/ai/shopHands.ts). */ gives?: ItemId; done: string; broke: string; whole: string };
   /** What they make at their workplace from what is on their rack: kept `keep` of each there, and made to order for a fee + the goods ({what}, {price}). */
   make?: { recipes: readonly string[]; keep: number; label: string; price: number; done: string; busy: string; out: string; broke: string };
   /** Lets you work at their workplace for `seconds` ({what}, {price} in the label); while they stand by it, it is theirs. */
@@ -35,6 +35,8 @@ export interface RoleDef {
   yields?: ItemStack[];
   /** What they carry for their work from the start (a farmer's sickle): in the bag, taken in hand for the job, made up from their place's store. */
   tools?: readonly ItemId[];
+  /** Takes better arms and armour than their own off the racks of the place's sellers, of what was bought in or made beyond their usual stock (sim/ai/shopHands.ts). */
+  arms?: true;
   /** Their yield grows in the place's fields: burnt rows not yet sown again cut it (rules.places.goods.field). */
   fields?: true;
   trade?: TradeDef;
@@ -177,6 +179,8 @@ export interface TradeRules {
   folk: { price: readonly string[]; none: readonly string[] };
   /** A visiting trader offering its goods ({item}, {n}, {price}, {name}) and asking for what it came to buy ({item}). */
   visit: { offer: readonly string[]; ask: readonly string[] };
+  /** Asking a seller to go for more silver ({n}), what they say, and what a healer says bringing a draught and a guard taking up arms ({item}). */
+  fund: { label: string; go: readonly string[]; nurse: readonly string[]; arm: readonly string[] };
 }
 
 /** When people strike up talk with each other and what about; asks and reactions are bark moments `ask.<topic>` / `react.<topic>` / `heard`. */

@@ -1,6 +1,11 @@
 import type { LootDef, LootId } from '../types';
 
-/** Drop tables: each entry rolls on its own. */
+// How sound old gear is found (share of its durability left): BROKEN is as good as scrap till someone melts or mends it, USED has seen work.
+const BROKEN: [number, number] = [0.04, 0.24];
+const USED: [number, number] = [0.45, 0.85];
+const METALS = ['bronze', 'iron', 'steel'];
+
+/** Drop tables: each entry rolls on its own. Finds are mostly stuff and broken things: sound arms and the best of them come from a maker's hands. */
 export const LOOT: Record<LootId, LootDef> = {
   // What broken stuff yields (materials' and tiles' `yield`), rolled where it gave way.
   'yield.timber': { entries: [{ item: 'log', min: 2, max: 3, chance: 1 }] },
@@ -28,7 +33,7 @@ export const LOOT: Record<LootId, LootDef> = {
   'yield.deadwood': { entries: [{ item: 'log', min: 1, max: 2, chance: 1 }, { item: 'caveCaps', min: 1, max: 2, chance: 0.2 }] },
   'yield.stump': { entries: [{ item: 'log', min: 1, max: 1, chance: 1 }] },
   'yield.crystals': { entries: [{ item: 'aetherCrystal', min: 1, max: 1, chance: 0.15 }, { item: 'roughStone', min: 1, max: 2, chance: 0.8 }, { item: 'flint', min: 1, max: 2, chance: 0.4 }] },
-  'yield.bones': { entries: [{ item: 'coin', min: 3, max: 16, chance: 0.5 }, { item: '', gear: { qualities: ['crude', 'common'] }, min: 1, max: 1, chance: 0.2 }] },
+  'yield.bones': { entries: [{ item: 'coin', min: 3, max: 16, chance: 0.5 }, { item: '', gear: { qualities: ['crude', 'common'], wear: BROKEN }, min: 1, max: 1, chance: 0.2 }] },
   'yield.fibre': { entries: [{ item: 'fibre', min: 2, max: 3, chance: 1 }] },
   mine: { entries: [{ item: 'copperOre', min: 1, max: 3, chance: 0.7 }, { item: 'ironOre', min: 1, max: 3, chance: 0.5, deep: 0.3 }, { item: 'silverOre', min: 1, max: 2, chance: 0.3, deep: 0.6 }, { item: 'aetherCrystal', min: 1, max: 1, chance: 0.2, deep: 0.8 }] },
   // A day's picking in the wild (needs.ts forage).
@@ -36,7 +41,7 @@ export const LOOT: Record<LootId, LootDef> = {
   traderCart: { entries: [{ item: 'plank', min: 4, max: 10, chance: 0.6 }, { item: 'ironBar', min: 1, max: 3, chance: 0.4 }, { item: 'cloth', min: 1, max: 4, chance: 0.5 }, { item: 'leather', min: 1, max: 3, chance: 0.4 }, { item: 'bread', min: 2, max: 6, chance: 0.6 }, { item: 'coin', min: 10, max: 40, chance: 0.5 }, { item: 'spicedCider', min: 1, max: 3, chance: 0.4 }, { item: 'bronzeBar', min: 1, max: 2, chance: 0.25 }, { item: 'bandage', min: 1, max: 3, chance: 0.3 }, { item: 'antidote', min: 1, max: 1, chance: 0.2 }] },
   wolf: { entries: [{ item: 'wolfPelt', min: 1, max: 1, chance: 1 }] },
   // What the blind hunters carried off from those who came down before: their coin, now and then a lost piece of gear.
-  paleHunter: { entries: [{ item: 'coin', min: 2, max: 14, chance: 0.5 }, { item: '', gear: { qualities: ['fine', 'masterwork'] }, min: 1, max: 1, chance: 0.12, deep: 0.7 }] },
+  paleHunter: { entries: [{ item: 'coin', min: 2, max: 14, chance: 0.5 }, { item: '', gear: { qualities: ['fine'], wear: BROKEN }, min: 1, max: 1, chance: 0.15, deep: 0.7 }] },
   deer: { entries: [{ item: 'venison', min: 2, max: 2, chance: 1 }] },
   finch: { entries: [{ item: 'feather', min: 1, max: 1, chance: 0.4 }] },
   crow: { entries: [{ item: 'feather', min: 1, max: 2, chance: 1 }] },
@@ -59,7 +64,7 @@ export const LOOT: Record<LootId, LootDef> = {
   raiderBag: {
     entries: [
       { item: 'coin', min: 3, max: 12, chance: 0.9 },
-      { item: 'healingDraught', min: 1, max: 1, chance: 0.2 },
+      { item: 'healingDraught', min: 1, max: 1, chance: 0.08 },
       { item: 'firePot', min: 1, max: 2, chance: 0.35 },
       { item: 'oilFlask', min: 1, max: 1, chance: 0.25 },
       { item: 'torch', min: 1, max: 2, chance: 0.5 },
@@ -69,10 +74,10 @@ export const LOOT: Record<LootId, LootDef> = {
   },
   raider: {
     entries: [
-      { item: '', gear: { region: 'hand', qualities: ['crude'] }, min: 1, max: 1, chance: 0.3 },
-      { item: '', gear: { region: 'hand', qualities: ['common', 'fine'] }, min: 1, max: 1, chance: 0.08 },
+      { item: '', gear: { region: 'hand', qualities: ['crude'], wear: BROKEN }, min: 1, max: 1, chance: 0.3 },
+      { item: '', gear: { region: 'hand', qualities: ['common', 'fine'], wear: USED }, min: 1, max: 1, chance: 0.08 },
       // What they wear drops with them (gear rules); this is a spare piece they carried.
-      { item: '', gear: { qualities: ['crude', 'common'] }, min: 1, max: 1, chance: 0.12 },
+      { item: '', gear: { qualities: ['crude', 'common'], wear: USED }, min: 1, max: 1, chance: 0.12 },
     ],
   },
   crate: {
@@ -96,7 +101,7 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'bread', min: 1, max: 3, chance: 0.7 },
       { item: 'coin', min: 1, max: 8, chance: 0.5 },
       { item: 'oilFlask', min: 1, max: 1, chance: 0.2 },
-      { item: 'healingDraught', min: 1, max: 1, chance: 0.12 },
+      { item: 'healingDraught', min: 1, max: 1, chance: 0.03 },
       { item: 'spicedCider', min: 1, max: 2, chance: 0.25 },
       { item: 'roastVenison', min: 1, max: 2, chance: 0.15 },
       { item: 'hareMeat', min: 1, max: 1, chance: 0.1 },
@@ -106,20 +111,22 @@ export const LOOT: Record<LootId, LootDef> = {
   },
   chest: {
     entries: [
-      { item: 'torch', min: 1, max: 2, chance: 0.35 },
-      { item: 'coin', min: 3, max: 12, chance: 1 },
-      { item: 'healingDraught', min: 1, max: 2, chance: 0.7 },
-      { item: 'manaTonic', min: 1, max: 1, chance: 0.4 },
-      { item: 'oilFlask', min: 1, max: 2, chance: 0.5 },
+      { item: 'torch', min: 1, max: 2, chance: 0.3 },
+      { item: 'coin', min: 3, max: 10, chance: 0.7 },
+      { item: 'healingDraught', min: 1, max: 1, chance: 0.08 },
+      { item: 'manaTonic', min: 1, max: 1, chance: 0.15 },
+      { item: 'oilFlask', min: 1, max: 2, chance: 0.35 },
       { item: 'bread', min: 2, max: 2, chance: 0.3 },
-      { item: 'antidote', min: 1, max: 1, chance: 0.2 },
-      { item: 'regrowthDraught', min: 1, max: 1, chance: 0.06 },
-      { item: 'frostFlask', min: 1, max: 1, chance: 0.2 },
-      { item: '', gear: { form: 'axe', materials: ['bronze', 'iron'] }, min: 1, max: 1, chance: 0.15 },
-      { item: '', gear: { form: 'dagger', materials: ['bronze', 'iron', 'steel'] }, min: 1, max: 1, chance: 0.15 },
-      { item: '', gear: { form: 'bow' }, min: 1, max: 1, chance: 0.1 },
-      { item: '', gear: { form: 'arrow' }, min: 6, max: 16, chance: 0.25 },
-      { item: '', gear: { materials: ['linen', 'wool', 'leather'] }, min: 1, max: 1, chance: 0.25 },
+      { item: 'antidote', min: 1, max: 1, chance: 0.1 },
+      { item: 'bandage', min: 1, max: 2, chance: 0.2 },
+      { item: 'cloth', min: 1, max: 3, chance: 0.3 },
+      { item: 'leather', min: 1, max: 2, chance: 0.2 },
+      { item: 'bronzeBar', min: 1, max: 2, chance: 0.15 },
+      { item: 'ironBar', min: 1, max: 2, chance: 0.15 },
+      { item: 'frostFlask', min: 1, max: 1, chance: 0.1 },
+      { item: '', gear: { form: 'arrow' }, min: 4, max: 10, chance: 0.15 },
+      { item: '', gear: { materials: METALS, qualities: ['crude', 'common', 'fine'], enchant: 0, wear: BROKEN }, min: 1, max: 1, chance: 0.4 },
+      { item: '', gear: { materials: ['linen', 'wool', 'leather'], qualities: ['crude', 'common'], enchant: 0, wear: USED }, min: 1, max: 1, chance: 0.12 },
     ],
   },
   /** A raider band's plunder (the strongbox at its camp). */
@@ -128,31 +135,37 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'coin', min: 8, max: 30, chance: 1 },
       { item: 'bread', min: 2, max: 5, chance: 0.7 },
       { item: 'spicedCider', min: 1, max: 3, chance: 0.4 },
-      { item: 'healingDraught', min: 1, max: 2, chance: 0.4 },
-      { item: '', gear: { qualities: ['common', 'fine'] }, min: 1, max: 1, chance: 0.35 },
+      { item: 'healingDraught', min: 1, max: 1, chance: 0.12 },
+      { item: 'cloth', min: 1, max: 4, chance: 0.4 },
+      { item: 'leather', min: 1, max: 3, chance: 0.3 },
+      { item: 'ironBar', min: 1, max: 3, chance: 0.35 },
+      { item: '', gear: { qualities: ['common', 'fine'], wear: USED }, min: 1, max: 1, chance: 0.35 },
     ],
   },
+  // The prize of a ruin: good metal to work, a sheet that says how, and now and then a piece with magic in it.
   ruinChest: {
     entries: [
       { item: 'coin', min: 10, max: 40, chance: 1 },
       { item: 'silkGlider', min: 1, max: 1, chance: 0.08 },
       { item: 'wyvernGlider', min: 1, max: 1, chance: 0.03 },
-      { item: 'healingDraught', min: 1, max: 3, chance: 0.8 },
-      { item: 'manaTonic', min: 1, max: 2, chance: 0.6 },
-      { item: 'regrowthDraught', min: 1, max: 1, chance: 0.25 },
-      { item: 'aetherCrystal', min: 1, max: 1, chance: 0.25 },
-      { item: 'notes:iron', min: 1, max: 1, chance: 0.1 },
-      { item: 'notes:steel', min: 1, max: 1, chance: 0.08 },
+      { item: 'healingDraught', min: 1, max: 1, chance: 0.3 },
+      { item: 'manaTonic', min: 1, max: 2, chance: 0.4 },
+      { item: 'regrowthDraught', min: 1, max: 1, chance: 0.12 },
+      { item: 'aetherCrystal', min: 1, max: 1, chance: 0.35 },
+      { item: 'notes:iron', min: 1, max: 1, chance: 0.18 },
+      { item: 'notes:steel', min: 1, max: 1, chance: 0.14 },
+      { item: 'ironBar^fine', min: 2, max: 4, chance: 0.4 },
+      { item: 'silverBar^fine', min: 1, max: 2, chance: 0.25 },
+      { item: 'steelBar^fine', min: 1, max: 3, chance: 0.3 },
+      { item: 'steelBar^masterwork', min: 2, max: 4, chance: 0.35, deep: 0.6 },
       { item: 'darkPearl', min: 1, max: 2, chance: 0.5, deep: 0.5 },
       { item: 'rune:twin', min: 1, max: 1, chance: 0.15, deep: 0.6 },
-      { item: '', gear: { qualities: ['masterwork'], enchant: 0.6 }, min: 1, max: 1, chance: 0.5, deep: 0.75 },
-      { item: '', gear: { region: 'hand', qualities: ['common', 'fine', 'masterwork'], enchant: 0.35 }, min: 1, max: 1, chance: 0.7 },
-      { item: '', gear: { region: 'hand' }, min: 1, max: 1, chance: 0.3 },
-      { item: '', gear: { materials: ['leather', 'bronze', 'iron', 'steel'], qualities: ['common', 'fine', 'masterwork'] }, min: 1, max: 1, chance: 0.5 },
-      { item: '', gear: { materials: ['bronze', 'iron', 'steel'] }, min: 1, max: 1, chance: 0.3 },
-      { item: 'frostFlask', min: 1, max: 2, chance: 0.4 },
-      { item: 'firePot', min: 1, max: 2, chance: 0.4 },
-      { item: 'nightshade', min: 1, max: 1, chance: 0.3 },
+      { item: '', gear: { materials: METALS, qualities: ['common', 'fine'], enchant: 1, wear: USED }, min: 1, max: 1, chance: 0.35 },
+      { item: '', gear: { materials: ['iron', 'steel'], qualities: ['fine'], enchant: 1, wear: USED }, min: 1, max: 1, chance: 0.4, deep: 0.75 },
+      { item: '', gear: { materials: METALS, qualities: ['common', 'fine'], enchant: 0, wear: BROKEN }, min: 1, max: 1, chance: 0.8 },
+      { item: 'frostFlask', min: 1, max: 2, chance: 0.3 },
+      { item: 'firePot', min: 1, max: 2, chance: 0.3 },
+      { item: 'nightshade', min: 1, max: 1, chance: 0.2 },
       // Ruins are where forgotten runes are found.
       { item: 'rune:life', min: 1, max: 1, chance: 0.25 },
       { item: 'rune:lightning', min: 1, max: 1, chance: 0.2 },
@@ -190,7 +203,7 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'rune:beam', min: 1, max: 1, chance: 0.05 },
       { item: 'rune:wave', min: 1, max: 1, chance: 0.05 },
       { item: 'aetherCrystal', min: 1, max: 1, chance: 0.02 },
-      { item: 'healingDraught', min: 1, max: 1, chance: 0.06 },
+      { item: 'healingDraught', min: 1, max: 1, chance: 0.02 },
       { item: 'frostFlask', min: 1, max: 1, chance: 0.04 },
       { item: 'darkPearl', min: 1, max: 1, chance: 0.08, deep: 0.6 },
     ],
@@ -205,18 +218,20 @@ export const LOOT: Record<LootId, LootDef> = {
   // Underworld furnishings (content/thingsUnder.ts).
   tomb: {
     entries: [
-      { item: 'coin', min: 4, max: 24, chance: 1 },
+      { item: 'coin', min: 4, max: 16, chance: 0.8 },
       { item: 'ruinKey', min: 1, max: 1, chance: 0.2 },
       { item: 'aetherCrystal', min: 1, max: 1, chance: 0.12 },
       { item: 'rune:grand', min: 1, max: 1, chance: 0.05 },
-      { item: '', gear: { qualities: ['common', 'fine'] }, min: 1, max: 1, chance: 0.3 },
+      // The dead one's own arms, long past use but for the metal in them.
+      { item: '', gear: { materials: METALS, qualities: ['common', 'fine'], enchant: 0, wear: BROKEN }, min: 1, max: 1, chance: 0.6 },
       // The deeper the tomb, the older and finer what was laid in it.
       { item: 'darkPearl', min: 1, max: 1, chance: 0.35, deep: 0.5 },
-      { item: '', gear: { qualities: ['fine', 'masterwork'] }, min: 1, max: 1, chance: 0.35, deep: 0.7 },
+      { item: '', gear: { materials: METALS, qualities: ['fine'], enchant: 0.5, wear: USED }, min: 1, max: 1, chance: 0.3, deep: 0.7 },
     ],
   },
-  bones: { entries: [{ item: 'coin', min: 1, max: 4, chance: 0.4 }, { item: 'ruinKey', min: 1, max: 1, chance: 0.08 }, { item: 'torch', min: 1, max: 1, chance: 0.1 }, { item: 'healingDraught', min: 1, max: 1, chance: 0.05 }, { item: 'flint', min: 1, max: 1, chance: 0.08 }, { item: '', gear: { region: 'hand', qualities: ['crude'] }, min: 1, max: 1, chance: 0.12 }] },
-  rack: { entries: [{ item: '', gear: { region: 'hand', qualities: ['common', 'fine'] }, min: 1, max: 2, chance: 1 }, { item: '', gear: { region: 'hand', qualities: ['masterwork'] }, min: 1, max: 1, chance: 0.4, deep: 0.7 }] },
+  bones: { entries: [{ item: 'coin', min: 1, max: 4, chance: 0.4 }, { item: 'ruinKey', min: 1, max: 1, chance: 0.08 }, { item: 'torch', min: 1, max: 1, chance: 0.1 }, { item: 'flint', min: 1, max: 1, chance: 0.08 }, { item: '', gear: { region: 'hand', qualities: ['crude', 'common'], wear: BROKEN }, min: 1, max: 1, chance: 0.12 }] },
+  // An old armoury's rack: what was left on it, rusting.
+  rack: { entries: [{ item: '', gear: { region: 'hand', qualities: ['crude', 'common', 'fine'], enchant: 0, wear: BROKEN }, min: 1, max: 1, chance: 1 }, { item: '', gear: { region: 'hand', qualities: ['crude', 'common'], enchant: 0, wear: USED }, min: 1, max: 1, chance: 0.35 }, { item: '', gear: { form: 'arrow' }, min: 4, max: 12, chance: 0.25 }, { item: '', gear: { region: 'hand', qualities: ['fine'], wear: USED }, min: 1, max: 1, chance: 0.4, deep: 0.7 }] },
   lectern: {
     entries: [
       { item: 'rune:frost', min: 1, max: 1, chance: 0.2 },
@@ -236,7 +251,7 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'rune:linger', min: 1, max: 1, chance: 0.2, deep: 0.5 },
       { item: 'rune:twin', min: 1, max: 1, chance: 0.15, deep: 0.65 },
       { item: 'rune:grand', min: 1, max: 1, chance: 0.15, deep: 0.8 },
-      { item: 'manaTonic', min: 1, max: 1, chance: 0.3 },
+      { item: 'manaTonic', min: 1, max: 1, chance: 0.15 },
       { item: 'rune:sound', min: 1, max: 1, chance: 0.15 },
     ],
   },

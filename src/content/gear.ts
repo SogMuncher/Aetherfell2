@@ -67,7 +67,7 @@ export const GEAR: GearTables = {
     crude: { name: 'Crude', rank: -1, power: 0.75, durability: 0.6, value: 0.5, sheen: 0, rarity: 2 },
     common: { name: '', rank: 0, power: 1, durability: 1, value: 1, sheen: 0.1, rarity: 6 },
     fine: { name: 'Fine', rank: 1, power: 1.2, durability: 1.3, value: 1.8, sheen: 0.45, rarity: 2 },
-    masterwork: { name: 'Masterwork', rank: 2, power: 1.45, durability: 1.7, value: 3.5, sheen: 0.9, rarity: 0.4 },
+    masterwork: { name: 'Masterwork', rank: 2, power: 1.45, durability: 1.7, value: 3.5, sheen: 0.9, rarity: 0.4, made: true },
   },
   enchants: {
     embers: { name: 'of embers', hit: [{ type: 'heat', amount: 0.6 }, { type: 'damage', amount: 3, kind: 'fire' }], resist: { fire: 0.6 }, value: 2.5, glow: 0xff8a30, binds: 'rune:fire', rarity: 2 },
@@ -101,5 +101,5 @@ export const GEAR: GearTables = {
     stitch: { forms: ['cap', 'tunic', 'wraps', 'leggings'], pick: { options: { plain: { rarity: 1.5 }, quilted: { features: ['quilt'], word: 'quilted', stats: { armor: 1.12, weight: 1.1 } } } } },
     trim: { forms: ['cap', 'helm', 'tunic', 'cuirass', 'wraps', 'bracers', 'leggings', 'greaves'], pick: { options: { plain: { rarity: 2 }, edged: { features: ['edged'], stats: { value: 1.12 } }, studded: { features: ['studs'], word: 'studded', stats: { armor: 1.05, weight: 1.05 } } } } },
   },
-  rules: { worn: 0.5, heavyBlow: 12, warn: 0.25, warnText: 'Your {item} is close to breaking.', dropChance: 0.55, droppedWear: [0.35, 0.9], enchantChance: 0.12, enchantStep: 0.5, strongest: 3 },
+  rules: { worn: 0.5, heavyBlow: 12, warn: 0.25, warnText: 'Your {item} is close to breaking.', dropChance: 0.55, droppedWear: [0.35, 0.9], scrap: 0.25, enchantChance: 0.12, enchantStep: 0.5, strongest: 3 },
 };
