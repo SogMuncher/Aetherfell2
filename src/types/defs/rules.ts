@@ -2,7 +2,7 @@
 import type { FishingRules } from '../fish';
 import type { GroupRules } from '../groups';
 import type { FamilyRules } from '../families';
-import type { AfterRules, LawRules, PlaceRules } from '../places';
+import type { AfterRules, CaptiveRules, GoodDef, LawRules, PlaceRules } from '../places';
 import type { DamageKind, Effect } from '../effects';
 import type { FactionId, ItemId, MaterialId, RuneId, SpellId, StatusId, ThingId } from './ids';
 import type { ItemStack } from '../items';
@@ -251,6 +251,7 @@ export interface RulesDef {
   groups: GroupRules;
   places: PlaceRules;
   family: FamilyRules;
+  good: Readonly<Record<string, GoodDef>>;
   law: LawRules;
   after: AfterRules;
   /**
@@ -259,6 +260,7 @@ export interface RulesDef {
    * time, each burning `hours` [in winter, else]; how far (m) from home the fire is theirs (`reach`), they see to it (`near`) and fell trees (`fell`).
    */
   firewood: { stack: ThingId; log: ItemId; axe: ItemId; winter: number; thrift: [number, number]; least: number; fire: number; hours: [number, number]; reach: number; near: number; fell: number; /** How much a log given warms them. */ warms: number };
+  captives: CaptiveRules;
   gather: GatherRules;
   carry: CarryRules;
   crafting: CraftRules;

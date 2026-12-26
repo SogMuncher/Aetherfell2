@@ -74,7 +74,7 @@ export interface PlaceBook {
   /** Tick the next burnt spot may be mended. */
   mendAt?: number;
   /** Its dead still to bury, where they fell; `by` is whoever went to see to them. */
-  dead?: { name: string; x: number; y: number; z: number; by?: number }[];
+  dead?: { name: string; x: number; y: number; z: number; /** Which of the place's graves is meant for them. */ plot?: number; by?: number }[];
   /** Graves laid by the place so far (the next one goes in the row after them). */
   graves?: number;
   /** Tick each traveller was last seen here by its folk, by name (what they can tell whoever asks). */
@@ -231,7 +231,7 @@ export interface GoodsRules {
  * - looked at every `every` ticks.
  */
 /** What the law hears (sim/social/law.ts): one of its folk killed, a place's thing taken, its property broken or set alight, a thing that makes its home used. */
-export type LawSignal = 'kill' | 'hurt' | 'take' | 'break' | 'burn' | 'use';
+export type LawSignal = 'kill' | 'hurt' | 'take' | 'break' | 'burn' | 'use' | 'free';
 
 /** A deed a place judges: what it is heard as (`on`), the row of content/places.ts it is noted as, and what is owed: `fine`, or `worth` times what was taken's value (at least `least`). */
 export interface CrimeDef {
@@ -247,7 +247,23 @@ export interface CrimeDef {
   cherished?: true;
 }
 
+/** A good deed a place thanks a traveller for (sim/social/goodDeeds.ts). */
+export interface GoodDef {
+  record: string;
+  /** How much of it in a day: flames, meals, wall pieces, graves. */
+  times: number;
+  /** No thanks on a day this stands in the place's record under the same name. */
+  unless?: string;
+  near: number;
+  stance: string;
+  secs: number;
+  warms: number;
+}
+
 export interface LawRules {
+  /** Seconds a blow may be answered by whoever was struck first, and how near (m) a raid's fighting excuses a stray one. */
+  answer: number;
+  melee: number;
   see: number;
   dark: number;
   least: number;
@@ -276,6 +292,20 @@ export interface LawRules {
  * `work` ticks at each, each spot costing one of `cost` (by material; a material not listed is not mended), `most`
  * spots remembered. A look at each place's trouble every `every` ticks: nothing per tick.
  */
+/** Prisoners (sim/captives.ts): the item that ties them, metres of rope, seconds its end may trail before they are off, the odds a second they slip it while their captor sleeps; the watch: how far it comes for one, seconds it leaves them to whoever they gave up to, days at the post, silver for one brought in, metres a comrade cuts them loose from. */
+export interface CaptiveRules {
+  rope: ItemId;
+  lead: number;
+  leash: number;
+  slip: number;
+  asleep: number;
+  call: number;
+  leave: number;
+  days: number;
+  pay: number;
+  free: number;
+}
+
 export interface AfterRules {
   every: number;
   answer: number;

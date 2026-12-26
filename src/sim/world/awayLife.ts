@@ -130,7 +130,7 @@ function sendOut(ctx: SimContext, loc: Location, folk: Entity[], room: number): 
   let sent = 0;
   for (let tries = 0; tries < content.rules.life.send * 3 && sent < Math.min(room, content.rules.life.send) && folk.length; tries++) {
     const e = folk.splice(r.int(folk.length), 1)[0] as Entity;
-    if (!e.npc || !isCreature(e)) continue;
+    if (!e.npc || !isCreature(e) || e.ai.tend) continue;
     if (e.sleptAt !== undefined) catchUp(ctx, e);
     const pick = pickErrand(content, e);
     if (!pick || !provisioned(ctx, e)) continue;

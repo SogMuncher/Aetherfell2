@@ -1,5 +1,6 @@
 // After a raid or a fight: each place sends its folk to its fires, noises and dead, mends what fire and blows took of it, and looks out for its stolen goods (rules.after)
 import type { Content, Entity, ItemId, Location, PlaceBook, SimContext, SimState } from '../../types';
+import { act } from '../acting';
 import { rouse } from '../rest';
 import { GROUND_Z, bagOf, removeItem, plainest, ungraded } from '../../types';
 import { handTaken, itemDef, dayPart, ticksPerHour } from '../../content';
@@ -11,6 +12,8 @@ import { ownerOf, placeAt } from '../whose';
 import { booksHere, laidBy } from '../homes';
 import { freeFolk } from '../gathering';
 import { gaveWood } from '../hearthwood';
+import { seenBy } from '../witness';
+import { lockup } from './lockup';
 
 /**
  * What happens there this tick (fires lit and burnt out, things smashed, deaths: ctx.heard and the kills) is sorted to
@@ -39,6 +42,7 @@ export function aftermath(ctx: SimContext, bookOf: (place: number) => PlaceBook 
   if (state.tick % A.every !== 0) return;
   const alarms = ALARMS.get(state);
   if (alarms) for (const [place, list] of alarms) send(ctx, place, list, alarms);
+  lockup(ctx);
   for (const l of atDaybreak(ctx)) toll(ctx, l);
   for (const [id, b] of booksHere(state, content)) {
     if (b.dead?.length) bury(ctx, id, b);
@@ -115,14 +119,33 @@ function heard(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
 }
 
 /** Raiders carrying off a place's goods by hand: it knows what it is missing. (What a traveller takes is the law's.) */
-function stolen(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined, ev: { entity: number; place: number; item: ItemId; count: number }): void {
+function stolen(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined, ev: { entity: number; place: number; item: ItemId; count: number; x: number; y: number; z: number }): void {
   const by = ctx.state.entities.get(ev.entity);
   const b = by && !by.player && !by.npc?.hired ? bookOf(ev.place) : undefined;
-  if (!b) return;
+  if (!b || !by) return;
+  cryStores(ctx, by, ev);
   const m = (b.missing ??= {});
   m[ev.item] = (m[ev.item] ?? 0) + ev.count;
   const kinds = Object.keys(m);
   if (kinds.length > ctx.content.rules.after.missing) delete m[kinds[0] ?? ''];
+}
+
+const CRIED = new WeakMap<SimState, Map<number, number>>();
+
+/** Whoever sees the first of it shouts, and the watch leaves the street for the stores. */
+function cryStores(ctx: SimContext, by: Entity, ev: { place: number; x: number; y: number; z: number }): void {
+  const { state, content } = ctx;
+  let cried = CRIED.get(state);
+  if (!cried) CRIED.set(state, (cried = new Map()));
+  const l = state.locations[ev.place];
+  if (!l || state.tick - (cried.get(ev.place) ?? -Infinity) < ALARM_LIFE) return;
+  const w = seenBy(ctx, ev.x, ev.y, ev.z, by, content.rules.factions.folk);
+  if (!w) return;
+  cried.set(ev.place, state.tick);
+  const lines = content.talk.after.stores;
+  ctx.emit({ type: 'say', speaker: w.id, text: lines[ctx.rng.int(lines.length)] ?? '' });
+  act(state, w, 'shout', 2.5);
+  turnOut(ctx, l, ev);
 }
 
 /**
@@ -238,9 +261,11 @@ function bury(ctx: SimContext, place: number, b: PlaceBook): void {
     const by = d.by !== undefined ? state.entities.get(d.by) : undefined;
     if (by?.ai?.tend?.job === 'bury' && by.ai.tend.name === d.name) continue;
     const e = freeFolk(ctx, place, d.x, d.y, 1, false, (o) => carries(ctx, o, 'dig'))[0];
-    const spot = e ? graveSpot(ctx, loc, b.graves ?? 0) : undefined;
+    const spot = e ? graveSpot(ctx, loc, d.plot ?? b.graves ?? 0) : undefined;
     if (!e?.ai || !spot) return;
-    b.graves = spot.k + 1;
+    // Taken over from another: the same grave.
+    d.plot = spot.k;
+    b.graves = Math.max(b.graves ?? 0, spot.k + 1);
     d.by = e.id;
     e.ai.tend = { job: 'bury', place, x: d.x, y: d.y, z: d.z, name: d.name, gx: spot.x, gy: spot.y, until: state.tick + 20 * 240 };
     e.ai.think = 0;

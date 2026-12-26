@@ -137,17 +137,18 @@ export function outfitted(id: ArtId, def: ArtDef, e: Entity): Outfitted | null {
   const held = e.actor?.weapon ?? null;
   const cut = e.severed && Object.keys(e.severed).length ? e.severed : null;
   const hurt = !e.dead ? woundsOf(e) : null;
-  if (!can || (!e.worn && !held && !cut && !hurt)) return null;
+  const load = Math.min(3, e.ai?.swag?.length ?? 0);
+  if (!can || (!e.worn && !held && !cut && !hurt && !load)) return null;
   // Blood on those that bleed; the dust they throw when struck on the rest (bone, stone).
   const smear = CONTENT.effects[thingDef(CONTENT, e.def).bleeds ? 'blood' : 'hitDust']?.colour ?? 0x606060;
-  return dressed(id, def, e.worn ?? {}, held, cut, hurt, smear);
+  return dressed(id, def, e.worn ?? {}, held, cut, hurt, smear, load);
 }
 
 /** Recipe `id` with the limbs in `cut` taken off (limbArt.ts), wearing `wornBy` and holding `held`: shared by all alike. */
-export function dressed(id: ArtId, def: ArtDef, wornBy: Readonly<Record<string, string>>, held: string | null, cut: Readonly<Record<string, number>> | null, hurt: Readonly<Record<string, number>> | null = null, smear = 0): Outfitted {
+export function dressed(id: ArtId, def: ArtDef, wornBy: Readonly<Record<string, string>>, held: string | null, cut: Readonly<Record<string, number>> | null, hurt: Readonly<Record<string, number>> | null = null, smear = 0, load = 0): Outfitted {
   const worn = Object.entries(wornBy).sort((a, b) => (a[0] < b[0] ? -1 : 1));
   const lost = cut ? Object.entries(cut).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([r, n]) => `${r}${n}`).join(',') : '';
-  const key = `${id}|${worn.map(([r, i]) => `${r}=${base(i)}`).join(',')}|${held ? base(held) : ''}${lost ? `|-${lost}` : ''}${hurt ? `|!${smear}:${Object.entries(hurt).map(([r, n]) => `${r}${n}`).join(',')}` : ''}`;
+  const key = `${id}|${worn.map(([r, i]) => `${r}=${base(i)}`).join(',')}|${held ? base(held) : ''}${lost ? `|-${lost}` : ''}${hurt ? `|!${smear}:${Object.entries(hurt).map(([r, n]) => `${r}${n}`).join(',')}` : ''}${load ? `|sack${load}` : ''}`;
   let o = built.get(key);
   if (o) return o;
   let parts = cut ? withoutLost(def, cut) : def.parts;
@@ -188,6 +189,9 @@ export function dressed(id: ArtId, def: ArtDef, wornBy: Readonly<Record<string, 
     }
     hides.push(...(fit.hides ?? []));
   }
+  // A sack on the back of whoever makes off with goods, fuller by the stack.
+  const swell = 0.75 + load * 0.15;
+  if (load && parts.some((p) => p.id === 'torso')) for (const p of CONTENT.art['load.sack']?.parts ?? []) extra.push({ ...p, parent: 'torso', size: [mid(p.size[0]) * swell, mid(p.size[1]) * swell, mid(p.size[2]) * swell] });
   const hand = parts.find((p) => p.wear === HAND_SLOT);
   const card = held && hand ? heldCard(hand, base(held)) : null;
   if (card) extra.push(card);

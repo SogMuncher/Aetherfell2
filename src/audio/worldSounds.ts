@@ -235,6 +235,25 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       e.burst(out, t + 0.6, 3.5, 0.07, 'highpass', 3000, { q: 0.6, to: 1800, attack: 0.5, hold: 0.2 });
       break;
     }
+    case 'tied': {
+      const out = a.at(ev.x, ev.y, 20, ev.z + 1);
+      if (!out) break;
+      // Rope run through itself and hauled tight in two pulls; or its turns coming off and the end dropping.
+      e.burst(out, t, 0.35, 0.07, 'bandpass', ev.loose ? 1500 : 900, { q: 1.2, to: ev.loose ? 700 : 1700, attack: 0.06 });
+      if (ev.loose) strike(e, out, t + 0.4, 'soft', { strength: 0.35, mass: 2 });
+      else for (const d of [0.4, 0.68]) creak(e, out, t + d, 0.2, 0.05, jit(95, 0.1), 1.5);
+      break;
+    }
+    case 'drum': {
+      const out = a.at(ev.x, ev.y, 380, ev.z, 0.6);
+      if (!out) break;
+      // A slack hide struck low: a heavy stroke and the lighter one that lifts the oars.
+      for (const [d, k] of [[0, 1], [0.42, 0.55]] as const) {
+        e.tone(out, 'sine', jit(92, 0.03), t + d, 0.5, 0.34 * k, { to: 48 });
+        e.burst(out, t + d, 0.07, 0.16 * k, 'lowpass', 520, { q: 0.8 });
+      }
+      break;
+    }
     case 'castOff': {
       const out = a.at(ev.x, ev.y, 45, ev.z);
       if (!out) break;

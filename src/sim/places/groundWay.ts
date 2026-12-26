@@ -1,7 +1,7 @@
 // The ground way of a travelling group: near a traveller its members and camp are set out where its record says, walked on its journey for real, and folded back into the record once nobody is near
 import type { Entity, Group, GroupWay, SimContext, Vec2 } from '../../types';
 import { arrive, finish, keepRoad, leftOf, legAt, legTicks, lose, setOff, waitsForFare } from '../groupClock';
-import { dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
+import { bankSwag, dealAt, endDeals, gather, goodsOf, handOut } from '../groupGoods';
 import { getAway, stow } from '../rivalKeep';
 import { giveSteeds, keeperOf, mounted } from '../steeds';
 import { drawCrowd, hears, spotsRound, stageOf } from '../stage';
@@ -29,7 +29,11 @@ function pitch(ctx: SimContext, b: Group): number[] {
     if (g.stash && b.looted) continue;
     const e = put(ctx, g.thing, b.home.x + g.at[0], b.home.y + g.at[1]);
     if (e) ids.push(e.id);
-    if (e && g.stash) b.stash = e.id;
+    if (e && g.stash) {
+      b.stash = e.id;
+      if (b.loot) e.stored = b.loot;
+      delete b.loot;
+    }
   }
   return ids;
 }
@@ -168,6 +172,7 @@ function keep(ctx: SimContext, b: Group, players: readonly Entity[]): boolean {
     if (e.ai && s) e.ai.trek = { x: s.pos.x, y: s.pos.y };
     else if (e.ai?.trek && b.stage === 'there') delete e.ai.trek;
   }
+  if (b.stash !== undefined && b.stage === 'there') bankSwag(ctx, b, hands);
   const near = players.some((p) => Math.hypot(p.pos.x - cx, p.pos.y - cy) < (content.rules.groups.ways[content.groups[b.kind]?.way ?? '']?.fold ?? 0));
   if (near) return true;
   fold(ctx, b, mid);
@@ -299,6 +304,7 @@ function packStash(ctx: SimContext, b: Group): void {
   if (b.stash === undefined) return;
   const e = ctx.state.entities.get(b.stash);
   if (!e || e.dead || e.container?.opened) b.looted = true;
+  else if (e.stored?.length) for (const s of e.stored) addItem((b.loot ??= []), s.id, s.count);
   if (e) ctx.state.entities.delete(e.id);
   delete b.stash;
 }

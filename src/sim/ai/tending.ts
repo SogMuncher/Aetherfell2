@@ -5,12 +5,13 @@ import { fillText, thingDef } from '../../content';
 import { strikeBell } from '../bells';
 import { storeNear } from '../stores';
 import { act, embrace } from '../acting';
-import { mournersTo } from '../gathering';
+import { layGrave, mournersTo } from '../gathering';
 import { helpUp } from '../rescue';
 import { emptyHand, takeInHand } from './chores';
 import { drawWater, dampen } from './bucketLine';
 import { openStore, takeTool } from './storeHands';
 import { type Senses, go, goVia } from './senses';
+import { seize } from './captive';
 
 /**
  * A job past its time is dropped whatever they are doing (checked at every think, not only when seeing to it comes first:
@@ -39,6 +40,8 @@ export function lapse(s: Senses): void {
  * - mourn: stands at their spot by a grave, facing it, now and then saying a word aloud;
  * - rescue: runs to a traveller struck down, kneels and gets them up (sim/rescue.ts);
  * - meet: two people go to each other and hold each other (a wedding, good news).
+ * - shelter: a raid is on: indoors at a run, and down low till it is over;
+ * - seize: the watch goes to someone who gave up, ties them and takes them to the post (captive.ts).
  * A fight comes first (hurt, or a foe close by); the job is dropped at `until` whatever came of it.
  */
 export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): boolean {
@@ -48,7 +51,9 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   const tick = ctx.state.tick;
   // Those who go for foes on sight (the watch) drop it for one further off than folk who would rather not.
   const wary = me.ai.likes?.hunt ? 25 : 6;
-  if (s.seen.some((o) => o.provoked || (o.feeling < -0.3 && o.d < wary))) return false;
+  if (s.seen.some((o) => !o.e.ai?.yielded && !o.e.ai?.bound && (o.provoked || (o.feeling < -0.3 && o.d < wary)))) return false;
+  if (t.job === 'seize') return seize(s, t);
+  if (t.job === 'shelter') return shelter(s, t);
   const A = ctx.content.rules.after;
   const W = ctx.content.talk.after;
   const digging = t.job === 'bury' && t.at !== undefined && tick - t.at >= A.look.ticks && t.gx !== undefined && t.gy !== undefined;
@@ -174,6 +179,19 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   return go(s, 'idle', null);
 }
 
+/** Home at a run, then crouched and quiet with the walls round them. */
+function shelter(s: Senses, t: NonNullable<Senses['me']['ai']['tend']>): boolean {
+  const { me, ctx } = s;
+  if (!t.said) {
+    t.said = true;
+    const lines = ctx.content.talk.after.shelter;
+    if (me.id % 3 === 0) ctx.emit({ type: 'say', speaker: me.id, text: lines[ctx.rng.int(lines.length)] ?? '' });
+  }
+  if (Math.hypot(t.x - me.pos.x, t.y - me.pos.y) > 1.2 && !(me.ai.balk && Math.hypot(t.x - me.pos.x, t.y - me.pos.y) < 3)) return goVia(s, 'run', { x: t.x, y: t.y });
+  me.actor.crouch = true;
+  return go(s, 'idle', null);
+}
+
 /** Playing to a crowd, or watching one: to their own spot in the room, then facing the show. */
 function show(s: Senses, t: NonNullable<Senses['me']['ai']['tend']>): boolean {
   const { me, ctx } = s;
@@ -273,9 +291,4 @@ export function burningNear(ctx: SimContext, x: number, y: number, z: number, re
     }
   }
   return best;
-}
-
-function layGrave(ctx: SimContext, x: number, y: number): void {
-  const kind = ctx.content.tileIds[ctx.content.rules.after.bury.grave];
-  if (kind !== undefined && !ctx.tiles.info(x, y).solid) ctx.tiles.setKind(x, y, kind);
 }

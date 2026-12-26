@@ -20,6 +20,15 @@ export const TOWN_THINGS: Record<ThingId, ThingDef> = {
     rings: { note: 415, far: 380 },
     sprite: 'alarmBell',
   },
+  /** Stands in the open where all can see: the watch ties its prisoners to the rings. */
+  holdingPost: {
+    name: 'holding post',
+    body: { radius: 0.22, height: 1.9, mass: 160, solid: true, anchored: true },
+    material: 'wood',
+    health: { hp: 70, armor: 1 },
+    holds: true,
+    sprite: 'holdingPost',
+  },
   /** The great bell up in a bell tower: it carries over a whole city. */
   towerBell: {
     name: 'great bell',

@@ -4,6 +4,7 @@ import { feelingOf, fillText, isCreature, keepNews, sway, thingDef } from '../..
 import { sees, sightRange } from '../witness';
 import { nameOf, sentences } from './barks';
 import { chatStep } from './chat';
+import { goodStep } from './goodDeeds';
 import { crimeOf, lawStep } from './law';
 import { placeBy } from '../scoreMarks';
 import { homeOf, noteHome } from '../homes';
@@ -29,6 +30,7 @@ export const newsSystem: SimSystem = (ctx: SimContext) => {
     if (t?.actor && !t.dead) seen(crimeOf(ctx.content, 'hurt', t) ?? 'hurt', state.entities.get(ev.source), t);
   }
   lawStep(ctx);
+  goodStep(ctx);
   chatStep(ctx);
 };
 

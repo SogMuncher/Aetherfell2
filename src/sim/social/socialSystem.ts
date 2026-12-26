@@ -17,6 +17,7 @@ import { tuneChoice, tuneOptions } from './tunes';
 import { pickPlace } from '../wayfaring';
 import { rankGreeting } from '../guilds';
 import { giveThanks, thanksOwed } from '../rescue';
+import { captive, captiveChoice, captiveView, handOver, handOverOptions } from './captiveTalk';
 import { forFriend, lawOptions, oweWords, payFine, shunned } from './law';
 import { KEEPERS, dayPart, feelingOf, fillText, isNight, isYoung, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
 
@@ -40,6 +41,11 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     if (!npc || npc.dead || !pl?.player) continue;
     rouse(ctx, npc);
     const mood = folkMood(ctx, npc, pl);
+    if (captive(npc)) {
+      pl.player.dialogue = captiveView(ctx, npc, pl);
+      npc.angle = Math.atan2(pl.pos.y - npc.pos.y, pl.pos.x - npc.pos.x);
+      continue;
+    }
     // Someone with a score who is ready to hear it (a stranger, or a townsperson past ordinary talk).
     if ((!npc.npc || mood < -0.5) && parleys(ctx, npc, pl)) {
       pl.player.dialogue = parleyView(ctx, npc, pl);
@@ -156,7 +162,7 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   if (isYoung(npc)) return [...opts, { label: ask.farewell, action: 'farewell' }];
   opts.push(...questOptions(ctx, npc, pl));
   opts.push({ label: ask.trade, action: 'trade' });
-  if (pl) opts.push(...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl), ...guildOptions(ctx, npc, pl), ...passageOptions(ctx, npc, pl));
+  if (pl) opts.push(...handOverOptions(ctx, npc, pl), ...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl), ...guildOptions(ctx, npc, pl), ...passageOptions(ctx, npc, pl));
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
   if (pl) opts.push(...partyOptions(ctx, npc, pl, folkMood(ctx, npc, pl)));
   if (pl) opts.push(...scoreOptions(ctx, npc, pl), ...coverOptions(ctx, npc, pl));
@@ -263,6 +269,11 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
     case 'round':
     case 'song':
       text = tuneChoice(ctx, npc, pl, opt.action);
+      break;
+    case 'captive':
+      return captiveChoice(ctx, npc, pl, opt.arg);
+    case 'handOver':
+      text = handOver(ctx, npc, pl);
       break;
     case 'payFine':
       text = payFine(ctx, npc, pl);

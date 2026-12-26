@@ -209,6 +209,19 @@ export const DEED_POSTURES: Readonly<Record<string, PostureDef>> = {
     roles: { arm: CLAP, fore: CLAP_FORE, off: left(CLAP), offFore: left(CLAP_FORE), torso: [[-3, 0, 0], [6, 0, 0], [2, 0, 0]], head: [[-10, 0, 0], [2, 0, 0], [-4, 0, 0]] },
     beat: { at: 0.33, sound: { hit: 'flesh', strength: 0.22, mass: 1.5 } },
   }),
+  // Shouting across water or a street: a cupped hand at the mouth, the other arm thrown up and beating the words out.
+  shout: deed('shout', {
+    frames: 3,
+    pace: 0.7,
+    roles: {
+      arm: [[-150, 0, 24], [-166, 0, 12], [-138, 0, 34]],
+      fore: [[-18, 0, 0], [-6, 0, 0], [-34, 0, 0]],
+      off: [[-74, 0, -18], [-76, 0, -18], [-74, 0, -18]],
+      offFore: [[-112, 0, 30], [-114, 0, 32], [-112, 0, 30]],
+      torso: [[-6, 0, 0], [6, 0, 0], [-2, 0, 0]],
+      head: [[-10, 0, 0], [-16, 0, 0], [-8, 0, 0]],
+    },
+  }),
   // A jig: knees up in turn, arms out, a stamp on each beat.
   jig: deed('jig', {
     frames: 4,

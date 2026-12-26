@@ -52,7 +52,7 @@ export function seek(s: Senses, b: Def<'seek'>): boolean {
 export function errand(s: Senses, b: Def<'errand'>): boolean {
   const { me, ctx } = s;
   const er = me.errand;
-  if (!er || er.stage === 'lost' || er.way.length === 0) return false;
+  if (!er || er.stage === 'lost' || er.way.length === 0 || me.ai.tend?.job === 'rescue') return false;
   // Through the door into another realm: gone down (or up) until the world takes them over there.
   if (errandRealm(ctx.content, me) !== ctx.state.realm) return go(s, 'idle', null);
   // Off the work: the tool goes back in the bag (a weapon put away for it comes back to hand).
