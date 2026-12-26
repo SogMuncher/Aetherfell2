@@ -19,7 +19,7 @@ export interface Budget {
 }
 
 /** Rows' worth of a step that taking in a chunk made on another core costs. */
-const ADOPT = 6;
+const ADOPT = 16;
 /** Ground a place needs before it rises waits behind the ground this near the players (m). */
 const PLACE_WAIT = 200;
 
