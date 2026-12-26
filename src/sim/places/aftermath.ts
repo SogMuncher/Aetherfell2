@@ -260,6 +260,8 @@ function bury(ctx: SimContext, place: number, b: PlaceBook): void {
   for (const d of b.dead ?? []) {
     const by = d.by !== undefined ? state.entities.get(d.by) : undefined;
     if (by?.ai?.tend?.job === 'bury' && by.ai.tend.name === d.name) continue;
+    // In the ground this very tick, only not yet written down.
+    if (state.queues.places.some((n) => n.place === place && n.what === 'buried' && n.by === d.name)) continue;
     const e = freeFolk(ctx, place, d.x, d.y, 1, false, (o) => carries(ctx, o, 'dig'))[0];
     const spot = e ? graveSpot(ctx, loc, d.plot ?? b.graves ?? 0) : undefined;
     if (!e?.ai || !spot) return;
