@@ -65,7 +65,7 @@ export function march(s: Senses, b: Def<'march'>): boolean {
   // Near its mark in a place but with a wall between (a store behind a house wall), it goes on round and in.
   const inSight = done || !!prey || ctx.matter.clearLine(me.pos.x, me.pos.y, me.z + 1.5, to.x, to.y, me.z + 1);
   if (Math.hypot(to.x - me.pos.x, to.y - me.pos.y) < b.near && inSight) return false;
-  return goVia(s, 'goto', { x: to.x, y: to.y });
+  return goVia(s, done && me.ai.swag ? 'run' : 'goto', { x: to.x, y: to.y });
 }
 
 /** On a raid on a place, its time not up and the band not yet laden. */
@@ -97,6 +97,7 @@ export function rob(s: Senses, b: Def<'rob'>): boolean {
   if (!removeItem(box.e.stored, most.id, n)) return false;
   openStore(s, box.e);
   addItem(me.actor.inventory, most.id, n);
+  addItem((me.ai.swag ??= []), most.id, n);
   raid.robbed = (raid.robbed ?? 0) + 1;
   // Arms full: off home with it.
   if (raid.take && raid.robbed >= b.carry / 2) raid.until = ctx.state.tick;

@@ -184,6 +184,12 @@ export interface Group {
   hit?: boolean;
   /** At sea, the tick it gave chase to a craft (hooked to her: the fight's own count). */
   chase?: number;
+  /** At sea: whether the terms it hailed a craft with still hold, how many hands it had then, and what it fishes out (thrown over to it). */
+  terms?: 'offered' | 'broken';
+  bait?: number;
+  many?: number;
+  /** What its people carried off by hand, in the strongbox at its camp. */
+  loot?: ItemStack[];
   /** Most watchers its show drew this stay. */
   crowd?: number;
   /** Its stash was taken; a raid that went its way fills it again. `stash`: the id of the one set out at its camp now. */

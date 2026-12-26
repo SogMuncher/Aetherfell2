@@ -3,7 +3,7 @@ import { type Entity, type LooseStack, type SimContext, type SimEvent, type SimS
 import type { Matter, WorldTiles } from './world';
 import type { SpatialHash } from './physics';
 import type { Watchers } from './awake';
-import { CONTENT } from '../content';
+import { CONTENT, isMute } from '../content';
 import { breakItem } from './breakage';
 import { buildStructure } from './structures';
 import { dress, makeEntity } from './templates';
@@ -46,7 +46,12 @@ export function makeContext(h: ContextHost): SimContext {
     // Things on ground not loaded yet wait for it (acting there would make it, a stall mid-step).
     awake: (x, y) => h.watchers.awake(x, y) && h.tiles.loaded(x, y),
     every: (x, y) => h.watchers.every(x, y),
-    emit: (e) => h.events().push(e),
+    emit: (e) => {
+      // Silenced, nobody says or growls anything, whatever moved them to.
+      const mouth = e.type === 'say' ? e.speaker : e.type === 'growl' ? e.entity : undefined;
+      if (mouth !== undefined && isMute(CONTENT, state.entities.get(mouth)?.status ?? {})) return;
+      h.events().push(e);
+    },
     get heard(): readonly SimEvent[] {
       return h.events();
     },

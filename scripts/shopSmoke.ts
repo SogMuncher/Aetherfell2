@@ -3,6 +3,8 @@ import { check, failures, find, run, visit, world } from './siteKit';
 import { CUBE, STONE } from './matterKit';
 import { spawner } from './smokeKit';
 import { CONTENT, itemDef, withWear } from '../src/content';
+import { makeRng } from '../src/sim/rng';
+import { dressed } from '../src/sim/racks';
 import { purseOf, storeNear, storesOf } from '../src/sim/stores';
 import { loadCargo } from '../src/sim/groupGoods';
 import { addItem, bagOf, countItem, emptyInput, type Entity, type Group, type ItemStack, type RoleId, type SimContext } from '../src/types';
@@ -143,4 +145,8 @@ for (const raised of [false, true]) {
   } else check('a store in the village', false);
 }
 
+{
+  const hung = dressed(CONTENT, Array.from({ length: 200 }, (_, k) => ({ id: `gear:sword:steel:fine${k % 2 ? '~1' : ''}`, count: 1 })), 9, makeRng({ rng: 5 }));
+  check('the richest shop hangs up fine steel, never masterwork', hung.some((i) => i.id.includes(':fine')) && !hung.some((i) => i.id.includes('masterwork')), hung.slice(0, 4).map((i) => i.id).join());
+}
 console.log(failures() === 0 ? 'shopSmoke: all passed' : `shopSmoke: ${failures()} failed`);

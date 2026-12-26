@@ -128,7 +128,7 @@ export interface TalkDef {
   /** Trading with a friend (sim/social/friendTrade.ts). */
   friend: { open: string; given: string; offered: string; gone: string; turned: string; done: string; role: string; take: string; decline: string; farewell: string };
   /** Said to those aboard a craft that robbers of the sea are after ({ship}), or are done with. */
-  sea: { chased: string; slipped: string; squall: string; robbed: string; nothing: string };
+  sea: { chased: string; slipped: string; squall: string; robbed: string; nothing: string; /** Hailed: the headman's words, what is offered, terms kept, broken, a chest fished out, and turning back from a kept harbour. */ hail: readonly string[]; terms: string; spared: string; broken: readonly string[]; bait: string; harbour: string };
   /** Paid passage with a travelling group: the offer ({place}, {fee}), answers, and what they say on the way and when there. */
   passage: { greet: string; idle: string; offer: string; paid: string; broke: string; booked: string; come: string; left: string };
   party: { hire: string; joined: string; broke: string; gear: string; wait: string; hide: string; come: string; waits: string; hides: string; comes: string; waiting: string; lost: string; dismiss: string; left: string; /** Parting when what they came with had to be handed back, and when it is gone; their purse reached for. */ mine: string; robbed: string; purse: string; full: string; wage: string; owed: string; paid: string; grumble: readonly string[]; quit: readonly string[] };
@@ -141,9 +141,13 @@ export interface TalkDef {
    * and the journal after a killing seen or unseen.
    */
   /** Folk seeing to trouble in their place (sim/ai/tending.ts): said once on getting there; {name} the dead. */
-  after: { douse: readonly string[]; ring: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[]; /** To whoever brings back stolen goods, and what a place asked about a raid says is still missing ({taken}). */ thanks: readonly string[]; missing: string; sow: readonly string[]; perform: readonly string[]; cheer: readonly string[]; /** Said by a grave, and to a traveller who comes to stand there; and round a pair just wed. */ mourn: readonly string[]; came: Readonly<Record<'mourn' | 'wedding', readonly string[]>>; wedding: readonly string[] };
+  after: { /** Raiders at the stores; getting indoors from a raid; the watch taking a prisoner, and tying them up. */ stores: readonly string[]; shelter: readonly string[]; seize: readonly string[]; held: readonly string[]; douse: readonly string[]; ring: readonly string[]; look: readonly string[]; body: readonly string[]; bury: readonly string[]; mend: readonly string[]; /** To whoever brings back stolen goods, and what a place asked about a raid says is still missing ({taken}). */ thanks: readonly string[]; missing: string; sow: readonly string[]; perform: readonly string[]; cheer: readonly string[]; /** Said by a grave, and to a traveller who comes to stand there; and round a pair just wed. */ mourn: readonly string[]; came: Readonly<Record<'mourn' | 'wedding', readonly string[]>>; wedding: readonly string[] };
+  /** Prisoners (sim/social/captiveTalk.ts): what they say, by how they are held, and what a traveller may say to them. */
+  captive: { kneel: string; noRope: string; led: string; held: string; ask: Readonly<Record<'bind' | 'spare' | 'camp' | 'loose' | 'cut' | 'handOver', string>>; bound: string; camp: string; noCamp: string; mum: string; spared: string; handed: string; poor: string; shed: readonly string[]; slip: readonly string[]; freed: readonly string[] };
   /** A crafter with an order: set back by a fright, or unable to finish it. */
   order: { again: string; back: string };
+  /** What is called out to a traveller who did a place good (`rules.good`). */
+  good: Readonly<Record<string, readonly string[]>>;
   law: { cry: Readonly<Record<string, readonly string[]>>; /** What is cried, and how the asker is turned away, where there is no watch to call. */ lone: Readonly<Record<string, readonly string[]>>; shunLone: readonly string[]; stop: readonly string[]; pay: string; payFor: string; point: string; known: string; paidFor: string; pointed: string; paid: string; broke: string; owe: string; shun: readonly string[]; seen: string; unseen: string; fight: readonly string[] };
   trade: TradeRules;
 }

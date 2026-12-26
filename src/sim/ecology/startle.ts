@@ -1,6 +1,6 @@
 // Every creature hears the moments loud enough to reach it (rules.senses.loud, its kind's ears, muffled by walls and shut doors): `startle` brains bolt, others go to see what a noise they could not see was
 import type { BrainDef, Entity, SimContext, SimEvent, TileInfo } from '../../types';
-import { feelingOf, isCreature, thingDef, wornWeight } from '../../content';
+import { feelingOf, isCreature, soundShare, thingDef, wornWeight } from '../../content';
 import { facingShare } from '../sight';
 import { rouse } from '../rest';
 
@@ -20,15 +20,26 @@ function makers(ev: SimEvent): number[] {
   return out;
 }
 
+/** Share of a moment that gets out past a hush on anyone in it (a silenced guard falls without a sound). */
+function hush(ctx: SimContext, ev: SimEvent): number {
+  let m = 1;
+  for (const id of makers(ev)) m = Math.min(m, soundShare(ctx.content, ctx.state.entities.get(id)?.status ?? {}, 'quiet'));
+  return m;
+}
+
 /** How far this moment carries (m): footsteps by the walker's speed, armour and the ground underfoot. */
 function loudness(ctx: SimContext, ev: SimEvent): number {
   const S = ctx.content.rules.senses;
   const m = S.loud[ev.type] ?? 0;
-  if (m <= 0 || ev.type !== 'footstep') return m;
+  if (m <= 0) return m;
+  // A thrown voice is nowhere near its owner: a hush on them does not hold it in.
+  if (ev.type === 'voiceThrown') return m * ev.carry;
+  const quiet = hush(ctx, ev);
+  if (ev.type !== 'footstep') return m * quiet;
   const e = ctx.state.entities.get(ev.entity);
   if (!e) return 0;
   const speed = Math.hypot(e.vel.x, e.vel.y) / S.step.pace;
-  return Math.min(S.step.most, m * speed * (1 + wornWeight(ctx.content, e.worn) * S.step.worn) * (S.step.ground[ev.surface] ?? 1) * (e.actor?.crouch ? S.step.crouch : 1));
+  return quiet * Math.min(S.step.most, m * speed * (1 + wornWeight(ctx.content, e.worn) * S.step.worn) * (S.step.ground[ev.surface] ?? 1) * (e.actor?.crouch ? S.step.crouch : 1));
 }
 
 /** Keenest ears of any kind: how far round a noise listeners are looked for. */
@@ -53,13 +64,13 @@ export function heardReach(ctx: SimContext, far: number, ears: number, x: number
 const MATES = 14;
 
 /** Hurt by someone it had not noticed (an arrow out of the trees): it knows which way that came from, and goes to see or makes off. */
-function struck(ctx: SimContext, target: number, source: number): void {
+function struck(ctx: SimContext, target: number, source: number, quiet: number): void {
   const o = ctx.state.entities.get(target);
   const by = ctx.state.entities.get(source);
   if (!o || !by || o === by || !isCreature(o) || o.faction === by.faction) return;
   const band = o.ai.band;
   // One of a band hurt: the others by it are after whoever did it too.
-  for (const m of band === undefined ? [o] : ctx.query.near(o.pos.x, o.pos.y, MATES)) {
+  for (const m of band === undefined ? [o] : ctx.query.near(o.pos.x, o.pos.y, MATES * quiet)) {
     if (!isCreature(m) || m.dead || m.ai.asleep || m.ai.band !== band || m.faction !== o.faction || m.ai.mode === 'attack' || m.ai.mode === 'chase' || m.ai.mode === 'spar') continue;
     m.ai.heard = { x: by.pos.x, y: by.pos.y, at: ctx.state.tick, hurt: true };
     m.ai.think = 0;
@@ -71,11 +82,11 @@ export function startle(ctx: SimContext): void {
   const sides = ctx.state.factions;
   for (const ev of ctx.heard) {
     if (!('x' in ev) || !('y' in ev)) continue;
-    if (ev.type === 'hit') struck(ctx, ev.target, ev.source);
+    if (ev.type === 'hit') struck(ctx, ev.target, ev.source, hush(ctx, ev));
     const far = loudness(ctx, ev);
     if (far <= 0) continue;
     const who = makers(ev);
-    const ez = ('z' in ev && typeof ev.z === 'number' ? ev.z : ctx.tiles.ground(ev.x, ev.y)) + 0.8;
+    const ez = ('z' in ev && typeof ev.z === 'number' ? ev.z : (ctx.state.entities.get(who[0] ?? -1)?.z ?? ctx.tiles.ground(ev.x, ev.y))) + 0.8;
     for (const o of ctx.query.near(ev.x, ev.y, far * keenestEars(ctx))) {
       if (!isCreature(o) || o.dead || o.ai.mode === 'fly') continue;
       // Its own blows and cries do not frighten it.
@@ -83,12 +94,13 @@ export function startle(ctx: SimContext): void {
       const brain = ctx.content.brains[thingDef(ctx.content, o.def).brain ?? ''];
       if (!brain) continue;
       const d = Math.hypot(o.pos.x - ev.x, o.pos.y - ev.y);
+      const ears = brain.senses.ears * soundShare(ctx.content, o.status, 'ears');
       const eye = o.z + thingDef(ctx.content, o.def).body.height * 0.85;
-      if (d > heardReach(ctx, far, brain.senses.ears, o.pos.x, o.pos.y, eye, ev, ez)) continue;
+      if (d > heardReach(ctx, far, ears, o.pos.x, o.pos.y, eye, ev, ez)) continue;
       if (o.ai.asleep) {
         // A sleeper hears less, minds no neighbour's step or stir, and is up to see about anything else.
         const kin = who.length > 0 && who.every((id) => ctx.state.entities.get(id)?.faction === o.faction);
-        if (!kin && d <= heardReach(ctx, far, brain.senses.ears * ctx.content.rules.rest.ears, o.pos.x, o.pos.y, eye, ev, ez)) rouse(ctx, o, { x: ev.x, y: ev.y });
+        if (!kin && d <= heardReach(ctx, far, ears * ctx.content.rules.rest.ears, o.pos.x, o.pos.y, eye, ev, ez)) rouse(ctx, o, { x: ev.x, y: ev.y });
         continue;
       }
       if (brain.startle !== undefined) {
@@ -109,7 +121,8 @@ export function startle(ctx: SimContext): void {
         continue;
       }
       // What it can see happen (ahead of it, nothing in the way) it already knows of; only the unseen draws it over.
-      if (facingShare(ctx, o, brain.senses, ev.x, ev.y) >= 1 && ctx.matter.clearLine(o.pos.x, o.pos.y, eye, ev.x, ev.y, ez)) continue;
+      // A voice with nobody there to see is another matter.
+      if (ev.type !== 'voiceThrown' && facingShare(ctx, o, brain.senses, ev.x, ev.y) >= 1 && ctx.matter.clearLine(o.pos.x, o.pos.y, eye, ev.x, ev.y, ez)) continue;
       o.ai.heard = { x: ev.x, y: ev.y, at: ctx.state.tick };
       o.ai.think = 0;
     }

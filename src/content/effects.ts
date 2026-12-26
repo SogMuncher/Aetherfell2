@@ -37,6 +37,8 @@ export const EFFECTS: Record<string, BurstDef> = {
   runeRise: { kind: 'magic', count: 24, speed: 0.8, colour: 0x78c8ff, colourTo: 0xd8a8ff, glow: true, life: 1.6, size: 0.05 },
   tuneMote: { kind: 'magic', count: 5, speed: 0.4, colour: 0xffd890, colourTo: 0xb8d8ff, glow: true, life: 1.8, size: 0.065 },
   coinGlint: { kind: 'spark', count: 4, speed: 0.9, colour: 0xf4f0e0, colourTo: 0xffe08c, glow: true, life: 0.25, size: 0.03 },
+  voiceRing: { kind: 'magic', count: 14, speed: 1.6, colour: 0xfff0d0, colourTo: 0xc08a58, glow: true, life: 0.8, size: 0.05 },
+  hushFall: { kind: 'dust', count: 1, speed: 0, colour: 0xb8b0dc, colourTo: 0x6a6488, life: 1.1, size: 0.05 },
   bellShiver: { kind: 'dust', count: 6, speed: 0.5, colour: 0xb09058, colourTo: 0x8a8272, life: 1.1, size: 0.04 },
   leverGrit: { kind: 'dust', count: 6, speed: 0.6, colour: 0x8a8478, colourTo: 0x6a5a48, life: 0.9, size: 0.045 },
   lodgeChip: { kind: 'crumb', count: 6, speed: 1.8, colour: 0x9a8468, colourTo: 0x6e5c46, life: 0.7, size: 0.035 },
@@ -120,6 +122,9 @@ export const EVENT_PUFFS: readonly EventPuffDef[] = [
   { on: 'dealt', burst: 'coinGlint', z: 1, where: { coin: true } },
   { on: 'growl', burst: 'hotBreath', z: 0.7, hand: 0.6 },
   // Things worked
+  { on: 'tied', burst: 'clothShred', z: 0.9, count: 0.3, spread: 0.3 },
+  { on: 'drum', burst: 'bellShiver', z: 1.2, count: 0.5, spread: 0.4 },
+  { on: 'voiceThrown', burst: 'voiceRing', z: 0, spread: 0.3 },
   { on: 'rung', burst: 'bellShiver', z: 1.7, spread: 0.5 },
   { on: 'switched', burst: 'leverGrit', z: 0.1, spread: 0.5 },
   { on: 'latch', burst: 'lockGlint', z: 0.3 },

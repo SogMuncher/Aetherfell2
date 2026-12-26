@@ -168,6 +168,12 @@ export interface AiData {
   balk?: { x: number; y: number; until: number };
   /** On a raid (content/raids.ts): until tick `until` it makes for its mark (`prey`, the traveller it waylays, else its home), then off to `off`; `fire` is what it means to set alight; with `take` it is here for the goods and leaves the street to the others. */
   raid?: { until: number; off: Vec2; prey?: number; fire?: { x: number; y: number; z: number }; robbed?: number; kick?: number; take?: boolean };
+  /** Stolen goods on its back (also in its bag), seen as a sack: let fall when it gives up, or is run down badly hurt (sim/captives.ts). */
+  swag?: ItemStack[];
+  /** Hands tied, on a rope: held by `by` (whoever leads it, or the post it is tied to: `held`, till tick `until`). `loose`: since when the rope's end trailed. `band`: whose it was. */
+  bound?: { by: number; band?: number; held?: true; until?: number; loose?: number; told?: true };
+  /** Boarding on terms: leaves everyone aboard this craft be who does not strike it (sim/craft/seaChase.ts). */
+  terms?: number;
   /** The beast it came on (rides far, gets down to fight), and, a beast's own note, whose it is (sim/steeds.ts). */
   mount?: number;
   keeper?: number;
@@ -194,7 +200,7 @@ export interface AiData {
    * something to go and look at, a body to bury (`name`; its grave at `gx, gy`) or a burnt spot to mend (`shape`, `tile`).
    * `at` is when it got there (work timed from it); dropped at tick `until` whatever came of it.
    */
-  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'gather' | 'ring' | 'perform' | 'watch' | 'mourn' | 'meet'; /** Whom it is to meet (meet), a person's id. */ who?: number; /** How it stands at the job once there (a posture row's `stance`), and what it says there (a key of talk.after), if not the job's own. */ stance?: string; words?: 'wedding' | 'mourn'; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). Gather: `n` of it lying about at `from`, for the store at `x, y`. Ring: `n` strokes left on the bell `from`; `hour`: it only tells the hour. */ item?: ItemId; n?: number; from?: number; got?: true; hour?: true };
+  tend?: { job: 'douse' | 'look' | 'shelter' | 'seize' | 'bury' | 'mend' | 'sow' | 'gather' | 'ring' | 'perform' | 'watch' | 'mourn' | 'meet'; /** Whom it is to meet (meet), a person's id. */ who?: number; /** How it stands at the job once there (a posture row's `stance`), and what it says there (a key of talk.after), if not the job's own. */ stance?: string; words?: 'wedding' | 'mourn'; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). Gather: `n` of it lying about at `from`, for the store at `x, y`. Ring: `n` strokes left on the bell `from`; `hour`: it only tells the hour. */ item?: ItemId; n?: number; from?: number; got?: true; hour?: true };
   /** Tick until which a hunter that made a kill goes for no new prey (`hunt.sated`). */
   fed?: number;
   /** It gave up the fight (behaviour `yield`) at tick `at` to `to`: down on its knees, its weapon thrown down. `last`: when a foe was last near. */

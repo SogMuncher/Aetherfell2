@@ -49,6 +49,7 @@ export const SITES: Record<SiteId, SiteDef> = {
       // Some villages stand over an old stair nobody likes to talk about.
       { thing: 'wayDown', count: 1, chance: 0.25, place: { at: 'centre', offset: [-4, 3] }, build: 'barrow' },
       { thing: 'alarmBell', count: 1, chance: 1, place: { at: 'centre', offset: [5, 3] } },
+      { thing: 'holdingPost', count: 1, chance: 1, place: { at: 'centre', offset: [-5, -3] } },
     ],
   },
   ruin: {
@@ -215,6 +216,7 @@ export const SITES: Record<SiteId, SiteDef> = {
       { thing: 'crate', count: 2, chance: 0.8, place: { at: 'centre', offset: [3, -2] } },
       { thing: 'fishRack', count: 3, chance: 0.9, place: { at: 'ring', min: 8, max: 30 } },
       { thing: 'alarmBell', count: 1, chance: 1, place: { at: 'centre', offset: [-3, 3] } },
+      { thing: 'holdingPost', count: 1, chance: 1, place: { at: 'centre', offset: [-5, -3] } },
     ],
   },
   /** A hamlet nobody lives in any more: tumbledown stone cottages, rubble and brush. */
@@ -308,6 +310,7 @@ export const SITES: Record<SiteId, SiteDef> = {
       { thing: 'crate', count: 14, chance: 1, place: { at: 'ring', min: 8, max: 120 } },
       { thing: 'torch', count: 16, chance: 1, place: { at: 'ring', min: 6, max: 120 } },
       { thing: 'alarmBell', count: 1, chance: 1, place: { at: 'store', offset: [4, 3] } },
+      { thing: 'holdingPost', count: 1, chance: 1, place: { at: 'store', offset: [6, 4] } },
     ],
   },
   /**
@@ -365,6 +368,7 @@ export const SITES: Record<SiteId, SiteDef> = {
       { thing: 'crate', count: 150, chance: 1, place: { at: 'ring', min: 8, max: 680 } },
       { thing: 'torch', count: 240, chance: 1, place: { at: 'ring', min: 6, max: 680 } },
       { thing: 'alarmBell', count: 1, chance: 1, place: { at: 'store', offset: [4, 3] } },
+      { thing: 'holdingPost', count: 1, chance: 1, place: { at: 'store', offset: [6, 4] } },
     ],
   },
   ...WONDER_SITES,

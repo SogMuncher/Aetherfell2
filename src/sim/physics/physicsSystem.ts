@@ -255,8 +255,12 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
 
   // A walker caught inside something of the 3D layer (raised round them, or put down inside a floor) climbs out on top; on a craft whose mast or rail swung into them, they are put beside it.
   if (e.actor && volumeBlocked(vol, e.pos.x, e.pos.y, d.body.radius * 0.5, e.z + (e.actor.aloft ? 0.05 : MAX_STEP), e.z + h * 0.9) && !(e.aboard != null && unstick(tiles, vol, e, d.body.radius, e.z + MAX_STEP, h, e.aboard))) {
-    e.z = e.prevZ = vol.standAt(e.pos.x, e.pos.y, e.z, h);
-    e.vz = 0;
+    const top = vol.standAt(e.pos.x, e.pos.y, e.z, h);
+    // (Never up a mast: with no room beside it they wait for some.)
+    if (e.aboard == null || top - e.z <= h) {
+      e.z = e.prevZ = top;
+      e.vz = 0;
+    }
   }
   const floor0 = floorUnder(ctx, vol, e, d);
   const onGround0 = e.z <= floor0 + 0.05;

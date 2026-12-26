@@ -26,7 +26,7 @@ export type SimEvent =
   | { type: 'ignited'; x: number; y: number; z?: number; by?: number }
   /** `tile` and `shape` are what stood there (a cell's shape; 0 on the ground). */
   | { type: 'burntOut'; x: number; y: number; z?: number; tile?: number; shape?: number }
-  | { type: 'doused'; x: number; y: number; z?: number }
+  | { type: 'doused'; x: number; y: number; z?: number; /** Whose doing it was, where somebody put it out. */ by?: number }
   | { type: 'swing'; entity: number; dir: SwingDir; /** Analog angle (radians, see SwingDir). */ angle: number; x: number; y: number; /** 0..1 how wound up it was. */ power: number }
   /** Winding a blow up: `start` when the button goes down, `full` when it can be wound no further. */
   | { type: 'charge'; entity: number; stage: 'start' | 'full'; x: number; y: number }
@@ -83,6 +83,8 @@ export type SimEvent =
   /** A drop let go from a roof at `z`, falling to `to` (a floor or water); its landing is a `splash`. */
   | { type: 'drip'; x: number; y: number; z: number; to: number }
   | { type: 'say'; speaker: number; text: string }
+  /** A voice thrown by magic: `source`'s own, calling out where nobody stands (`carry`: how many times as far as a plain one). */
+  | { type: 'voiceThrown'; source: number; text: string; carry: number; x: number; y: number; z: number }
   | { type: 'growl'; entity: number; x: number; y: number }
   | { type: 'discovered'; locationId: number; name: string; x: number; y: number }
   /** News written in everyone's journal; `moment`: what kind of turn it is, when it is one the score marks. */
@@ -129,6 +131,10 @@ export type SimEvent =
   | { type: 'answer'; entity: number; x: number; y: number }
   /** A station taken, left or fed (fuel into a tank). */
   /** A boat let go from its moorings by hand (`place`: whose it was, and what it is worth). */
+  /** A rope put round a captive's wrists, or taken off (`by` whoever did it; `place` where the watch held them). */
+  | { type: 'tied'; entity: number; by: number; loose?: true; place?: number; x: number; y: number; z: number }
+  /** The stroke a longship's crew row to as they close on a craft. */
+  | { type: 'drum'; entity: number; x: number; y: number; z: number }
   | { type: 'castOff'; entity: number; craft: number; place?: number; worth: number; x: number; y: number; z: number }
   | { type: 'station'; entity: number; station: number; act: 'take' | 'leave' | 'feed' | 'mend' | 'drop' | 'weigh' | 'moor' | 'castOff' }
   /** Canvas ripped in more wind than it stands. */

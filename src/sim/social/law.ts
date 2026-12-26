@@ -2,7 +2,7 @@
 import { markScore } from '../scoreMarks';
 import type { Content, CrimeDef, DialogueOption, Entity, LawSignal, Location, PlaceBook, SimContext, SimState } from '../../types';
 import { GROUND_Z, bagOf, countItem, removeItem, standingOf } from '../../types';
-import { fillText, itemDef, sway, thingDef } from '../../content';
+import { fillText, isMute, itemDef, sway, thingDef } from '../../content';
 import { seenBy } from '../witness';
 import { ownerOf } from '../whose';
 
@@ -31,16 +31,21 @@ export function lawStep(ctx: SimContext): void {
   }
   for (const ev of ctx.heard) {
     const v = ev.type === 'hit' && !ev.blocked && !ev.parried ? state.entities.get(ev.target) : undefined;
+    if (ev.type === 'hit' && !ev.blocked) blow(ctx, ev.source, ev.target);
     if (ev.type === 'hit' && v?.npc && !v.dead && v.faction === folk) wrong(ctx, ev.source, 'hurt', v.npc.locationId, v, 0, v);
     else if (ev.type === 'took') wrong(ctx, ev.entity, 'take', ev.place, ev, (itemDef(content, ev.item)?.value ?? 0) * ev.count);
-    else if (ev.type === 'castOff') {
+    else if (ev.type === 'tied') {
+      if (ev.loose && ev.place !== undefined) wrong(ctx, ev.by, 'free', ev.place, ev, 0);
+    } else if (ev.type === 'castOff') {
       if (ev.place !== undefined) wrong(ctx, ev.entity, 'take', ev.place, ev, ev.worth);
     } else if (ev.type === 'used') wrong(ctx, ev.entity, 'use', ev.place, ev, 0);
     else if ((ev.type === 'tileBroken' || ev.type === 'ignited') && ev.by !== undefined) {
       const z = ev.z ?? GROUND_Z;
       const tile = ev.type === 'tileBroken' ? ev.tile : (ctx.matter.info(ev.x, ev.y, z)?.code ?? -1);
       const place = ownerOf(ctx, ev.x, ev.y, z, tile);
-      if (place >= 0) wrong(ctx, ev.by, ev.type === 'ignited' ? 'burn' : 'break', place, { x: ev.x + 0.5, y: ev.y + 0.5, z: z === GROUND_Z ? ctx.tiles.ground(ev.x + 0.5, ev.y + 0.5) : z }, 0);
+      // A crop cut is goods taken, not a wall broken.
+      const crop = ev.type === 'tileBroken' && content.tiles[ev.tile]?.sown !== undefined;
+      if (place >= 0) wrong(ctx, ev.by, ev.type === 'ignited' ? 'burn' : crop ? 'take' : 'break', place, { x: ev.x + 0.5, y: ev.y + 0.5, z: z === GROUND_Z ? ctx.tiles.ground(ev.x + 0.5, ev.y + 0.5) : z }, 0);
     }
   }
   if (state.tick % content.rules.law.every === 0) callWatch(ctx);
@@ -51,6 +56,28 @@ export function crimeOf(c: Content, on: LawSignal, whom?: Entity): string | unde
   const dear = !!whom && !!thingDef(c, whom.def).cherished;
   return Object.keys(c.rules.law.crimes).find((k) => c.rules.law.crimes[k]?.on === on && !!c.rules.law.crimes[k].cherished === dear);
 }
+
+/** Between any two: who struck the first blow of it, and when the last fell. */
+const FIRST = new WeakMap<SimState, Map<string, { by: number; at: number }>>();
+const pair = (a: number, b: number): string => `${Math.min(a, b)}:${Math.max(a, b)}`;
+
+function blow(ctx: SimContext, by: number, to: number): void {
+  const { state } = ctx;
+  const from = state.entities.get(by)?.thrownBy ?? by;
+  if (from === to || !state.entities.get(from)?.actor || !state.entities.get(to)?.actor) return;
+  const gap = ctx.content.rules.law.answer * 20;
+  let first = FIRST.get(state);
+  if (!first) FIRST.set(state, (first = new Map()));
+  if (first.size > 300) for (const [k, f] of first) if (state.tick - f.at > gap) first.delete(k);
+  const f = first.get(pair(from, to));
+  first.set(pair(from, to), { by: f && state.tick - f.at <= gap ? f.by : from, at: state.tick });
+}
+
+/** Did they strike the doer first? */
+const answered = (ctx: SimContext, doer: Entity, whom: Entity): boolean => {
+  const f = FIRST.get(ctx.state)?.get(pair(doer.id, whom.id));
+  return !!f && f.by === whom.id;
+};
 
 /** Who did it (a thrown thing's thrower), if they are someone the place's law judges for it. */
 function wrong(ctx: SimContext, by: number, on: LawSignal, place: number, at: Spot | Entity, worth: number, whom?: Entity): void {
@@ -64,6 +91,9 @@ function wrong(ctx: SimContext, by: number, on: LawSignal, place: number, at: Sp
     if (!thingDef(content, doer.def).talk || (doer.npc?.locationId === place && doer.faction === folk) || L.watch.includes(doer.npc?.role ?? '')) return;
     if (doer.faction !== folk && (state.factions[folk]?.[doer.faction] ?? 0) < 0) return;
   }
+  if (on === 'hurt' && whom && (answered(ctx, doer, whom) || ctx.query.near(whom.pos.x, whom.pos.y, L.melee).some((o) => o.ai?.raid && !o.dead))) return;
+  // Whoever comes at you may be hit back.
+  if (on === 'hurt' && whom?.ai && (whom.ai.target === doer.id && (whom.ai.doing === 'hunt' || whom.ai.doing === 'defend'))) return;
   const did = crimeOf(content, on, whom);
   const row = did ? L.crimes[did] : undefined;
   if (!did || !row) return;
@@ -80,7 +110,7 @@ function judge(ctx: SimContext, doer: Entity, did: string, row: CrimeDef, place:
   const spot = 'pos' in at ? { x: at.pos.x, y: at.pos.y, z: at.z } : at;
   // The one it was done to can tell who did it, if nobody else saw.
   const victim = 'pos' in at ? at : undefined;
-  const w = seenBy(ctx, spot.x, spot.y, spot.z, doer, content.rules.factions.folk, victim) ?? (victim?.dead ? undefined : victim);
+  const w = seenBy(ctx, spot.x, spot.y, spot.z, doer, content.rules.factions.folk, victim) ?? (victim?.dead || (victim && isMute(content, victim.status)) ? undefined : victim);
   const name = doer.player?.name;
   const loc = state.locations[place];
   const guarded = watched(ctx, loc);

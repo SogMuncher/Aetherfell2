@@ -48,7 +48,9 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (a?.crouch) cues.add('crouching');
   if (e.seat !== undefined) cues.add('riding');
   if (e.player?.rest || e.ai?.asleep) cues.add('sleeping');
-  if (e.ai?.yielded) cues.add('yielding');
+  if (e.ai?.bound) cues.add('bound');
+  else if (e.ai?.yielded) cues.add('yielding');
+  if (e.ai?.swag?.length) cues.add('laden');
   if (e.npc && CONTENT.roles[e.npc.role]?.old) cues.add('aged');
   if (sidestep) cues.add('sidestep');
   if ((e.status.lame ?? 0) > 0) cues.add('lame');

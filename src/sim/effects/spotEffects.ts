@@ -5,9 +5,9 @@ import { bearing, gather, gatherStrike, handTaken, noMoreThanItTook, seasonWarmt
 import { giftOf, heartActs } from '../hearts';
 import { ownerOf } from '../whose';
 
-/** Blunt and magical force batters structures even without a swing (a bursting barrel, a thunder rune). */
+/** Blunt, magical and ringing force batters structures even without a swing (a bursting barrel, a thunder rune). */
 export function batters(e: Effect): boolean {
-  return e.type === 'damage' && (e.kind === 'blunt' || e.kind === 'magic');
+  return e.type === 'damage' && (e.kind === 'blunt' || e.kind === 'magic' || e.kind === 'sonic');
 }
 
 export function touchesMatter(e: Effect): boolean {
@@ -31,7 +31,7 @@ export function applyToSpot(ctx: SimContext, x: number, y: number, z: number, r:
       case 'soak': {
         if (matter.get('fire', x, y, z) > 0) {
           matter.set('fire', x, y, z, 0);
-          ctx.emit({ type: 'doused', x, y, z });
+          ctx.emit({ type: 'doused', x, y, z, ...(r.source == null ? {} : { by: r.source }) });
         }
         if (inf.liquid) break;
         matter.set('wet', x, y, z, Math.max(matter.get('wet', x, y, z), Math.min(255, Math.round(255 * eff.amount * scale))));
@@ -40,7 +40,7 @@ export function applyToSpot(ctx: SimContext, x: number, y: number, z: number, r:
       case 'chill': {
         if (matter.get('fire', x, y, z) > 0) {
           matter.set('fire', x, y, z, 0);
-          ctx.emit({ type: 'doused', x, y, z });
+          ctx.emit({ type: 'doused', x, y, z, ...(r.source == null ? {} : { by: r.source }) });
         }
         const rule = ctx.content.rules.temperature;
         warm(ctx, x, y, z, -eff.amount * scale * rule.perChill - ctx.rng.int(rule.jitter + 1));

@@ -59,7 +59,7 @@ export const LOOT: Record<LootId, LootDef> = {
   // What a bold one brings back from a trip down a way into the underworld (rolled at the depth they reached).
   delve: { entries: [{ item: 'coin', min: 8, max: 40, chance: 0.9 }, { item: 'manaTonic', min: 1, max: 1, chance: 0.3 }, { item: 'darkPearl', min: 1, max: 1, chance: 0.4, deep: 0.6 }] },
   // Hedge-mages carry a little magic with them: a tonic, now and then a rune stone.
-  hexer: { entries: [{ item: 'coin', min: 4, max: 16, chance: 0.9 }, { item: 'manaTonic', min: 1, max: 1, chance: 0.4 }, { item: 'rune:frost', min: 1, max: 1, chance: 0.12 }, { item: 'rune:air', min: 1, max: 1, chance: 0.12 }, { item: 'ruinKey', min: 1, max: 1, chance: 0.5, deep: 0.5 }, { item: 'rune:lightning', min: 1, max: 1, chance: 0.2, deep: 0.6 }] },
+  hexer: { entries: [{ item: 'coin', min: 4, max: 16, chance: 0.9 }, { item: 'manaTonic', min: 1, max: 1, chance: 0.4 }, { item: 'rune:frost', min: 1, max: 1, chance: 0.12 }, { item: 'rune:air', min: 1, max: 1, chance: 0.12 }, { item: 'ruinKey', min: 1, max: 1, chance: 0.5, deep: 0.5 }, { item: 'rune:lightning', min: 1, max: 1, chance: 0.2, deep: 0.6 }, { item: 'rune:sound', min: 1, max: 1, chance: 0.12 }] },
   // What raiders carry in their bag (all of it drops when they die), including things to throw.
   raiderBag: {
     entries: [
@@ -177,6 +177,7 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'rune:brand', min: 1, max: 1, chance: 0.15 },
       { item: 'rune:sprite', min: 1, max: 1, chance: 0.1 },
       { item: 'rune:linger', min: 1, max: 1, chance: 0.12 },
+      { item: 'rune:sound', min: 1, max: 1, chance: 0.18 },
     ],
   },
   /** Left at the foot of standing stones. */
@@ -251,6 +252,7 @@ export const LOOT: Record<LootId, LootDef> = {
       { item: 'rune:twin', min: 1, max: 1, chance: 0.15, deep: 0.65 },
       { item: 'rune:grand', min: 1, max: 1, chance: 0.15, deep: 0.8 },
       { item: 'manaTonic', min: 1, max: 1, chance: 0.15 },
+      { item: 'rune:sound', min: 1, max: 1, chance: 0.15 },
     ],
   },
 };

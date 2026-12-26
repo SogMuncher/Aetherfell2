@@ -1,4 +1,5 @@
 // Brain behaviours for living through a fight: mending (a healing draught from the bag, or rest), taking cover out of sight, luring a foe over a trap, giving up
+import { dropSwag } from '../captives';
 import { beaten, quit } from '../routed';
 import { alight } from '../heldReact';
 import { markScore } from '../scoreMarks';
@@ -158,7 +159,7 @@ export function lure(s: Senses, b: Def<'lure'>): boolean {
 
 /** Has given up the fight: other brains leave it be. */
 export function yielded(e: Entity): boolean {
-  return !!e.ai?.yielded;
+  return !!e.ai?.yielded || !!e.ai?.bound;
 }
 
 export function giveUp(s: Senses, b: Def<'yield'>): boolean {
@@ -214,6 +215,7 @@ export function giveUp(s: Senses, b: Def<'yield'>): boolean {
   const purse = Math.floor(countItem(bagOf(me), coin) * b.purse);
   if (purse > 0 && removeItem(bagOf(me), coin, purse)) drop.push({ id: coin, count: purse });
   if (drop.length) ctx.dropItems(me.pos.x + Math.cos(me.angle) * 0.5, me.pos.y + Math.sin(me.angle) * 0.5, me.z + 0.4, drop);
+  dropSwag(ctx, me);
   a.charge = null;
   a.wantGuard = false;
   a.crouch = true;

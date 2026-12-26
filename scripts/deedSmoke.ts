@@ -74,7 +74,7 @@ if (l && v) {
     const owed0 = book()?.wanted?.[name] ?? 0;
     const st0 = standingOf(book(), name);
     smash(tx, ty, GROUND_Z);
-    check('reaping its wheat in sight is a deed: cried, noted, owed', cried('smashed') && logged('vandal') && (book()?.wanted?.[name] ?? 0) > owed0 && (standingOf(book(), name)) < st0, `${said.slice(-2)} ${book()?.wanted?.[name]}`);
+    check('reaping its wheat in sight is theft: cried, noted, owed', cried('pilfered') && logged('thieved') && (book()?.wanted?.[name] ?? 0) > owed0 && (standingOf(book(), name)) < st0, `${said.slice(-2)} ${book()?.wanted?.[name]}`);
     const grain = [...sim.state.entities.values()].filter((e) => e.item && !e.dead && Math.hypot(e.pos.x - (tx + 0.5), e.pos.y - (ty + 0.5)) < 3);
     check('the grain it gave is still the village\'s', grain.length > 0 && grain.every((e) => e.site === l.id));
     // Smashing again at once is one spree: the fine grows, the standing does not fall again.
@@ -161,7 +161,7 @@ if (l && v) {
       const owedMe = book()?.wanted?.[name];
       ctx.matter.setKind(tx, ty, GROUND_Z, ctx.content.tileIds['wheat'] ?? 0);
       smash(tx, ty, GROUND_Z, visitor);
-      check('a hired hand seen wrecking its field: the cry, and the watch turns on them', cried('smashed') && (guard.ai?.feels?.[visitor.id] ?? 0) < -0.5, `${guard.ai?.feels?.[visitor.id]} cried=${cried('smashed')}`);
+      check('a hired hand seen reaping its field: the cry, and the watch turns on them', cried('pilfered') && (guard.ai?.feels?.[visitor.id] ?? 0) < -0.5, `${guard.ai?.feels?.[visitor.id]} cried=${cried('pilfered')}`);
       check('their deed is not put on the party', book()?.wanted?.[name] === owedMe);
       // Its own folk working its fields is no deed.
       visitor.faction = side;
@@ -169,7 +169,7 @@ if (l && v) {
       said.length = 0;
       ctx.matter.setKind(tx, ty, GROUND_Z, ctx.content.tileIds['wheat'] ?? 0);
       smash(tx, ty, GROUND_Z, visitor);
-      check('its own folk reaping its field is nothing', !cried('smashed') && (guard.ai?.feels?.[visitor.id] ?? 0) >= 0);
+      check('its own folk reaping its field is nothing', !cried('pilfered') && (guard.ai?.feels?.[visitor.id] ?? 0) >= 0);
     } else check('someone to hire', false);
   }
 }

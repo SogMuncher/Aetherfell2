@@ -202,6 +202,7 @@ export function runFrom(s: Senses, from: Entity, distance: number): true {
 
 /** Whom one goes with: a child its parent, a sweetheart the other; else, for a follower, the nearest traveller of its side. */
 export function leadOf(ctx: SimContext, me: Entity): Entity | undefined {
+  if (me.ai?.bound) return ctx.state.entities.get(me.ai.bound.by);
   // A band's beast keeps by its own rider.
   if (me.ai?.keeper !== undefined) return keeperOf(ctx.state, me);
   if (me.npc && !isFollower(ctx.content, me)) return companion(ctx, me);
@@ -230,7 +231,9 @@ export function isEnemy(s: Senses, o: Seen): boolean {
   // One that has had enough and is leaving starts nothing (sim/routed.ts).
   if (s.me.ai.beaten && !s.me.ai.yielded && !o.provoked) return false;
   // One who has given up the fight (behaviour `yield`) is no one's foe while it stays down.
-  if (o.e.ai?.yielded) return false;
+  if (o.e.ai?.yielded || o.e.ai?.bound) return false;
+  // Boarders and boarded keep to the terms while neither strikes the other (sim/craft/seaChase.ts).
+  if (!o.provoked && ((s.me.ai.terms !== undefined && o.e.aboard === s.me.ai.terms) || (o.e.ai?.terms !== undefined && s.me.aboard === o.e.ai.terms))) return false;
   // Robbers come for goods, not blood: on their way they start nothing with townsfolk, and on a raid they cut down who stands to them, not who runs, hides or only happens to be there, and nobody once laden or off home.
   const me = s.me.ai;
   if ((me.band !== undefined || me.raid) && o.e.npc && o.e.site !== undefined && !o.provoked) {

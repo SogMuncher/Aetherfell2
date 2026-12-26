@@ -218,6 +218,11 @@
   A note made up close (`PlaceNote.byHand`) takes nothing by count: raiders really do it. Place raiders each make for a store
   or home chest (`raids.ts markOf`), walk on round a wall till they see it, kick in locked or barred doors (`breach`), and
   carry stacks off in their bags (`rob`, a `took`); kill one and his bag drops them. Check: `homeRaidSmoke.ts`.
+  What they carry is `ai.swag`: a sack on the back (`load.sack`, posture `laden`), dropped when they give up or are run down badly hurt, else emptied into the camp's strongbox (`Group.loot`).
+  The first theft seen is shouted out; a bell rung in a raid sends folk indoors (`ai.tend` job `shelter`).
+- Prisoners (`rules.captives`, `sim/captives.ts`): whoever has given up can be tied (E on them: `social/captiveTalk.ts`, one rope), led (`ai/captive.ts led`, `ai.bound`), asked for their camp, let go, or handed to a guard for silver.
+  The watch sends a guard for any left kneeling in or by its place (`places/lockup.ts`, job `seize`) and ties them to its `holdingPost` for `days`. Raiders cut loose a comrade they come near; a traveller doing it is the crime `freed`. Check: `captiveSmoke.ts`.
+- Good deeds (`social/goodDeeds.ts`, rows `rules.good`): fires put out, food brought to a bare store, broken walls put back, a grave dug (shovel) where one of theirs fell; seen by its folk they are thanked, told and gossiped. A blow is no crime if they struck first, or with raiders close (`law.answer`, `law.melee`).
   Homes travellers claimed are raided too (`raids.ts` mark `home`): only with goods in their stores and a band within reach, more the more goods, and likelier found under way after days away (`Home.seen`). In a town its own raids take those stores in.
   Prices (`social/trade.ts`) times `scarcity` over the stores standing now. Robbing a store is a `took` like any. Check: `goodsSmoke.ts`.
   A bid counts all you carry of a thing as on the shelf already, so buying out a rack to sell it back never pays; like on both sides of the box cancels,
