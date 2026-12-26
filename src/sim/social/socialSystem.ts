@@ -12,6 +12,8 @@ import { serviceAnswer, serviceOptions } from './services';
 import { placeMood } from './placeTalk';
 import { questOptions, takeQuest, turnInQuest } from './questTalk';
 import { guildOptions, joinGuild } from './guildTalk';
+import { taleStep } from '../tales';
+import { keepsakeChoice, keepsakeOptions, keepsakeStep } from './keepsakes';
 import { groupOf, passageChoice, passageOptions, travellerGreeting } from './passage';
 import { tuneChoice, tuneOptions } from './tunes';
 import { pickPlace } from '../wayfaring';
@@ -105,6 +107,8 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     if (next) next.log = [...said, `You: ${opt.label}`, ...(next.text && next.text !== ctx.content.talk.prompt ? [`${next.speakerName}: ${next.text}`] : [])].slice(-LOG);
     p.dialogue = next;
   }
+  taleStep(ctx);
+  keepsakeStep(ctx);
   visitDeals(ctx);
   payHands(ctx);
 };
@@ -162,7 +166,7 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   if (pl) opts.push(...handOverOptions(ctx, npc, pl), ...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl), ...guildOptions(ctx, npc, pl), ...passageOptions(ctx, npc, pl));
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
   if (pl) opts.push(...partyOptions(ctx, npc, pl, folkMood(ctx, npc, pl)));
-  if (pl) opts.push(...scoreOptions(ctx, npc, pl), ...coverOptions(ctx, npc, pl));
+  if (pl) opts.push(...scoreOptions(ctx, npc, pl), ...coverOptions(ctx, npc, pl), ...keepsakeOptions(ctx, npc, pl));
   opts.push({ label: ask.farewell, action: 'farewell' });
   return opts;
 }
@@ -253,6 +257,9 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
     }
     case 'cover':
       text = coverFor(ctx, npc, pl, opt.arg);
+      break;
+    case 'keepsake':
+      text = keepsakeChoice(ctx, npc, pl, opt.arg);
       break;
     case 'join':
       text = joinGuild(ctx, npc, pl, opt.arg) || text;

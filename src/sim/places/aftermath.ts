@@ -3,7 +3,7 @@ import type { Content, Entity, ItemId, Location, PlaceBook, SimContext, SimState
 import { act } from '../acting';
 import { rouse } from '../rest';
 import { GROUND_Z, bagOf, removeItem, plainest, ungraded } from '../../types';
-import { handTaken, itemDef, dayPart, ticksPerHour } from '../../content';
+import { handTaken, itemDef, dayPart, taleOf, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { storeNear } from '../stores';
 import { ripeOf } from '../hearts';
@@ -156,7 +156,8 @@ function gather(ctx: SimContext, place: number, b: PlaceBook): void {
   const old = dayPart(content.rules.day, state.weather) === 'evening' ? content.rules.after.litter * ticksPerHour(content) : Infinity;
   if (!b.missing && (old === Infinity || state.tick % (content.rules.after.every * 2) !== 0)) return;
   for (const o of ctx.query.near(loc.pos.x, loc.pos.y, loc.radius + content.rules.after.answer)) {
-    if (!o.item || o.dead || o.heldBy !== null) continue;
+    // (What was laid by a grave for its owner stays there.)
+    if (!o.item || o.dead || o.heldBy !== null || taleOf(state.ledger?.tales, o.item.id)?.laid) continue;
     if (!b.missing?.[o.item.id] && (laidBy(state, o) || o.age < old || Math.hypot(o.pos.x - loc.pos.x, o.pos.y - loc.pos.y) > loc.radius)) continue;
     const near = ctx.query.near(o.pos.x, o.pos.y, content.rules.after.answer);
     if (near.some((e) => e.ai?.tend?.from === o.id || e.ai?.raid)) continue;

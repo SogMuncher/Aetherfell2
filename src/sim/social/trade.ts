@@ -4,6 +4,7 @@ import { addItem, bagOf, countItem, countKind, removeItem, unbound } from '../..
 import { itemDef, sway } from '../../content';
 import { regard } from './answers';
 import { dearAt, isFood } from '../stores';
+import { tradedBack } from './keepsakes';
 
 /** How they take you, held to -1..1 (feeling + charisma - reserve). */
 function warmth(ctx: SimContext, npc: Entity, pl: Entity): number {
@@ -133,7 +134,7 @@ export function barter(ctx: SimContext, npc: Entity, pl: Entity, giveWanted: rea
   }
   if (pl.actor) pl.actor.sheet.skills.charisma.xp += T.xp * Math.min(1, Math.min(asked || offered, offered || asked) / T.lesson);
   ctx.emit({ type: 'dealt', a: npc.id, b: pl.id, coin: [...give, ...take].some((s) => s.id === coin), x: npc.pos.x, y: npc.pos.y, z: npc.z });
-  return said;
+  return tradedBack(ctx, npc, pl, give, take.length > 0) ?? said;
 }
 
 /** What `buyer` would buy from `seller` for a pressing need: the thing that eases it most that the seller can spare and the buyer can pay for. */

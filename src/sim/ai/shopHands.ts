@@ -1,7 +1,7 @@
 // A shop's errands done by hand (chores.ts): silver between till and town store, bought-in wares to the store, a healer's draught to the badly hurt, a guard's pick of better arms off the racks
 import type { Entity, ItemId, SimContext, Vec2 } from '../../types';
 import { addItem, countItem, removeItem } from '../../types';
-import { fillText, itemDef, thingDef, waysBy } from '../../content';
+import { fillText, itemDef, taleNo, thingDef, waysBy } from '../../content';
 import { boughtIn, spareIn, storeNear, tillOf } from '../stores';
 import { act } from '../acting';
 import { hold, putOn } from '../rpg/gearHandling';
@@ -117,6 +117,8 @@ const ownArm = (ctx: SimContext, e: Senses['me']): ItemId | null => e.actor.shea
 function swaps(ctx: SimContext, me: Senses['me'], id: ItemId): { old: ItemId | undefined } | undefined {
   const d = itemDef(ctx.content, id);
   if (!d) return undefined;
+  // Nothing is worth putting a dead one's own piece on the rack for.
+  if (taleNo(me.actor.sheathed) !== undefined || taleNo(me.actor.weapon) !== undefined) return undefined;
   let old: ItemId | undefined;
   if (d.armour && thingDef(ctx.content, me.def).wears?.includes(d.armour.region)) old = me.worn?.[d.armour.region];
   else if (d.category === 'weapon' && d.weapon && !d.weapon.shoots && !d.ammo) old = ownArm(ctx, me) ?? undefined;

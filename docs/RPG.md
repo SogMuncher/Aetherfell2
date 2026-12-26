@@ -320,6 +320,13 @@ fills its words from the live record, writes them to the journal once, finds pla
 on the map (`Location.heard`, drawn by `render/miniMap.ts`). A gone band reads `gone`. `GroupDef.writ`: one member
 carries it (`groundWay.ts make`): raiders `orders`, caravans `waybill`. Check: `readSmoke.ts`.
 
+## Whose this was
+A piece of gear with `#n` on its id is one real object with a `Tale` (`state.ledger.tales`, `types/tales.ts`; rules and words `content/tales.ts`): owner, home, kin by seat, where it is.
+`sim/tales.ts` makes them: losses a town starts with (`foundTales`), someone lost on an errand (`lostTale`), someone killed with gear on them (`fellTale`); it lies in a chest of
+that ruin, on the ground, or in a raider's hand (`held`), and always falls with whoever has it. `social/keepsakes.ts`: kin know it on sight (once a day; on a neighbour or a rack too),
+it is given or sold back in talk or the trade box, laid by the town's graves, wanted back by its thieves, and gives away a killer nobody saw (`hid`). Ribbon: `ItemLook.ribbon`,
+art feature `ribbon`. Friends get tales that are out (`SharedLog.tales`); in a split party none turn up below. Check: `taleSmoke.ts`.
+
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.
 - Kind of person: a `person({...})` row in `content/people.ts` (side, gear, mind); never a body or brain of its own.

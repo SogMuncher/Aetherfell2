@@ -114,6 +114,8 @@ export { gearEffect, gearId, gearItem, parseGear, pickRegion, rollGear, rollOutf
 export { bodyLoad, bodyPace, burdenCost, burdenOf, iceBears } from './pace';
 export { breakOf, carryLimit, gearCondition, heldLight, itemDef, itemWeapon, mended, takeBlows, weaponStats, withWear, wornGlider, wornWeight } from './itemDefs';
 export { gearProblems } from './gearCheck';
+import { TALES } from './tales';
+export { taleLines, taleNo, taleOf, taleWords, withTale } from './tales';
 export { handTaken, tileAhead } from './picking';
 export { pieceOf, placedBy, placesInWorld } from './pieces';
 export { actorHandling, chargeTicks, feelAt, handlingOf, thrownDamage, tunedValue, tuneHeld } from './handling';
@@ -163,6 +165,7 @@ export const CONTENT: Content = {
   barkRules: BARK_RULES,
   nameStyles: NAME_STYLES,
   scores: SCORES,
+  tales: TALES,
   rules: RULES,
   making: MAKING,
   gear: GEAR,

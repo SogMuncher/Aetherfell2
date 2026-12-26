@@ -4,6 +4,7 @@ import type { Entity, Location, PlaceBook, PlaceEvent, PlaceNote, SimContext, Si
 import { sway, thingDef, ticksPerHour } from '../../content';
 import { makeRng } from '../rng';
 import { foodIn, goodsOf, storesOf, wealthOf } from '../stores';
+import { forgetKin } from '../tales';
 import { BORN, bereave, bereftOf, bondOf, livedIn as housed, related } from '../kin';
 import { keepStores, moveGoods } from './placeGoods';
 import { fell } from '../groupClock';
@@ -68,6 +69,7 @@ function apply(ctx: SimContext, n: PlaceNote): void {
   if (n.seat !== undefined) {
     if (def.mourned && n.by !== undefined) blame(ctx, b, loc, n.seat, n.by, def.mourned);
     bereave(b, n.seat);
+    forgetKin(ctx, n.place, n.seat);
     if (n.seat < BORN && !b.empty.includes(n.seat)) b.empty.push(n.seat);
   }
   if (def.buries && b.dead) b.dead = b.dead.filter((d) => d.name !== n.by);

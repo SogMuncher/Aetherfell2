@@ -9,14 +9,14 @@ import type { ArtDef, ArtId, ArtPart, Vec3 } from '../types';
  * Colour slots are the item's own: shell, seam, trim, rune.
  */
 
-const WORN = { shell: ['@leather'], seam: ['#3a2a1c'], trim: ['@brass'], rune: ['@aether'] };
+const WORN = { shell: ['@leather'], seam: ['#3a2a1c'], trim: ['@brass'], rune: ['@aether'], ribbon: ['#b8323a'] };
 const SLIT = '#141210';
 
 /** Features a make or the item switches on (none by chance). */
-const MADE = Object.fromEntries(['plate', 'rune', 'hood', 'brim', 'bands', 'quilt', 'scales', 'studs', 'edged', 'nasal', 'visor', 'crest', 'skirt'].map((f) => [f, 0]));
+const MADE = Object.fromEntries(['plate', 'rune', 'hood', 'brim', 'bands', 'quilt', 'scales', 'studs', 'edged', 'nasal', 'visor', 'crest', 'skirt', 'ribbon'].map((f) => [f, 0]));
 
 function worn(parts: ArtPart[]): ArtDef {
-  return { colors: WORN, features: MADE, variants: 1, views: 1, parts };
+  return { colors: WORN, features: MADE, variants: 1, views: 1, parts: [...parts, p('box', [1.06, 0.12, 0.42], [0.1, 0.09, 0.22], 'ribbon', 'ribbon'), p('box', [1.08, -0.12, 0.36], [0.07, 0.2, 0.08], 'ribbon', 'ribbon')] };
 }
 
 const p = (shape: 'box' | 'ball' | 'drum', at: Vec3, size: Vec3, color: string, feature?: string): ArtPart => ({ shape, at, size, color, surface: color === 'trim' ? 'metal' : 'cloth', ...(feature ? { feature } : {}) });

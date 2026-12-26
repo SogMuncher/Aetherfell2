@@ -23,6 +23,7 @@ export * from './vfx';
 export * from './viewmodel';
 export * from './volume';
 export * from './craft';
+export * from './tales';
 export * from './crew';
 export * from './groups';
 export * from './scores';

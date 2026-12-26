@@ -2,7 +2,7 @@
 import type { BodyRegionId, Entity, ItemId } from '../../types';
 import { bagOf, HAND_SLOT } from '../../types';
 import { CONTENT, itemDef, skillXp, stackWeight } from '../../content';
-import { describe, iconUrl } from './bagParts';
+import { describe, iconUrl, titleOf } from './bagParts';
 import { makeMovable } from './movable';
 import { toUi } from './uiScale';
 import { dollStats } from './paperdollStats';
@@ -161,7 +161,7 @@ export class PaperdollWindow {
     }
     const id = this.wornId(region);
     const def = id ? itemDef(CONTENT, id) : undefined;
-    this.canvas.dataset.tip = def ? [`${this.slotName(region)}: ${def.name}`, ...describe(def)].join('\n') : `${this.slotName(region)}\n${region === HAND_SLOT ? 'Empty. Drag anything here to hold it.' : 'Nothing worn. Drag armour here to wear it.'}`;
+    this.canvas.dataset.tip = def ? [`${this.slotName(region)}: ${titleOf(id ?? '', def)}`, ...describe(def, id ?? undefined)].join('\n') : `${this.slotName(region)}\n${region === HAND_SLOT ? 'Empty. Drag anything here to hold it.' : 'Nothing worn. Drag armour here to wear it.'}`;
     this.canvas.style.cursor = id ? 'grab' : '';
   }
 
