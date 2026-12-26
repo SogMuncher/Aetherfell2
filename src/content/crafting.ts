@@ -146,8 +146,10 @@ export const teachersOf = (c: Content, id: string): string[] =>
   Object.keys(c.roles).filter((role) => c.roles[role]?.trade?.teach?.recipes.some((t) => t === id || (!!c.recipes[id]?.lore && c.recipes[t]?.lore === c.recipes[id]?.lore)));
 
 /** A thing among `near` on their floor that burns what touches it, or is itself alight. */
-export const fireIn = (c: Content, near: readonly Entity[], e: Entity): boolean =>
-  near.some((o) => !o.dead && Math.abs(o.z - e.z) < 1.5 && ((o.status.burning ?? 0) > 0 || !!thingDef(c, o.def).hot || !!thingDef(c, o.def).contact?.effects.some((f) => f.type === 'heat')));
+export const fireIn = (c: Content, near: readonly Entity[], e: Entity): boolean => near.some((o) => Math.abs(o.z - e.z) < 1.5 && ablaze(c, o));
+
+/** Burning, or a fire itself. */
+export const ablaze = (c: Content, o: Entity): boolean => !o.dead && ((o.status.burning ?? 0) > 0 || !!thingDef(c, o.def).hot || !!thingDef(c, o.def).contact?.effects.some((f) => f.type === 'heat'));
 
 /** Ticks a recipe takes this person: quicker with skill above what it needs, at most twice as fast. */
 export function workTicks(c: Content, r: RecipeDef, e: Entity, dt: number, make = e.actor?.sheet.make): number {

@@ -1,4 +1,5 @@
-import type { GearRoll } from '../gear';
+import type { BodyRegionId, GearRoll } from '../gear';
+import type { DamageKind, Effect } from '../effects';
 import type { ItemId, RealmId, RuneId, ThingId } from './ids';
 import type { TileKind } from '../tiles';
 import type { BiomeWeights } from '../worldgen';
@@ -26,8 +27,39 @@ export type BehaviourDef =
    * With a `style` it fights like someone who wants to live (sim/ai/tactics.ts); without one it just runs in and bites.
    */
   | {
+      /**
+       * Runs down whoever comes near (sim/ai/charging.ts): within `warn` m it faces them and shows it (`stance`) for `patience` s,
+       * a mere `brace` s if they come within `near` or have hurt it, then runs at them in a straight line at `speed` times its pace,
+       * bending `bend` radians a tick at most, and `over` m past. Under `least` m there is no room to.
+       */
+      do: 'charge';
+      warn: number;
+      near: number;
+      least: number;
+      patience: number;
+      brace: number;
+      stance: string;
+      speed: number;
+      bend: number;
+      over: number;
+      /** What being run into does: this harm (`aim`: always to that part), this shove, and `floor` ticks flat on the ground unless guarded. */
+      harm: number;
+      kind: DamageKind;
+      aim?: BodyRegionId;
+      force: number;
+      floor: number;
+      /** What running into a wall does to it. */
+      stunned: readonly Effect[];
+      /** Seconds it stands blown afterwards. */
+      rest: number;
+      /** Having felled someone who has not touched it, it is satisfied for this many seconds. */
+      content?: number;
+    }
+  | {
       do: 'hunt';
       growl: number;
+      /** Hunts with its own kind: finding prey it calls all within `call` metres, and they ring it at `ring` before any goes in, waiting at most `wait` seconds. */
+      pack?: { call: number; ring: number; wait: number };
       style?: FightStyle;
       /** Only goes for prey at most this many times its own weight (a fox takes hares, not deer); whoever hurt it always. */
       upTo?: number;
@@ -192,6 +224,8 @@ export interface FightStyle {
   flank: number;
   /** Below this share of health, or with a limb lost, it fights warily: presses half as often, keeps further off, backs towards friends. */
   wary: number;
+  /** 0..1 how readily it goes in while the foe has its back to it, whatever the foe swings at (leave out: it never notices which way a foe looks). */
+  behind?: number;
   /** 0..1 chance its guard goes up toward the side a foe's wound-up blow will come from (else held straight). */
   read: number;
 }

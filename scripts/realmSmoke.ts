@@ -309,7 +309,7 @@ const Y = 5000;
   }
   me.hp = 0;
   let said = '';
-  for (let t = 0; t < 4; t++) for (const ev of sim.step()) if (ev.type === 'notice' && ev.text.startsWith('You wake')) said = ev.text;
+  for (let t = 0; t < 4; t++) for (const ev of sim.step()) if (ev.type === 'notice' && ev.text.includes('aching but alive')) said = ev.text;
   check('alone, they wake in the nearest town they have found, not the far road', Math.hypot(me.pos.x - square.x, me.pos.y - square.y) < 2 && said.includes('Testford'), said);
 }
 

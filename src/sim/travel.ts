@@ -3,6 +3,7 @@ import { landing } from './recall';
 import { dropBag } from './quests';
 import { CONTENT, fillText, isFollower } from '../content';
 import { postChoice } from './social/party';
+import { raiseUp } from './rescue';
 import type { Departure, Entity, PassageRef, SimContext, TravelTicket } from '../types';
 import { interactionSystem } from './interaction';
 import { openFloorNear, swapRealm } from './world/realms';
@@ -29,12 +30,7 @@ export function checkWipe(ctx: SimContext): void {
   for (const e of party) {
     if (!e.player) continue;
     dropBag(ctx, e);
-    e.player.downed = 0;
-    // Back on their feet whole: lost limbs grow back.
-    delete e.severed;
-    delete e.limbHarm;
-    e.hp = Math.round(e.maxHp * 0.5);
-    e.status = {};
+    raiseUp(ctx, e, 0.5);
     ctx.emit({ type: 'notice', player: e.id, text: 'Darkness takes you… and you wake on the surface. Your bag lies below, where you fell.' });
   }
   state.journal.push({ tick: state.tick, day: state.weather.day, text: 'The party was lost in the underworld and carried back to the surface.' });

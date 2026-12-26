@@ -37,6 +37,20 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       }
       break;
     }
+    case 'stoked': {
+      // A log knocked down on the others, then the flames taking hold of it.
+      const out = a.at(ev.x, ev.y, 22, ev.z);
+      if (!out) break;
+      strike(e, out, t, 'wood', { strength: 0.5, mass: 5 });
+      for (let i = 0; i < 9; i++) e.burst(out, t + 0.15 + rnd(0, 1.3), 0.015, rnd(0.05, 0.13), 'bandpass', rnd(1200, 4200), { q: 2.5 });
+      e.burst(out, t + 0.2, 1.1, 0.1, 'lowpass', jit(420, 0.2), { attack: 0.35 });
+      break;
+    }
+    case 'fireOut': {
+      const out = a.at(ev.x, ev.y, 14, ev.z);
+      if (out) e.burst(out, t, 0.9, 0.07, 'highpass', jit(2600, 0.2), { to: 900, attack: 0.05 });
+      break;
+    }
     case 'fizzle':
       if (ev.entity === localId) {
         // The spell sputters out: a few spits, then a dull puff.

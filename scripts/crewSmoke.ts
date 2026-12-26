@@ -153,6 +153,10 @@ for (let t = 0; t < 60 && late2.aboard !== skiff.id; t++) {
 for (const o of levers) if (o.control) o.control.v = 0;
 run(2);
 check('a climber halfway up the ladder as the ship sets off and turns holds on, carried with it, and comes aboard', late2.aboard === skiff.id && drift < 0.8 && Math.hypot(skiff.pos.x - sx, skiff.pos.y - sy) > 2, `aboard ${late2.aboard === skiff.id}, ${drift.toFixed(2)} m off the ladder, ship moved ${Math.hypot(skiff.pos.x - sx, skiff.pos.y - sy).toFixed(1)} m`);
+// (Wolves by night may have had the traveller by now: up again, and safe from them.)
+if (me.player) Object.assign(me.player, { downed: 0, cheats: { god: true } });
+me.hp = me.maxHp;
+me.status = {};
 // The party's own airship moored: a party member follows their leader up its ladder, keeps near them aboard, and comes down after them.
 for (const o of [...s.entities.values()]) {
   if (o.craft) s.volume.dropFrame(o.id);

@@ -4,6 +4,7 @@ import { addItem, bagOf, countItem, countKind, removeItem, unbound } from '../..
 import { itemDef, sway } from '../../content';
 import { regard } from './answers';
 import { asksFor } from '../looks';
+import { giveThanks } from '../rescue';
 import { dearAt, isFood } from '../stores';
 import { tradedBack } from './keepsakes';
 
@@ -80,6 +81,7 @@ function settle(give: ItemStack[], take: ItemStack[]): void {
 function warm(ctx: SimContext, npc: Entity, pl: Entity, over: number): void {
   const T = ctx.content.talk.trade;
   if (!npc.ai || over <= 0) return;
+  giveThanks(ctx, npc, pl, over);
   const day = ctx.state.weather.day;
   const had = npc.ai.given?.day === day ? npc.ai.given : (npc.ai.given = { day, by: {} });
   const got = had.by[pl.id] ?? 0;

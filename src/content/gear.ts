@@ -17,11 +17,11 @@ const CUTS: readonly SwingDir[] = ['right', 'downRight', 'overhead', 'downLeft',
  */
 export const GEAR: GearTables = {
   regions: {
-    head: { name: 'Head', cover: 0.2, aim: { overhead: 2.4, left: 0.8, right: 0.8, thrust: 0.9 }, at: [{ x: 0.34, y: 0.02, w: 0.32, h: 0.2 }], limb: { share: 0.12, count: 1, fatal: true }, fit: { grow: [1.12, 0.82, 1.14], shift: [-0.04, 0.42, 0], hides: ['hat'] } },
+    head: { name: 'Head', cover: 0.2, aim: { overhead: 2.4, left: 0.8, right: 0.8, thrust: 0.9 }, at: [{ x: 0.34, y: 0.02, w: 0.32, h: 0.2 }], limb: { share: 0.12, count: 1, fatal: true, hurt: { at: 0.8, status: 'dazed', ticks: 140 } }, fit: { grow: [1.12, 0.82, 1.14], shift: [-0.04, 0.42, 0], hides: ['hat'] } },
     torso: { name: 'Torso', cover: 0.45, aim: { thrust: 1.5, overhead: 0.8 }, at: [{ x: 0.28, y: 0.24, w: 0.44, h: 0.34 }], fit: { grow: [1.2, 1.04, 1.1], shift: [0, 0.02, 0] } },
-    arms: { name: 'Arms', cover: 0.15, aim: { left: 1.7, right: 1.7, thrust: 0.6, overhead: 0.5 }, at: [{ x: 0.08, y: 0.25, w: 0.18, h: 0.34 }, { x: 0.74, y: 0.25, w: 0.18, h: 0.34 }], limb: { share: 0.08, count: 2, holds: true, effects: [{ type: 'status', id: 'bleeding', ticks: 200 }] }, fit: { grow: [1.45, 0.62, 1.45], shift: [0, -0.3, 0] } },
+    arms: { name: 'Arms', cover: 0.15, aim: { left: 1.7, right: 1.7, thrust: 0.6, overhead: 0.5 }, at: [{ x: 0.08, y: 0.25, w: 0.18, h: 0.34 }, { x: 0.74, y: 0.25, w: 0.18, h: 0.34 }], limb: { share: 0.08, count: 2, holds: true, hurt: { at: 0.9, status: 'shaky' }, effects: [{ type: 'status', id: 'bleeding', ticks: 200 }] }, fit: { grow: [1.45, 0.62, 1.45], shift: [0, -0.3, 0] } },
     back: { name: 'Back', cover: 0.05, aim: { thrust: 1.4 }, at: [{ x: 0.02, y: 0.02, w: 0.26, h: 0.2 }], fit: { grow: [1, 1, 1], shift: [0, 0, 0] } },
-    legs: { name: 'Legs', cover: 0.2, aim: { left: 1.3, right: 1.3, thrust: 0.9 }, at: [{ x: 0.3, y: 0.6, w: 0.18, h: 0.38 }, { x: 0.52, y: 0.6, w: 0.18, h: 0.38 }], limb: { share: 0.09, count: 2, effects: [{ type: 'status', id: 'bleeding', ticks: 200 }, { type: 'status', id: 'lame', ticks: 72000 }] }, fit: { grow: [1.3, 0.88, 1.3], shift: [0, 0.1, 0] } },
+    legs: { name: 'Legs', cover: 0.2, aim: { left: 1.3, right: 1.3, thrust: 0.9 }, at: [{ x: 0.3, y: 0.6, w: 0.18, h: 0.38 }, { x: 0.52, y: 0.6, w: 0.18, h: 0.38 }], limb: { share: 0.09, count: 2, hurt: { at: 0.9, status: 'limping' }, lost: 'lame', effects: [{ type: 'status', id: 'bleeding', ticks: 200 }] }, fit: { grow: [1.3, 0.88, 1.3], shift: [0, 0.1, 0] } },
   },
   hand: { name: 'Hands', at: [{ x: 0.74, y: 0.62, w: 0.22, h: 0.22 }], hold: { tilt: 62, length: 0.62, grip: 0.12 } },
   forms: {
@@ -53,6 +53,8 @@ export const GEAR: GearTables = {
     // What raiders dye their cloth: only ever taken off one of them.
     crimson: { name: 'crimson', family: 'cloth', material: 'cloth', tint: 0x9a1f1c, power: 0.7, weight: 0.9, durability: 0.8, value: 0.7, resist: { fire: 1.2, blunt: 0.9 }, rarity: 0.02, plate: 0, mends: { item: 'cloth', at: 'loom' }, surface: 'cloth', side: 'cabal' },
     leather: { name: 'leather', family: 'hide', material: 'fur', tint: 0x8a5a32, power: 1, weight: 1, durability: 1.2, value: 1.2, resist: { cut: 0.85, blunt: 0.95 }, rarity: 4, plate: 0.15, worked: { item: 'leather', at: 'tannery' }, surface: 'skin' },
+    // The mountains' white pelts, sewn hair out: soft against a blade and heavy when wet, but the one thing that keeps a winter pass out.
+    whiteFur: { name: 'white-fur', family: 'hide', material: 'fur', tint: 0xe8ecf0, power: 0.8, weight: 1.3, durability: 1, value: 3, resist: { cold: 0.35, fire: 1.3, cut: 0.92 }, rarity: 0.4, plate: 0, worked: { item: 'whitePelt', at: 'loom', level: 2 }, surface: 'skin' },
     oak: { name: 'oak', family: 'wood', material: 'wood', tint: 0x7a5a38, power: 0.8, weight: 0.8, durability: 1, value: 0.5, resist: { fire: 1.3 }, rarity: 3, plate: 0, worked: { item: 'plank', at: 'bench' }, surface: 'wood' },
     bronze: { name: 'bronze', family: 'metal', material: 'metal', tint: 0xb88a4a, power: 1.3, weight: 1.2, durability: 1.4, value: 2, resist: { fire: 0.9, cut: 0.75, shock: 1.3 }, rarity: 2, plate: 1, worked: { item: 'bronzeBar', at: 'anvil', level: 2 }, surface: 'metal' },
     iron: { name: 'iron', family: 'metal', material: 'metal', tint: 0x9aa0a8, power: 1.6, weight: 1.3, durability: 1.7, value: 2.6, resist: { fire: 0.9, cut: 0.7, shock: 1.3 }, rarity: 2, plate: 1, worked: { item: 'ironBar', at: 'anvil', level: 3 }, surface: 'metal' },

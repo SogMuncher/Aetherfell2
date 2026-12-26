@@ -26,6 +26,7 @@ export const TALK: TalkDef = {
     cover: ['I know every shadow and wall in this place.'],
   },
   needs: {
+    cold: ['I cannot feel my fingers.', 'I want nothing but a fire and a door that shuts.', 'If this keeps up we shall be burning the chairs.'],
     hunger: ['I could eat a horse, if I am honest.', 'A hot meal. That is all I want today.', 'My belly has been growling since dawn.'],
     rest: ['Sleep. Gods, I need sleep.', 'I am worn to the bone.', 'A soft bed and a long night.'],
     company: ['Someone to talk to, now and then.', 'It gets lonely, some days.', 'A friend or two would not go amiss.'],
@@ -201,8 +202,15 @@ export const TALK: TalkDef = {
     cheer: ['Bravo!', 'Again, again!', 'Ha! I know this one.', 'Now that is music.', 'Play the one about the miller!'],
     mourn: ['Sleep easy now.', 'You were good to us.', 'The house will be quiet.', 'Go gently. We will mind what you left.', 'I had more to say to you.'],
     came: { mourn: ['You came and stood with us. That is not forgotten.', 'Thank you for being here, traveller.'], wedding: ['A traveller at the wedding! That is luck, that is.', 'Come in, come in, stand with us!'] },
+    wood: ['For our fire? Bless you.', 'That is another warm night. Thank you.', 'We were down to the last of it. You are kind.'],
+    rescue: {
+      lift: ['Easy now. I have you.', 'Still breathing. Hold on to me.', 'Up you come, {name}. Slowly.', 'Do not you dare die on me.'],
+      up: ['There. On your feet. I would not say no to a word of thanks.', 'You will keep that scar. Remember who picked you up, eh?', 'You owe me one, {name}.'],
+      found: ['There you are, {name}. It was me found you out there. You were half gone.', 'So you are awake! I carried you in. My back will not forget it, so do not you either.', 'I found you lying in the road, {name}. Heavier than you look.'],
+    },
     wedding: ['Long years to you both!', 'About time, you two!', 'Health and a full larder!', 'Look at them! Look at them!', 'May the roof never leak!'],
   },
+  saved: { ask: 'You got me back on my feet. Take this ({fee}c).', paid: 'That is decent of you. I would do it again.', broke: 'You have not got it. Well. When you have.', owe: ' Up and about, I see. It was me who got you there.' },
   good: { quenched: ['It is out! It is out! Bless you, traveller!', 'You saved my roof. I will not forget it.', 'Did you see that? Straight into the smoke!'],
     fed: ['Food! There is food in the store!', 'You did not have to do that. Bless you.', 'The little ones will eat tonight.'],
     buried: ['You dug that for them? Thank you.', 'They will rest easy now. Thank you, stranger.', 'I could not have done it myself. Thank you.'],

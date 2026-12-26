@@ -7,6 +7,7 @@ import { isFood, rackWants, spareIn, storeNear } from '../stores';
 import { fishable } from '../shoals';
 import { fishFrom, rodOn } from './anglers';
 import { openStore } from './storeHands';
+import { chop, isTimber, stoke, woodChore } from './woodwork';
 import { armUp, bank, nurse, nurseNow, shopNow } from './shopHands';
 import { type Senses, go, goVia } from './senses';
 
@@ -33,8 +34,14 @@ export function chores(s: Senses, b: Def): boolean {
   const n = me.npc;
   if (!n || me.errand || atWork(ctx, me) || me.actor.holding !== null || me.ai.tend) return false;
   const c = me.ai.chore;
+  const night = isNight(ctx.content.rules.day, ctx.state.weather);
+  // The fire at home is seen to at any hour they are up.
+  if (!c && ctx.rng.chance(b.chance)) {
+    const w = woodChore(ctx, me, night);
+    if (w) return start(s, w);
+  }
   // Night is for going home: a chore under way is put down (what was carried stays carried) and none starts.
-  if (isNight(ctx.content.rules.day, ctx.state.weather)) {
+  if (night && c?.job !== 'stoke') {
     if (c) end(ctx, me);
     return false;
   }
@@ -79,7 +86,7 @@ export function chores(s: Senses, b: Def): boolean {
 }
 
 const doing = (s: Senses, c: NonNullable<Chore>): boolean =>
-  c.job === 'reap' ? reap(s, c) : c.job === 'angle' ? fishFrom(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : c.job === 'make' ? toBench(s, c) : c.job === 'bank' ? bank(s, c) : c.job === 'nurse' ? nurse(s, c) : c.job === 'arm' ? armUp(s, c) : fetch(s, c);
+  c.job === 'stoke' ? stoke(s, c) : c.job === 'chop' ? chop(s, c, reap) : c.job === 'reap' ? reap(s, c) : c.job === 'angle' ? fishFrom(s, c) : c.job === 'haul' ? haul(s, c) : c.job === 'feed' ? feed(s, c) : c.job === 'make' ? toBench(s, c) : c.job === 'bank' ? bank(s, c) : c.job === 'nurse' ? nurse(s, c) : c.job === 'arm' ? armUp(s, c) : fetch(s, c);
 
 function start(s: Senses, c: NonNullable<Chore>): boolean {
   s.me.ai.chore = c;
@@ -91,8 +98,10 @@ function start(s: Senses, c: NonNullable<Chore>): boolean {
 function reap(s: Senses, c: NonNullable<Chore>): boolean {
   const { me, ctx } = s;
   const to = { x: c.x + 0.5, y: c.y + 0.5 };
-  if (!isRipe(ctx, c.x, c.y)) {
-    const fell = ctx.query.near(to.x, to.y, 2).find((o) => o.item && !o.dead && o.heldBy === null && yields(ctx, me).has(o.item.id));
+  const timber = c.job === 'chop';
+  const goods = timber ? new Set([ctx.content.rules.firewood.log]) : yields(ctx, me);
+  if (!(timber ? isTimber(ctx, c.x, c.y) : isRipe(ctx, c.x, c.y))) {
+    const fell = ctx.query.near(to.x, to.y, timber ? 3.5 : 2).find((o) => o.item && !o.dead && o.heldBy === null && goods.has(o.item.id));
     if (!fell) return false;
     if (Math.hypot(fell.pos.x - me.pos.x, fell.pos.y - me.pos.y) > 1) return goVia(s, 'goto', { x: fell.pos.x, y: fell.pos.y });
     me.actor.wantPick = fell.id;
@@ -111,6 +120,11 @@ function reap(s: Senses, c: NonNullable<Chore>): boolean {
   const a = me.actor;
   // Never with someone in the way of the blade.
   const clear = !s.seen.some((o) => o.d < 2.4 && Math.cos(Math.atan2(o.e.pos.y - me.pos.y, o.e.pos.x - me.pos.x) - me.angle) > 0.3);
+  // Somebody standing there: round to another side of it.
+  if (!clear && !a.swing) {
+    const round = Math.atan2(dy, dx) + 0.9;
+    return goVia(s, 'goto', { x: to.x + Math.cos(round) * 1.2, y: to.y + Math.sin(round) * 1.2 });
+  }
   if (clear && !a.swing && !a.charge && a.wantSwing === null) {
     a.wantSwing = dirAngle('right');
     a.wantCharge = 0;

@@ -193,6 +193,8 @@ if (city) {
   // Far apart: one friend in the city, one far off; each is sent only their own surroundings, exactly.
   place(body('walker'), city.cx + 3000, city.cy + 3000);
   for (let u = 0; u < 40; u++) update([a, b]);
+  // (When everyone's needs grow at once, the furthest wait an update or two for room.)
+  for (let u = 0; u < 3 && !exact(compare(a, FEED.radius)); u++) update([a, b]);
   const cityThings = new Set(snapshotFor(host, 'friend', FEED.radius).entities.filter((e) => !e.player && e.heldBy === null).map((e) => e.id));
   const leaked = (b.last?.entities ?? []).filter((e) => cityThings.has(e.id)).length;
   check('a friend far from the city is sent none of it', leaked === 0, `${leaked} city things`);

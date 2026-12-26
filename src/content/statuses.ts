@@ -42,7 +42,17 @@ export const STATUSES: Record<StatusId, StatusDef> = {
   silenced: status({ name: 'Silenced', tags: ['hush'], cancels: ['hushed'], quiet: 0.12, ears: 0.3, mute: true, tint: { r: 150, g: 146, b: 184 }, motes: { fx: 'hushFall', rate: 12, rise: -0.4, top: true } }),
   // A cut-off limb bleeds a while; losing a leg leaves a limp.
   bleeding: status({ name: 'Bleeding', tags: ['wound'], every: [{ ticks: 10, effects: [{ type: 'damage', amount: 1, kind: 'cut' }], at: 'self' }], motes: { fx: 'blood', rate: 10, rise: -1 } }),
-  lame: status({ name: 'Lame', tags: ['wound'], move: 0.55 }),
+  lame: status({ name: 'Lame', tags: ['wound'], move: 0.55, limps: true, lasting: true }),
+  // A limb badly hurt speaks up before it is lost (`limb.hurt` in content/gear.ts).
+  dazed: status({ name: 'Dazed', tags: ['hurt'], move: 0.85, sway: 0.05, sight: 0.5, motes: { fx: 'dizzy', rate: 9, rise: 0.2, top: true } }),
+  shaky: status({ name: 'Hurt arm', tags: ['hurt'], slows: 1.3, sway: 0.025, lasting: true }),
+  limping: status({ name: 'Hurt leg', tags: ['hurt'], move: 0.8, limps: true, lasting: true }),
+  /** Run down by something heavier: flat on the ground until they can get their feet under them. */
+  floored: status({ name: 'Knocked flat', tags: ['down'], move: 0, disables: true }),
+  /** Too much of a good thing: the ground swims. */
+  giddy: status({ name: 'Swimming head', tags: ['drink'], move: 0.9, sway: 0.11, sight: 0.8, motes: { fx: 'dizzy', rate: 5, rise: 0.15, top: true } }),
+  merry: status({ name: 'Merry', tags: ['cheer'], again: { status: 'giddy', ticks: 900 } }),
+  mending: status({ name: 'Mending', tags: ['cheer'], every: [{ ticks: 10, effects: [{ type: 'heal', amount: 2.5 }], at: 'self' }], again: { status: 'giddy', ticks: 240 }, tint: { r: 255, g: 205, b: 190 }, motes: { fx: 'flush', rate: 6, rise: 0.5 } }),
   poisoned: status({
     name: 'Poisoned',
     tags: ['poison'],

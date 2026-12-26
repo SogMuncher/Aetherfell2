@@ -60,7 +60,7 @@ export function lookFeel(c: Content, e: Entity, o: Entity): number {
 /** What a stranger could say of them: a limb short, bloody, what they are, and what they have on. */
 export function lookWords(c: Content, e: Entity): string {
   const P = c.scores.parts;
-  const lost = Object.keys(e.severed ?? {}).map((r) => P[r]?.look).filter((w) => w !== undefined).join(', ');
+  const lost = [...Object.keys(e.severed ?? {}).map((r) => P[r]?.look).filter((w) => w !== undefined), ...(e.player?.scars?.length ? [c.scores.scarred] : [])].join(', ');
   const coat = itemDef(c, e.worn?.torso ?? '') ?? itemDef(c, e.worn?.back ?? '');
   const on = coat ? ` in ${aName(coat.name.toLowerCase())}` : '';
   const base = `${lost ? `${lost} ` : ''}${bloodOf(c, e) >= (c.seen.rows.bloodied?.least ?? 1) ? 'bloodied ' : ''}${thingDef(c, e.def).name.toLowerCase()}`;

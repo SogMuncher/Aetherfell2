@@ -231,6 +231,12 @@ export class Particles implements FireSink, MoteSink, SpellSink {
       case 'impact':
         this.play(fx('impact'), e.x, e.y, e.z, 1 + e.strength * 3);
         break;
+      case 'stoked':
+        this.play(fx('stoked'), e.x, e.y, e.z + 0.35);
+        break;
+      case 'fireOut':
+        this.play(fx('fireOut'), e.x, e.y, e.z + 0.35);
+        break;
       case 'death':
         this.play(fx('death'), e.x, e.y, (state.entities.get(e.entity)?.z ?? this.tiles?.ground(e.x, e.y) ?? 0) + 0.5);
         break;

@@ -243,7 +243,9 @@ export function isEnemy(s: Senses, o: Seen): boolean {
   }
   // One here for the goods leaves the street to the others: it fights only who has struck it and is still on it.
   if (me.raid?.take && s.ctx.state.tick < me.raid.until && !(o.provoked && o.d < 5)) return false;
-  if (s.quiet && !(o.e.ai?.target != null && s.ctx.state.entities.get(o.e.ai.target)?.faction === s.me.faction)) return false;
+  // Lying low, only what is after one of their own, or was just struck by one, gets them up.
+  const ours = (id: number | null | undefined): boolean => id != null && s.ctx.state.entities.get(id)?.faction === s.me.faction;
+  if (s.quiet && !ours(o.e.ai?.target) && !ours(o.e.actor?.lastAttacker)) return false;
   return o.provoked || (o.e.faction !== s.me.faction && o.feeling < s.brain.hate);
 }
 
