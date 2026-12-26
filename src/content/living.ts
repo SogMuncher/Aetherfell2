@@ -3,9 +3,11 @@ import { Tile } from '../types';
 import { tileCode as T } from './tiles';
 
 /** Ways of fighting (sim/ai/tactics.ts): how far off they circle, how readily they strike, guard, let blows miss, fan out. */
-export const STYLES: Record<'beast' | 'brawler' | 'soldier' | 'mage' | 'folk', FightStyle> = {
+export const STYLES: Record<'beast' | 'brawler' | 'soldier' | 'mage' | 'folk' | 'brute', FightStyle> = {
   /** Wolves: circle close, dart in and out, surround with the pack. */
-  beast: { space: [0.6, 1.8], press: 0.35, turn: 0.15, guard: 0, wait: 0.5, flank: 1.1, wary: 0.45, read: 0 },
+  beast: { space: [0.6, 1.8], press: 0.35, turn: 0.15, guard: 0, wait: 0.5, flank: 1.1, wary: 0.45, read: 0, behind: 0.8 },
+  /** Big and sure of itself: comes on through the blows, never circles off to wait for a better moment. */
+  brute: { space: [0, 0.4], press: 0.9, turn: 0.1, guard: 0, wait: 0, flank: 1, wary: 0.2, read: 0, behind: 1 },
   /** Raiders: press hard, guard now and then, gang up from the sides. */
   brawler: { space: [0.4, 1.4], press: 0.45, turn: 0.2, guard: 0.35, wait: 0.35, flank: 0.9, wary: 0.4, read: 0.35 },
   /** The watch: patient, guards well, steady. */
@@ -31,7 +33,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'fleeFire', chance: 0.7, distance: 14 },
       { do: 'retreat', below: 0.25, distance: 16 },
       { do: 'mend', below: 0.6, rest: 2 },
-      { do: 'hunt', growl: 0.15, style: STYLES.beast, sated: 120 },
+      { do: 'hunt', growl: 0.15, style: STYLES.beast, sated: 120, pack: { call: 45, ring: 9, wait: 12 } },
       { do: 'track', ticks: 400 },
       { do: 'heed', ticks: 600 },
       { do: 'wander', roam: 20, chance: 0.08 },
@@ -151,7 +153,7 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'panic' },
       { do: 'fleeFire', chance: 0.4, distance: 10 },
       { do: 'retreat', below: 0.2, distance: 16 },
-      { do: 'hunt', growl: 0.1, style: STYLES.beast, sated: 200 },
+      { do: 'hunt', growl: 0.1, style: STYLES.brute, sated: 200 },
       { do: 'heed', ticks: 900 },
       { do: 'wander', roam: 14, chance: 0.1 },
     ],
@@ -179,8 +181,25 @@ export const BRAINS: Record<BrainId, BrainDef> = {
       { do: 'panic' },
       { do: 'fleeFire', chance: 0.6, distance: 12 },
       { do: 'retreat', below: 0.2, distance: 16 },
+      { do: 'charge', warn: 9, near: 5, least: 2, patience: 4, brace: 1, stance: 'paw', speed: 1.75, bend: 0.03, over: 6, harm: 13, kind: 'pierce', aim: 'legs', force: 9, floor: 28, stunned: [{ type: 'damage', amount: 8, kind: 'blunt' }, { type: 'status', id: 'dazed', ticks: 80 }, { type: 'status', id: 'stagger', ticks: 30 }], rest: 1.6 },
       { do: 'defend', style: STYLES.beast },
       { do: 'hunt', growl: 0.25, within: 0.35 },
+      { do: 'heed', ticks: 600 },
+      { do: 'graze', chance: 0.5, ticks: [40, 100] },
+      { do: 'wander', roam: 15, chance: 0.06 },
+    ],
+  },
+  /** A bear: as a rooter, but it does not give ground. */
+  bruin: {
+    senses: { sight: 14, dark: 0.6, arc: 2.0, behind: 0.5, ears: 1.2, trail: 0, alarm: 0 },
+    hate: -0.3,
+    behaviours: [
+      { do: 'panic' },
+      { do: 'fleeFire', chance: 0.6, distance: 12 },
+      { do: 'retreat', below: 0.2, distance: 16 },
+      { do: 'charge', warn: 10, near: 5.5, least: 2.5, patience: 5, brace: 1.4, stance: 'rear', speed: 1.6, bend: 0.035, over: 5, harm: 20, kind: 'blunt', force: 13, floor: 40, stunned: [{ type: 'damage', amount: 10, kind: 'blunt' }, { type: 'status', id: 'dazed', ticks: 60 }, { type: 'status', id: 'stagger', ticks: 20 }], rest: 1.2, content: 14 },
+      { do: 'defend', style: STYLES.brute },
+      { do: 'hunt', growl: 0.25, within: 0.35, style: STYLES.brute },
       { do: 'heed', ticks: 600 },
       { do: 'graze', chance: 0.5, ticks: [40, 100] },
       { do: 'wander', roam: 15, chance: 0.06 },

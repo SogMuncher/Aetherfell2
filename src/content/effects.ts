@@ -48,6 +48,7 @@ export const EFFECTS: Record<string, BurstDef> = {
   sweetSweat: { kind: 'magic', count: 1, speed: 0, colour: 0x9ad860, colourTo: 0x4a7a28, life: 1, size: 0.06 },
   dizzy: { kind: 'spark', count: 1, speed: 0, colour: 0xfff0b0, glow: true, life: 0.45, size: 0.04 },
   haste: { kind: 'magic', count: 1, speed: 0, colour: 0xe0dcff, colourTo: 0xffffff, glow: true, life: 0.5, size: 0.04 },
+  flush: { kind: 'magic', count: 1, speed: 0, colour: 0xff8070, colourTo: 0xffc8a0, glow: true, life: 1, size: 0.045 },
   cheer: { kind: 'magic', count: 1, speed: 0, colour: 0xffd890, colourTo: 0xffb878, glow: true, life: 1.3, size: 0.04 },
   warmth: { kind: 'smoke', count: 1, speed: 0, colour: 0xf0d8c0, life: 1.1, size: 0.05 },
   // What moving gates and hidden slabs shed: rust off the bars, grit off stone on stone, and the dust of it coming to rest
@@ -68,6 +69,8 @@ export const EFFECTS: Record<string, BurstDef> = {
   propWake: { kind: 'magic', count: 1, speed: 0, colour: 0x5fdccd, colourTo: 0xd2fff6, glow: true, life: 3.5, size: 0.4 },
   // Making: a puff of what is worked at each stroke (tinted to its stuff's debris), a glint as the thing is done (tinted toward what was made)
   // Hands at brief deeds (content/posturesDeeds.ts): earth off a spade, seed from a fist, dust under a stamp; and a bucketful in the air
+  stoked: { kind: 'spark', count: 22, speed: 1.6, colour: 0xffc060, colourTo: 0xc04010, glow: true, life: 1.1, size: 0.04 },
+  fireOut: { kind: 'smoke', count: 7, speed: 0.4, colour: 0x8a8680, colourTo: 0x4a4844, life: 2.4, size: 0.16 },
   clods: { kind: 'crumb', count: 9, speed: 2.2, colour: 0x5a4430, colourTo: 0x8a6c4a, life: 0.9, size: 0.07 },
   seeds: { kind: 'crumb', count: 12, speed: 1.8, colour: 0xc8a860, colourTo: 0xe8d090, life: 0.8, size: 0.03 },
   stampDust: { kind: 'dust', count: 4, speed: 0.5, colour: 0x9a8a70, colourTo: 0xb8a888, life: 0.6, size: 0.05 },

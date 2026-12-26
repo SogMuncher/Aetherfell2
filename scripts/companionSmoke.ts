@@ -80,7 +80,7 @@ for (const raised of [false, true]) {
   check(`hidden, they let it by${where}`, !steps(100, false, () => (foe.ai && (foe.ai.think = 9999), after(foe))) && !!hand.actor.crouch, hand.ai.mode);
   s.queues.effects.push({ target: { kind: 'entity', id: foe.id }, effects: [{ type: 'damage', amount: 3, kind: 'cut' }], source: me.id, from: null });
   if (foe.ai) foe.ai.target = me.id;
-  check(`and rise once you strike${where}`, steps(60, false, () => after(foe)), hand.ai.mode);
+  check(`and rise once you strike${where}`, steps(60, false, () => ((hand.angle = 0), after(foe))), hand.ai.mode);
   s.entities.delete(foe.id);
   // Killed while they waited: you are told, and the mark goes.
   s.queues.effects.push({ target: { kind: 'entity', id: hand.id }, effects: [{ type: 'damage', amount: 9999, kind: 'cut' }], source: null, from: null });

@@ -58,6 +58,7 @@ export const noteOf = (ctx: SimContext, e: Entity, s: Score, m: ScoreMark, key: 
 export function lookOf(ctx: SimContext, e: Entity): string {
   const P = ctx.content.scores.parts;
   const lost = Object.keys(e.severed ?? {}).map((r) => P[r]?.look).filter((w) => w !== undefined);
+  if (e.player?.scars?.length) lost.push(ctx.content.scores.scarred);
   const base = `${lost.length ? `${lost.join(', ')} ` : ''}${thingDef(ctx.content, e.def).name.toLowerCase()}`;
   let carrying = '';
   for (const s of e.scores ?? []) {

@@ -1,6 +1,6 @@
 // Limbs: a blow's harm also lands on the limb it struck; harm past what that limb has left (overkill) may cut it off
-import { thingDef } from '../../content';
-import type { BodyRegionId, Entity, ItemStack, SimContext, ThingDef } from '../../types';
+import { thingDef, ticksPerHour } from '../content';
+import type { BodyRegionId, Effect, Entity, ItemStack, SimContext, ThingDef } from '../types';
 
 /** How many limbs of `region` this body has: its own count, else the body part's. */
 export function limbCount(ctx: SimContext, def: ThingDef, region: BodyRegionId): number {
@@ -42,10 +42,13 @@ export function hurtLimb(ctx: SimContext, e: Entity, region: BodyRegionId, harm:
   const over = taken + harm - most;
   const harmed = (e.limbHarm ??= {});
   harmed[region] = Math.min(most, taken + harm);
+  // A head reels before it can be taken off: whoever is dazed has been warned.
+  const reeling = limb.hurt !== undefined && (e.status[limb.hurt.status] ?? 0) > 0;
+  if (limb.hurt?.ticks && harmed[region] >= limb.hurt.at * most) self(ctx, e, [{ type: 'status', id: limb.hurt.status, ticks: limb.hurt.ticks }]);
   if (over <= 0) return;
   const s = ctx.content.rules.combat.sever;
   // A head comes off someone already near the end, never out of nowhere.
-  if (limb.fatal && e.hp > s.fatalUnder * e.maxHp) return;
+  if (limb.fatal && (!reeling || e.hp > s.fatalUnder * e.maxHp)) return;
   if (!ctx.rng.chance(s.chance * sever * Math.min(1, over / Math.max(1, gap)) ** s.curve)) return;
   (e.severed ??= {})[region] = lost + 1;
   harmed[region] = 0;
@@ -65,9 +68,41 @@ export function hurtLimb(ctx: SimContext, e: Entity, region: BodyRegionId, harm:
   const z = e.z + def.body.height * 0.6;
   if (drops.length) ctx.dropItems(e.pos.x, e.pos.y, z, drops);
   ctx.emit({ type: 'severed', entity: e.id, region, lost: lost + 1, x: e.pos.x, y: e.pos.y, z });
-  if (limb.effects?.length) ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: limb.effects, source: null, from: null });
+  if (limb.effects?.length) self(ctx, e, limb.effects);
+  if (limb.lost) self(ctx, e, [{ type: 'status', id: limb.lost, ticks: KEPT }]);
   e.hp -= Math.round(s.shock * e.maxHp);
   if (limb.fatal) e.hp = 0;
+}
+
+const self = (ctx: SimContext, e: Entity, effects: readonly Effect[]): void => {
+  ctx.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects, source: null, from: null });
+};
+
+/** Every hurt limb eases by this share of what it can take. */
+export function knitLimbs(ctx: SimContext, e: Entity, share: number): void {
+  if (!e.limbHarm) return;
+  for (const r of Object.keys(e.limbHarm)) {
+    const left = (e.limbHarm[r] ?? 0) - share * (ctx.content.gear.regions[r]?.limb?.share ?? 0) * e.maxHp;
+    if (left > 0) e.limbHarm[r] = left;
+    else delete e.limbHarm[r];
+  }
+  if (Object.keys(e.limbHarm).length === 0) delete e.limbHarm;
+}
+
+/** Ticks a limb's own status is given at a time: renewed each second while its cause lasts. */
+const KEPT = 30;
+
+/** Once a second: hurt limbs knit a little by themselves, and one still badly hurt or gone keeps its mark on the body (a limp, a shaking arm). */
+export function feelLimbs(ctx: SimContext, e: Entity): void {
+  if (!e.limbHarm && !e.severed) return;
+  knitLimbs(ctx, e, ((ctx.content.rules.combat.sever.knit * 20) / ticksPerHour(ctx.content)) * (e.actor?.sheet.mends ?? 1));
+  for (const [r, d] of Object.entries(ctx.content.gear.regions)) {
+    const limb = d.limb;
+    if (!limb) continue;
+    if (limb.lost && (e.severed?.[r] ?? 0) > 0) self(ctx, e, [{ type: 'status', id: limb.lost, ticks: KEPT }]);
+    const h = limb.hurt;
+    if (h && !h.ticks && (e.limbHarm?.[r] ?? 0) >= h.at * limb.share * e.maxHp) self(ctx, e, [{ type: 'status', id: h.status, ticks: KEPT }]);
+  }
 }
 
 /** Grows back up to `count` lost limbs, the first lost body part first (lost gear stays lost), then mends battered ones. */

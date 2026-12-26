@@ -38,6 +38,8 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   broken: { safety: -0.03, told: 'Walls of ours were smashed {when}. We are putting them up again, stone by stone.' },
   mended: { safety: 0.04, told: 'The last of the damage was mended {when}. You would never know.' },
   returned: { safety: 0.02, standing: 0.12, told: '{by} brought back {got} the raiders had taken from us {when}. Not many would.' },
+  thanked: { standing: 0.05, told: '{got} pulled {by} up off the ground, half dead, and was thanked for it {when}. That is how it should be.' },
+  thankless: { standing: -0.08, told: '{got} got {by} back on their feet, and never had so much as a thank you.' },
   handLost: { standing: -0.15, mourned: 0.4, told: '{got} went off in the pay of {by} and never came home. We heard {when}.' },
   lost: { safety: -0.05, told: '{by} went out {when} and never came back.' },
   /** Adventurers: gone through a ruin (kept on the ruin's own record), home with what they found, or not all of them home. */

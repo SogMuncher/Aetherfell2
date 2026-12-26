@@ -19,7 +19,7 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
     }
     // Only a traveller in this world with you can come and get you up; alone, you wake in the nearest town you have found (or by the road).
     const friend = Object.values(state.players).some((id) => id !== e.id && state.entities.get(id)?.player);
-    ctx.emit({ type: 'notice', player: e.id, text: friend ? 'You are down! A friend can revive you (E), or you will wake somewhere safe.' : 'You are down! You will wake somewhere safe.' });
+    ctx.emit({ type: 'notice', player: e.id, text: friend ? 'You are down! A friend can revive you (E), and anyone near who thinks well of you may come.' : 'You are down! Anyone near who thinks well of you may come; if nobody does, you will wake somewhere safe.' });
     ctx.emit({ type: 'journal', text: `${e.player.name} was struck down.` });
     return;
   }

@@ -116,6 +116,35 @@ export function moveFactor(c: Content, status: Readonly<Record<string, number>>)
   return m;
 }
 
+/** How much longer its blows take to get under way, from every active status. */
+export function swingSlow(c: Content, status: Readonly<Record<string, number>>): number {
+  let m = 1;
+  for (const id in status) m *= c.statuses[id]?.slows ?? 1;
+  return m;
+}
+
+/** Share of its sight left to a brain, from every active status. */
+export function sightLeft(c: Content, status: Readonly<Record<string, number>>): number {
+  let m = 1;
+  for (const id in status) m *= c.statuses[id]?.sight ?? 1;
+  return m;
+}
+
+/** Radians its aim has wandered to at `tick`: a slow roll nobody quite controls, the same for its blows and its view. */
+export function unsteady(c: Content, e: Entity, tick: number): number {
+  let most = 0;
+  for (const id in e.status) most = Math.max(most, c.statuses[id]?.sway ?? 0);
+  if (!most) return 0;
+  const t = tick + e.id * 37;
+  return most * (0.65 * Math.sin(t * 0.09) + 0.35 * Math.sin(t * 0.217));
+}
+
+/** Any active status that drags the feet. */
+export function limps(c: Content, status: Readonly<Record<string, number>>): boolean {
+  for (const id in status) if ((status[id] ?? 0) > 0 && c.statuses[id]?.limps) return true;
+  return false;
+}
+
 /** How much more of a kind of harm a body takes from its active statuses (soaked: lightning). */
 export function statusWeakness(c: Content, status: Readonly<Record<string, number>>, kind: string): number {
   let m = 1;
@@ -126,6 +155,13 @@ export function statusWeakness(c: Content, status: Readonly<Record<string, numbe
 /** Any active status that stops acting (stagger). */
 export function isDisabled(c: Content, status: Readonly<Record<string, number>>): boolean {
   for (const id in status) if (c.statuses[id]?.disables) return true;
+  return false;
+}
+
+/** Lying on the ground: struck down, or knocked flat by something heavier. */
+export function isFloored(c: Content, e: Entity): boolean {
+  if ((e.player?.downed ?? 0) > 0) return true;
+  for (const id in e.status) if ((e.status[id] ?? 0) > 0 && c.statuses[id]?.tags.includes('down')) return true;
   return false;
 }
 

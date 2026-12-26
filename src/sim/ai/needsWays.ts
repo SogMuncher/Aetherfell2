@@ -1,7 +1,7 @@
 // Brain behaviours that meet a person's needs: eat from the bag, go where a need eases, and walk an errand (journey, hunt, way down)
 import type { BehaviourDef, Vec2 } from '../../types';
 import { countItem } from '../../types';
-import { errandRealm, isDark, itemDef, needSpot, pressing } from '../../content';
+import { errandRealm, fireIn, isDark, itemDef, needSpot, pressing } from '../../content';
 import { type Senses, go, goVia } from './senses';
 import { engage } from './tactics';
 import { dig } from './digging';
@@ -36,8 +36,8 @@ export function seek(s: Senses, b: Def<'seek'>): boolean {
     let best: Vec2 | undefined;
     let bd = Infinity;
     for (const [word, p] of Object.entries(ctx.content.needs[need]?.at ?? {})) {
-      const spot = needSpot(ctx.content, n, word);
-      if (!spot || (p.pay ?? 0) > coin) continue;
+      const spot = needSpot(ctx.content, n, word) ?? (p.fire && word === 'home' ? n.home : undefined);
+      if (!spot || (p.pay ?? 0) > coin || (p.fire && !fireIn(ctx.content, ctx.query.near(spot.x, spot.y, ctx.content.screenFeel.cold.reach), me))) continue;
       const d = Math.hypot(spot.x - me.pos.x, spot.y - me.pos.y);
       if (d < bd) [best, bd] = [spot, d];
     }

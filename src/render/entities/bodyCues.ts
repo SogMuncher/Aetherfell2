@@ -1,6 +1,6 @@
 // What a body is doing that its picture shows (swims, gliding, climbing, in the air, casting, working, sidestepping, squared up to a foe), read from its own state so every player sees it on every body, and the body state (content/postures.ts) that plays it
 import type { BodyCue, Entity, PostureDef, ReadonlyTiles } from '../../types';
-import { CONTENT, actTime, beatRow, swims, thingDef } from '../../content';
+import { CONTENT, actTime, beatRow, limps, swims, thingDef } from '../../content';
 import type { Assembled } from './assembler';
 import { airKey } from './posing';
 
@@ -51,7 +51,7 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (e.ai?.yielded) cues.add('yielding');
   if (e.npc && CONTENT.roles[e.npc.role]?.old) cues.add('aged');
   if (sidestep) cues.add('sidestep');
-  if ((e.status.lame ?? 0) > 0) cues.add('lame');
+  if (limps(CONTENT, e.status)) cues.add('lame');
   // Staggered by a blow (hitstun): it reels back.
   for (const id in e.status) if ((e.status[id] ?? 0) > 0 && CONTENT.statuses[id]?.tags?.includes('stun')) cues.add('reeling');
   stanceNow = manning(e, world);

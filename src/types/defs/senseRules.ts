@@ -55,6 +55,8 @@ export interface HerdRules {
   /** A stretch holds this many times a habitat's most-at-once of its kind when full. */
   per: number;
   /** Game days an emptied stretch takes to fill again. */
+  /** No hunting beast is put within this many metres of where a traveller first set foot. */
+  camp: number;
   regrow: number;
   /** Wildlife turns up at `ring` metres from a traveller, or out at `far` where any traveller could see that spot. */
   ring: [number, number];

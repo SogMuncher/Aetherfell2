@@ -16,8 +16,9 @@ import { groupOf, passageChoice, passageOptions, travellerGreeting } from './pas
 import { tuneChoice, tuneOptions } from './tunes';
 import { pickPlace } from '../wayfaring';
 import { rankGreeting } from '../guilds';
+import { giveThanks, thanksOwed } from '../rescue';
 import { forFriend, lawOptions, oweWords, payFine, shunned } from './law';
-import { KEEPERS, dayPart, feelingOf, isNight, isYoung, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
+import { KEEPERS, dayPart, feelingOf, fillText, isNight, isYoung, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
 
 /**
  * Conversation: greetings that depend on the hour and on what the party has done, rumours that
@@ -140,7 +141,7 @@ function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
   const r = regard(ctx, npc, pl);
   const tone = ctx.content.talk.tone;
   const curt = r < ctx.content.talk.charm.cold ? (tone.cold[npc.id % tone.cold.length] ?? '').trim() : '';
-  const owe = oweWords(ctx, npc, pl);
+  const owe = oweWords(ctx, npc, pl) || (thanksOwed(ctx, npc, pl) ? ctx.content.talk.saved.owe : '');
   const fellow = rankGreeting(ctx, npc, pl);
   if (fellow) return `${fellow} ${hour}${role}${placeMood(ctx, npc, pl)}${owe}`;
   return curt ? `${curt} ${hour}${placeMood(ctx, npc, pl)}${owe}` : `${hour}${flavour}${role}${mood}${placeMood(ctx, npc, pl)}${owe}`;
@@ -150,6 +151,8 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   const ask = ctx.content.talk.ask;
   if (!npc.npc) return [...(pl ? [...passageOptions(ctx, npc, pl), ...tuneOptions(ctx, npc, pl)] : []), { label: ask.farewell, action: 'farewell' }];
   const opts: DialogueOption[] = [{ label: ask.where, action: 'where' }, { label: ask.about, action: 'about' }];
+  const owed = pl ? thanksOwed(ctx, npc, pl) : 0;
+  if (owed) opts.unshift({ label: fillText(ctx.content.talk.saved.ask, { fee: owed }), action: 'thank' });
   if (isYoung(npc)) return [...opts, { label: ask.farewell, action: 'farewell' }];
   opts.push(...questOptions(ctx, npc, pl));
   opts.push({ label: ask.trade, action: 'trade' });
@@ -247,6 +250,9 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
     }
     case 'cover':
       text = coverFor(ctx, npc, pl, opt.arg);
+      break;
+    case 'thank':
+      text = giveThanks(ctx, npc, pl) || text;
       break;
     case 'join':
       text = joinGuild(ctx, npc, pl, opt.arg) || text;

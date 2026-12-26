@@ -10,6 +10,7 @@ import { atDaybreak, bellOf, turnOut } from './bells';
 import { ownerOf, placeAt } from '../whose';
 import { booksHere, laidBy } from '../homes';
 import { freeFolk } from '../gathering';
+import { gaveWood } from '../hearthwood';
 
 /**
  * What happens there this tick (fires lit and burnt out, things smashed, deaths: ctx.heard and the kills) is sorted to
@@ -87,7 +88,10 @@ function heard(ctx: SimContext, bookOf: (place: number) => PlaceBook | undefined
         }
       }
     } else if (ev.type === 'took') stolen(ctx, bookOf, ev);
-    else if (ev.type === 'returned') broughtBack(ctx, bookOf, ev);
+    else if (ev.type === 'returned') {
+      broughtBack(ctx, bookOf, ev);
+      gaveWood(ctx, ev);
+    }
     else if (ev.type === 'burntOut' && ev.tile !== undefined) burnt(ctx, bookOf, ev.x, ev.y, ev.z ?? GROUND_Z, ev.shape ?? 0, ev.tile);
   }
   // A band at the edge of the place for real: someone runs to the bell.

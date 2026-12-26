@@ -49,13 +49,15 @@ function head(s: Senses, to: Vec2, foe: Entity): true {
 
 export function mend(s: Senses, b: Def<'mend'>): boolean {
   const { me, ctx } = s;
-  if (me.hp >= me.maxHp * b.below) return false;
+  // On its knees it stays there till it is let go.
+  if (me.ai.yielded || me.hp >= me.maxHp * b.below) return false;
   // One that has had enough leaves the field before it rests (sim/routed.ts).
-  if (me.ai.beaten && !me.ai.yielded && me.ai.trek && Math.hypot(me.ai.trek.x - me.pos.x, me.ai.trek.y - me.pos.y) > 10) return false;
+  if (me.ai.beaten && me.ai.trek && Math.hypot(me.ai.trek.x - me.pos.x, me.ai.trek.y - me.pos.y) > 10) return false;
   // Not what a full belly would refuse: they would stand with it in their hand until they bled out.
   const cure = me.actor.inventory.find((st) => {
     const use = itemDef(ctx.content, st.id)?.use;
-    return use?.some((f) => f.type === 'heal') && !tooFull(ctx.content, me, use);
+    // One already at work in them does no more for a second swallow.
+    return use?.some((f) => f.type === 'heal') && !use.some((f) => f.type === 'status' && !!me.status?.[f.id]) && !tooFull(ctx.content, me, use);
   });
   if (cure) {
     me.actor.wantUse = cure.id;

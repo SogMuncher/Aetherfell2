@@ -245,6 +245,16 @@ export interface StatusDef {
   rest?: number;
   /** Healing does this many times as much while it lasts. */
   mend?: number;
+  /** Its view and its aim wander this far (radians, sim/unsteady.ts): blows, shafts, spells and steps go where the body really points. */
+  sway?: number;
+  /** Its blows take this many times as long to get under way. */
+  slows?: number;
+  /** It sees this share as far (a brain's senses; a traveller's view narrows by content/screenFeel.ts). */
+  sight?: number;
+  /** Its feet drag: the limp's look and sound. */
+  limps?: true;
+  /** Taken again while it lasts, this comes on as well (a second draught on top of the first). */
+  again?: { status: StatusId; ticks: number };
   /** Stays while its cause does, not for a time: shown without a countdown. */
   lasting?: true;
 }

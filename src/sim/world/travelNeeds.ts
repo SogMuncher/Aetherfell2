@@ -14,6 +14,7 @@ export const travelSystem: SimSystem = (ctx) => {
   const { state, content } = ctx;
   const R = content.rules.travel;
   if (state.tick % R.every !== 0) return;
+  if (state.tick % (R.every * 10) === 0) bitterDays(ctx);
   const on = !state.cheats?.noNeeds;
   const hours = R.every / ticksPerHour(content);
   for (const id of Object.values(state.players)) {
@@ -42,6 +43,12 @@ export const travelSystem: SimSystem = (ctx) => {
   for (const e of ctx.query.lively()) {
     const n = e.actor?.sheet.needs;
     if (e.player || !n || e.dead) continue;
+    // Everyone on foot feels the cold as travellers do, but is used to it; each is asked now and then.
+    if (on && (state.tick / R.every + e.id) % FOLK === 0) {
+      const aim = Math.min(R.chill.hardy, chillOn(ctx, e) * (e.ai?.chore ? R.chill.work : 1));
+      const v = n[R.chill.need] ?? 0;
+      n[R.chill.need] = aim > v ? Math.min(aim, v + R.chill.rise * hours * FOLK) : Math.max(aim, v - R.chill.fall * hours * FOLK);
+    }
     if (!on) {
       if (e.actor!.sheet.rested !== undefined || e.actor!.sheet.mends !== undefined) clear(ctx, e, true);
       continue;
@@ -50,6 +57,21 @@ export const travelSystem: SimSystem = (ctx) => {
     ease(ctx, e);
   }
 };
+
+/** Folk are asked in turns, so many looks apart. */
+const FOLK = 5;
+
+/** Places near a traveller where the day itself is bitter: their folk keep indoors (content/routine.ts). */
+function bitterDays(ctx: SimContext): void {
+  const { state, content } = ctx;
+  if (state.realm !== 'overworld' || !state.ledger) return;
+  for (const l of state.locations) {
+    const b = state.ledger.books[l.id];
+    if (!b || !ctx.awake(l.pos.x, l.pos.y)) continue;
+    if (landChill(state, l.pos.x, l.pos.y, ctx.tiles.ground(l.pos.x, l.pos.y), true, 0) >= content.rules.travel.chill.bitter) b.bitter = true;
+    else delete b.bitter;
+  }
+}
 
 /** Puts on the highest stage this need has reached and takes off its others. */
 function stage(ctx: SimContext, e: Entity, need: string, v: number): void {

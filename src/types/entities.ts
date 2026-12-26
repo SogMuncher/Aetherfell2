@@ -134,7 +134,7 @@ export interface ActorData {
  * How a creature is moving right now. Behaviours (sim/ai/behaviours.ts) choose one; the steering
  * in sim/ai carries it out. Audio and music read it to tell when something is chasing you.
  */
-export type AiMode = 'idle' | 'wander' | 'graze' | 'chase' | 'flee' | 'goto' | 'run' | 'attack' | 'cast' | 'spar' | 'fly' | 'land' | 'ram';
+export type AiMode = 'idle' | 'wander' | 'graze' | 'chase' | 'flee' | 'goto' | 'run' | 'attack' | 'cast' | 'spar' | 'fly' | 'land' | 'ram' | 'rush';
 
 /** Lying down to sleep, anybody: which bed (null: the ground), since when, where they stood before, and when the next hour of it counts. */
 export interface Lying {
@@ -186,7 +186,7 @@ export interface AiData {
   /** The need they are out to ease (ai/needsWays.ts): kept to until it is half gone. */
   easing?: string;
   /** Work done by hand (sim/ai/chores.ts): reaping a crop at `x`,`y`, hauling `item` to the store `store`, fetching `n` of it from there back to the rack, or a portion of it to eat (feed). */
-  chore?: { job: 'reap' | 'haul' | 'fetch' | 'feed' | 'angle' | 'make'; x: number; y: number; item?: ItemId; n?: number; store?: number; got?: true; until: number };
+  chore?: { job: 'reap' | 'haul' | 'fetch' | 'feed' | 'angle' | 'make' | 'stoke' | 'chop'; /** Stoke: the fire. */ to?: number; /** Chop: the tree is down, back with the wood. */ home?: true; x: number; y: number; item?: ItemId; n?: number; store?: number; got?: true; until: number };
   /** The watch: come to traveller `who`, who owes their place `fine` silver, until tick `until` (then fight them); `said` once it has told them. */
   arrest?: { who: number; fine: number; until: number; said?: true };
   /**
@@ -194,7 +194,9 @@ export interface AiData {
    * something to go and look at, a body to bury (`name`; its grave at `gx, gy`) or a burnt spot to mend (`shape`, `tile`).
    * `at` is when it got there (work timed from it); dropped at tick `until` whatever came of it.
    */
-  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'gather' | 'ring' | 'perform' | 'watch' | 'mourn' | 'meet'; /** Whom it is to meet (meet), a person's id. */ who?: number; /** How it stands at the job once there (a posture row's `stance`), and what it says there (a key of talk.after), if not the job's own. */ stance?: string; words?: 'wedding' | 'mourn'; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). Gather: `n` of it lying about at `from`, for the store at `x, y`. Ring: `n` strokes left on the bell `from`; `hour`: it only tells the hour. */ item?: ItemId; n?: number; from?: number; got?: true; hour?: true };
+  tend?: { job: 'douse' | 'look' | 'bury' | 'mend' | 'sow' | 'gather' | 'ring' | 'perform' | 'watch' | 'mourn' | 'meet' | 'rescue'; /** Whom it is to meet (meet) or get up off the ground (rescue, sim/rescue.ts), an entity's id. */ who?: number; /** How it stands at the job once there (a posture row's `stance`), and what it says there (a key of talk.after), if not the job's own. */ stance?: string; words?: 'wedding' | 'mourn'; place: number; x: number; y: number; z: number; until: number; at?: number; dug?: number; name?: string; gx?: number; gy?: number; shape?: number; tile?: number; said?: true; /** Mend/sow: what it takes, fetched by hand from the store `from` first (`got` once in hand). Gather: `n` of it lying about at `from`, for the store at `x, y`. Ring: `n` strokes left on the bell `from`; `hour`: it only tells the hour. */ item?: ItemId; n?: number; from?: number; got?: true; hour?: true };
+  /** A pack hunter's prey and the tick it found it (`hunt.pack`): until the ring is closed, or the wait is over. */
+  ringing?: { on: number; at: number };
   /** Tick until which a hunter that made a kill goes for no new prey (`hunt.sated`). */
   fed?: number;
   /** It gave up the fight (behaviour `yield`) at tick `at` to `to`: down on its knees, its weapon thrown down. `last`: when a foe was last near. */
@@ -225,6 +227,11 @@ export interface AiData {
   flock?: number[];
   /** The hull it runs at (mode 'ram'), and whether it has drawn off far enough to come on. */
   ram?: { craft: number; on?: true };
+  /**
+   * Its charge at `on` (sim/ai/charging.ts): warning them off, running (`dir`, straight on; `hit`: whom it has run into),
+   * blown after it, or content to let them be; the stage lasts until tick `until`.
+   */
+  rush?: { stage: 'warn' | 'run' | 'blown' | 'content'; on: number; at: number; until: number; dir: number; hit?: number[]; /** Where it was a step ago. */ last?: Vec2 };
   /** Tick until which it leaves hulls be (a hunter of them), or lies where it is (one that basks). */
   rest?: number;
   /** Height of the perch it is coming down on (mode 'land'). */
@@ -341,6 +348,8 @@ export interface Entity {
   /** Armour on each part of the body (region → item id; wear left is part of the id). Anything whose definition `wears` regions can have it. */
   worn?: Record<BodyRegionId, ItemId>;
   /** Limbs cut off, per body part (how many of its `limb.count`). Pictures leave them out. */
+  /** A stack's last look (tick): how long its place has slept since. */
+  seen?: number;
   severed?: Record<BodyRegionId, number>;
   /** Harm the next limb of each body part has taken (up to its share of full health). */
   limbHarm?: Record<BodyRegionId, number>;

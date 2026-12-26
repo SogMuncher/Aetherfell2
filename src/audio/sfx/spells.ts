@@ -32,6 +32,9 @@ const TAG_ELEMENT: Readonly<Record<string, Element>> = {
   warm: 'warmth',
   haste: 'storm',
   cheer: 'warmth',
+  hurt: 'daze',
+  drink: 'daze',
+  down: 'earth',
 };
 
 function add(m: Mix, el: Element, w: number): void {
@@ -71,6 +74,7 @@ export function elementsOf(c: Content, effects: readonly Effect[], into: Mix = n
       case 'restore':
         add(into, 'life', 0.5);
         break;
+      case 'knit':
       case 'cure':
         add(into, 'life', 0.35);
         break;

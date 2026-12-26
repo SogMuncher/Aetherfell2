@@ -3,6 +3,7 @@ import { ownSaddle, saddleFor } from './mounted';
 import { TICK_RATE } from '../../types';
 import { hauntNow, isFollower, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
 import { type Senses, busy, clearShot, go, goVia, isEnemy, leadOf, runAlong, runFrom } from './senses';
+import { charge } from './charging';
 import { grab, shootAt, throwAt } from './handling';
 import { heaveAt, liftUp, smash } from './carrying';
 import { engage } from './tactics';
@@ -27,6 +28,37 @@ import { freeSteed, keeperOf } from '../steeds';
  * where to, returns true) or passes (returns false) so the next behaviour in the brain's list gets
  * a turn. Behaviours never check what kind of creature they belong to, only what it senses.
  */
+
+/**
+ * Pack hunting (`hunt.pack`): whoever finds the prey calls the others to it, and each goes to a place of its own on a ring
+ * round it. True while the ring is still closing; nobody waits once the prey has hurt one, comes at them, or the wait is over.
+ */
+function ringed(s: Senses, P: { call: number; ring: number; wait: number }, prey: Entity, d: number): boolean {
+  const { me, ctx } = s;
+  const { tick } = ctx.state;
+  const pack = ctx.query.lively().filter((o) => o.ai && !o.dead && o.def === me.def && o.faction === me.faction && Math.hypot(o.pos.x - prey.pos.x, o.pos.y - prey.pos.y) < P.call);
+  if (me.ai.ringing?.on !== prey.id) {
+    me.ai.ringing = { on: prey.id, at: tick };
+    ctx.emit({ type: 'growl', entity: me.id, x: me.pos.x, y: me.pos.y, call: true });
+    for (const o of pack) if (o !== me && o.ai && o.ai.ringing?.on !== prey.id) o.ai.heard = { x: prey.pos.x, y: prey.pos.y, at: tick };
+  }
+  // The first to find it sets the clock for all.
+  const since = Math.min(...pack.map((o) => (o.ai?.ringing?.on === prey.id ? o.ai.ringing.at : tick)));
+  if (pack.length < 2 || tick - since > P.wait * TICK_RATE || pack.some((o) => o.hp < o.maxHp) || d < P.ring * 0.4) return false;
+  pack.sort((a, z) => a.id - z.id);
+  const lead = pack.find((o) => o.ai?.ringing?.at === since) ?? me;
+  const spot = (o: Entity): { x: number; y: number } => {
+    const a = Math.atan2(lead.pos.y - prey.pos.y, lead.pos.x - prey.pos.x) + ((pack.indexOf(o) - pack.indexOf(lead)) * Math.PI * 2) / pack.length;
+    return { x: prey.pos.x + Math.cos(a) * P.ring, y: prey.pos.y + Math.sin(a) * P.ring };
+  };
+  if (pack.every((o) => Math.hypot(o.pos.x - spot(o).x, o.pos.y - spot(o).y) < P.ring * 0.45)) return false;
+  const to = spot(me);
+  // Round the ring, never through the middle of it.
+  const now = Math.atan2(me.pos.y - prey.pos.y, me.pos.x - prey.pos.x);
+  const turn = Math.atan2(Math.sin(Math.atan2(to.y - prey.pos.y, to.x - prey.pos.x) - now), Math.cos(Math.atan2(to.y - prey.pos.y, to.x - prey.pos.x) - now));
+  const a = now + Math.max(-0.7, Math.min(0.7, turn));
+  return go(s, 'goto', { x: prey.pos.x + Math.cos(a) * P.ring, y: prey.pos.y + Math.sin(a) * P.ring }, prey.id);
+}
 
 type Behaviour<K extends BehaviourKind> = (s: Senses, b: Extract<BehaviourDef, { do: K }>) => boolean;
 
@@ -63,6 +95,8 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     return scary ? runFrom(s, scary.e, b.distance) : false;
   },
 
+  charge,
+
   hunt(s, b) {
     const { me, ctx } = s;
     const ai = me.ai;
@@ -74,7 +108,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     const sw = thingDef(ctx.content, me.def).actor?.swim;
     const reach = (o: Entity): boolean => (sw && !sw.shore ? bites(ctx, sw, o) : !o.actor?.aloft || !!me.actor.aloft);
     const prey = s.seen.find((o) => isEnemy(s, o) && reach(o.e) && (o.provoked || ((ai.fed === undefined || (!!o.e.player && !b.spares)) && (b.upTo === undefined || thingDef(ctx.content, o.e.def).body.mass <= mass * b.upTo) && (b.within === undefined || o.d < s.range * b.within))));
-    if (prey) return engage(s, prey.e, b.style);
+    if (prey) return (b.pack && ringed(s, b.pack, prey.e, prey.d)) || engage(s, prey.e, b.style);
     const trail = b.blood && sw && ai.fed === undefined ? scent(s, sw, b.blood) : undefined;
     if (!trail) return false;
     // Right at the source of it, it needs no eyes.
@@ -107,7 +141,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
     const { me, ctx } = s;
     const post = isFollower(ctx.content, me) ? me.ai.post : undefined;
     const by = leadOf(ctx, me);
-    if (!by && !post) return false;
+    if ((!by && !post) || me.ai.tend?.job === 'rescue') return false;
     const ld = by ? Math.hypot(by.pos.x - me.pos.x, by.pos.y - me.pos.y) : 0;
     const heart = post ?? (by as Entity).pos;
     // Whatever their side hates, or anything going for one of their own, near the one they follow.

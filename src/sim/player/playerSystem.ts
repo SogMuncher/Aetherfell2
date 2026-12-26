@@ -1,10 +1,11 @@
 import type { Entity, SimContext, SimSystem } from '../../types';
 import { giftOf, heartActs } from '../hearts';
 import { recall } from '../recall';
+import { raiseUp } from '../rescue';
 import { isTowed, looses } from '../towed';
 import { dropBag } from '../quests';
 import { GROUND_Z, unpackSpot } from '../../types';
-import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swims, thingDef, towSpeed, wornGlider } from '../../content';
+import { bodyLoad, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swims, thingDef, towSpeed, unsteady, wornGlider } from '../../content';
 import { climbChain } from './climbing';
 import { runebookHand } from './runebookHand';
 import { glideStep } from './gliding';
@@ -43,7 +44,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     }
     if (p.rest ? stillResting(ctx, e) : input.rest && lieDown(ctx, e, null)) continue;
 
-    e.angle = input.yaw;
+    e.angle = input.yaw + unsteady(content, e, state.tick);
     const cos = Math.cos(e.angle);
     const sin = Math.sin(e.angle);
     let mx = cos * input.forward - sin * input.strafe;
@@ -230,12 +231,10 @@ function wake(ctx: SimContext, e: Entity): void {
   e.prev.y = e.pos.y;
   e.z = e.prevZ = friend ? friend.z : wokeHome && town?.home !== undefined ? ctx.state.volume.standAt(at.x, at.y, Math.max(town.home, ctx.tiles.ground(at.x, at.y)), 1.8) : ctx.tiles.ground(e.pos.x, e.pos.y) + 1;
   e.vz = 0;
-  e.hp = Math.round(e.maxHp * 0.6);
-  e.status = {};
-  // Up again whole, as a friend's revive leaves you: lost limbs grow back.
-  delete e.severed;
-  delete e.limbHarm;
-  const where = friend ? `come to beside ${friend.player?.name ?? 'your friend'}` : town ? `wake in ${town.name}` : 'wake by the road';
+  raiseUp(ctx, e, ctx.content.rules.after.rescue.found);
+  // Somebody there brought you in, and will tell you so.
+  if (town?.place !== undefined) p.saved = { place: town.place, at: ctx.state.tick };
+  const where = friend ? `come to beside ${friend.player?.name ?? 'your friend'}` : town?.place !== undefined ? `are brought in to ${town.name}` : town ? `wake in ${town.name}` : 'wake by the road';
   ctx.emit({ type: 'notice', player: e.id, text: `You ${where}, aching but alive. Your bag lies where you fell.` });
 }
 
@@ -243,7 +242,7 @@ function wake(ctx: SimContext, e: Entity): void {
  * Where you come to: the home you made in this world (bed or hearth set down, `state.homes`), else the square of the
  * peopled place the party has found that lies nearer where you fell than the road you set out from.
  */
-export function nearestTown(ctx: SimContext, e: Entity): { at: { x: number; y: number }; name: string; home?: number } | undefined {
+export function nearestTown(ctx: SimContext, e: Entity): { at: { x: number; y: number }; name: string; home?: number; place?: number } | undefined {
   const p = e.player;
   if (!p) return undefined;
   let home: { at: { x: number; y: number }; name: string; home?: number } | undefined;
@@ -253,14 +252,14 @@ export function nearestTown(ctx: SimContext, e: Entity): { at: { x: number; y: n
     if (h.realm === ctx.state.realm && h.owners.includes(p.peerId) && d < hd) [home, hd] = [{ at: { x: h.x, y: h.y }, name: 'your home', home: h.z }, d];
   }
   if (home) return home;
-  let best: { at: { x: number; y: number }; name: string; home?: number } | undefined;
+  let best: { at: { x: number; y: number }; name: string; home?: number; place?: number } | undefined;
   let bestD = Math.hypot(p.respawn.x - e.pos.x, p.respawn.y - e.pos.y);
   for (const l of ctx.state.locations) {
     const sq = l.landmarks?.square;
     if (!l.discovered || !sq || !ctx.content.sites[l.kind]?.villagers?.length) continue;
     const d = Math.hypot(sq.x - e.pos.x, sq.y - e.pos.y);
     if (d < bestD) {
-      best = { at: sq, name: l.name };
+      best = { at: sq, name: l.name, place: l.id };
       bestD = d;
     }
   }

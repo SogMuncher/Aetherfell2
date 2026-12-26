@@ -4,7 +4,8 @@ import { rouse } from '../rest';
 import { heldMeets } from '../heldReact';
 import { destroy } from './destroy';
 import { linkedHit } from './links';
-import { hurtLimb, limbGone, limbSpot, regrowLimbs } from './limbs';
+import { hurtLimb, limbGone, limbSpot, knitLimbs, regrowLimbs } from '../limbs';
+import { scarred } from '../rescue';
 import { guardMiss, parryWindow, practise, worthPractice } from './guarding';
 import { runOn } from './conduct';
 import { dirAngle, fillText, gearEffect, itemDef, pickRegion, rowAt, statusWeakness, takeBlows, thingDef } from '../../content';
@@ -76,7 +77,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   // Armour and limbs: each request's blow lands on one part of the body still there (by how much of the fight lands
   // there, leaning with the way it was swung); whatever is worn there turns it, and wears; a limb there takes the harm.
   let part: string | null | undefined;
-  const struck = (): string | null => (part ??= def.wears ? pickRegion(content.gear, def.wears.filter((g) => !limbGone(ctx, def, e, g)), r.swing ? (r.angle ?? dirAngle(r.swing)) : null, ctx.rng) : null);
+  const struck = (): string | null => (part ??= r.aim !== undefined && def.wears?.includes(r.aim) && !limbGone(ctx, def, e, r.aim) ? r.aim : def.wears ? pickRegion(content.gear, def.wears.filter((g) => !limbGone(ctx, def, e, g)), r.swing ? (r.angle ?? dirAngle(r.swing)) : null, ctx.rng) : null);
   let guard: Guard | null | undefined;
   const piece = (): Guard | null => {
     if (guard !== undefined) return guard;
@@ -144,6 +145,9 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
           if (eff.stat === 'mana') s.mana = Math.min(s.maxMana, s.mana + eff.amount * scale);
           else s.stamina = Math.min(s.maxStamina, s.stamina + eff.amount * scale);
         }
+        break;
+      case 'knit':
+        knitLimbs(ctx, e, eff.share * scale);
         break;
       case 'regrow':
         regrowLimbs(ctx, e, eff.count);
@@ -262,16 +266,26 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
     coatUnder(ctx, e, { target: { kind: 'entity', id: e.id }, effects: [{ type: 'coat', liquid: 'blood', amount: Math.min(b.most, dmg * b.perDamage) }], source: null, from: null });
   }
   if (hitLimb) hurtLimb(ctx, e, hitLimb, limb.harm, limb.gap, limb.sever);
-  if (dmg >= combat.heavyHit.damage && e.actor) addStatus(ctx, e, combat.heavyHit.status, combat.heavyHit.ticks);
+  // What weighs more than a grown man in mail stands firmer, and a blow that would only make it blink does not stop it at all.
+  const firm = Math.min(1, combat.poise.mass / thingDef(ctx.content, e.def).body.mass);
+  const rock = (id: string, ticks: number): void => {
+    const t = Math.round(ticks * firm);
+    if (firm === 1 || t >= combat.poise.least) addStatus(ctx, e, id, t);
+  };
+  if (dmg >= combat.heavyHit.damage && e.actor) rock(combat.heavyHit.status, combat.heavyHit.ticks);
   // Hitstun: whoever takes a clean blow flinches (more for a hard, wound-up or chopping one), which also breaks their own swing.
   if (r.swing && !blocked && !parried && e.actor && !killed) {
     const hu = combat.hitstun;
     const ticks = Math.min(hu.max, hu.base + dmg * hu.perDamage + rowAt(combat.swings, r.angle ?? dirAngle(r.swing)).stun + hu.charged * (r.charge ?? 0)) * (r.hitstun ?? 1);
-    addStatus(ctx, e, hu.status, Math.round(ticks * (unaware ? combat.unaware.stun : 1)));
+    rock(hu.status, ticks * (unaware ? combat.unaware.stun : 1));
   }
   e.invuln = Math.max(e.invuln, 2);
   // 4. Death or destruction.
-  if (e.hp <= 0) destroy(ctx, e, src ?? null);
+  if (e.hp <= 0) {
+    const kind = r.effects.find((f) => f.type === 'damage')?.kind;
+    if (region && kind) scarred(ctx, e, region, kind, src);
+    destroy(ctx, e, src ?? null);
+  }
 }
 
 export function facing(e: Entity, x: number, y: number): boolean {
@@ -300,6 +314,7 @@ export function addStatus(ctx: SimContext, e: Entity, id: string, ticks: number)
   for (const b of def.blockedBy) if ((e.status[b] ?? 0) > 0) return;
   for (const c of def.cancels) delete e.status[c];
   const had = (e.status[id] ?? 0) > 0;
+  if (had && def.again) addStatus(ctx, e, def.again.status, def.again.ticks);
   e.status[id] = Math.max(e.status[id] ?? 0, ticks);
   if (!had) ctx.emit({ type: 'statusOn', entity: e.id, status: id });
 }
