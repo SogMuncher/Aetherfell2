@@ -50,6 +50,8 @@ export const GEAR: GearTables = {
   materials: {
     linen: { name: 'linen', family: 'cloth', material: 'cloth', tint: 0xe2d6b8, power: 0.5, weight: 0.6, durability: 0.6, value: 0.6, resist: { fire: 1.25, blunt: 0.92 }, rarity: 4, plate: 0, worked: { item: 'cloth', at: 'loom' }, surface: 'cloth' },
     wool: { name: 'wool', family: 'cloth', material: 'cloth', tint: 0x8d8068, power: 0.7, weight: 1, durability: 0.8, value: 0.9, resist: { cold: 0.7, fire: 1.2, blunt: 0.88 }, rarity: 4, plate: 0, worked: { item: 'cloth', at: 'loom', level: 2 }, surface: 'cloth' },
+    // What raiders dye their cloth: only ever taken off one of them.
+    crimson: { name: 'crimson', family: 'cloth', material: 'cloth', tint: 0x9a1f1c, power: 0.7, weight: 0.9, durability: 0.8, value: 0.7, resist: { fire: 1.2, blunt: 0.9 }, rarity: 0.02, plate: 0, mends: { item: 'cloth', at: 'loom' }, surface: 'cloth', side: 'cabal' },
     leather: { name: 'leather', family: 'hide', material: 'fur', tint: 0x8a5a32, power: 1, weight: 1, durability: 1.2, value: 1.2, resist: { cut: 0.85, blunt: 0.95 }, rarity: 4, plate: 0.15, worked: { item: 'leather', at: 'tannery' }, surface: 'skin' },
     oak: { name: 'oak', family: 'wood', material: 'wood', tint: 0x7a5a38, power: 0.8, weight: 0.8, durability: 1, value: 0.5, resist: { fire: 1.3 }, rarity: 3, plate: 0, worked: { item: 'plank', at: 'bench' }, surface: 'wood' },
     bronze: { name: 'bronze', family: 'metal', material: 'metal', tint: 0xb88a4a, power: 1.3, weight: 1.2, durability: 1.4, value: 2, resist: { fire: 0.9, cut: 0.75, shock: 1.3 }, rarity: 2, plate: 1, worked: { item: 'bronzeBar', at: 'anvil', level: 2 }, surface: 'metal' },

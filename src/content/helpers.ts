@@ -1,3 +1,4 @@
+import { SEEN } from './looksSeen';
 import { CONTENT } from './index';
 import type { ActorData, Content, NameStyle, News, ReadonlyTiles, RoleDef, Creature, Entity, FactionId, ItemDef, ItemStack, Rng, SkillId, StatusDef, ThingDef } from '../types';
 import { itemDef } from './itemDefs';
@@ -222,7 +223,7 @@ type Sides = Readonly<Record<FactionId, Readonly<Record<FactionId, number>>>>;
 /** How `e` feels about `o`, -1..1: its own feeling if it has one, else what its side feels about theirs. */
 export function feelingOf(sides: Sides, e: Entity, o: Entity): number {
   if (o === e) return 1;
-  return e.ai?.feels?.[o.id] ?? (o.faction === e.faction ? 1 : (sides[e.faction]?.[o.faction] ?? 0));
+  return e.ai?.feels?.[o.id] ?? (o.faction === e.faction ? 1 : o.guise === e.faction ? SEEN.guise.feel : (sides[e.faction]?.[o.faction] ?? 0));
 }
 
 /** Moves `e`'s own feeling about `o` by `by`; only the latest `remember` people are kept (the oldest go first). */

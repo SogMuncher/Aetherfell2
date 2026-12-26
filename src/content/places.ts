@@ -25,6 +25,7 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   arson: { safety: -0.1, standing: -0.4, wanted: true, told: '{by} set fire to our town {when}. We saw it with our own eyes.' },
   trespass: { standing: -0.05, wanted: true, told: '{by} was found lying in one of our beds {when}, bold as you like.' },
   fined: { wanted: true },
+  colours: { standing: -0.05, wanted: true, told: '{by} walked in here {when} wearing raider red and would not take it off.' },
   paid: { standing: 0.08, wanted: false, told: '{by} paid what they owed the watch {when}.' },
   paidFor: { standing: 0.1, told: '{by} paid off a friend\'s fine {when}. Decent of them.' },
   pointed: { standing: 0.06, told: '{by} turned their own friend in to the watch {when}.' },

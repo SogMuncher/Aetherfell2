@@ -90,6 +90,8 @@ export const EFFECTS: Record<string, BurstDef> = {
   frozenGlint: { kind: 'frost', count: 1, speed: 0, colour: 0xf0faff, glow: true, life: 0.5, size: 0.09 },
   chilledBody: { kind: 'frost', count: 1, speed: 0, colour: 0xd2f0ff, glow: true, life: 0.6, size: 0.06 },
   ember: { kind: 'spark', count: 1, speed: 0, colour: 0xffbe5a, glow: true, life: 0.15, size: 0.07 },
+  rinse: { kind: 'water', count: 5, speed: 0.7, colour: 0x8a1a16, colourTo: 0xb87a78, life: 0.7, size: 0.05 },
+  rinsed: { kind: 'water', count: 9, speed: 1, colour: 0xbcd8f2, colourTo: 0xf0f8ff, life: 0.7, size: 0.05 },
   rainSplash: { kind: 'water', count: 1, speed: 0, colour: 0xbed2f0, life: 0.18, size: 0.05 },
 };
 
@@ -101,6 +103,8 @@ export const EVENT_PUFFS: readonly EventPuffDef[] = [
   { on: 'doorToggled', burst: 'doorDust', tile: true, z: 0.05, spread: 0.8 },
   { on: 'doorToggled', burst: 'doorDust', tile: true, z: 1.9, spread: 0.8, count: 0.5, speed: 0.4 },
   { on: 'doorJammed', burst: 'doorDust', tile: true, z: 1, spread: 0.8, tall: 1.4, count: 0.6 },
+  { on: 'rinsed', burst: 'rinse', z: 0.7, hand: 0.25, spread: 0.4, tall: 0.5, where: { clean: false } },
+  { on: 'rinsed', burst: 'rinsed', z: 0.8, hand: 0.25, spread: 0.4, tall: 0.6, where: { clean: true } },
   { on: 'poured', burst: 'flung', z: 0 },
   { on: 'containerOpened', burst: 'lidDust', z: 0.6, spread: 0.5 },
   { on: 'unlocked', burst: 'lockGlint', z: 0.9 },

@@ -3,7 +3,7 @@ import type { Surface } from '../vfx/glow';
 import type { HeldCover } from './heldCover';
 import type { ViewmodelDef } from '../../types';
 import type { ArmLook, ArmSpan } from './viewArm';
-import { AMB, ARM, armAt, BAR, DIF, LX, LY, LZ, textured } from './viewFistLook';
+import { AMB, ARM, BLOOD, armAt, bloodyAt, BAR, DIF, LX, LY, LZ, textured } from './viewFistLook';
 import type { HandPart, V3 } from './handRig';
 import { scaled, toView } from './viewFistGrid';
 import { GLOW, nearestTone, shadeCells, toneCells } from './viewFistTone';
@@ -181,7 +181,8 @@ export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, def: Viewm
         zb[i] = z;
         const lam = Math.max(0, qx * c * LX + qy * c * LY + nz * LZ);
         const m = armAt(look, along, c, cuff);
-        put(i, m.c, textured(m.tex, lam, Math.max(0, lam), along, c, x, y) * (0.82 + 0.18 * nz), m.tex === 'glow');
+        const red = look.blood && bloodyAt(look.blood, along, c);
+        put(i, red ? BLOOD : m.c, textured(m.tex, lam, Math.max(0, lam), along, c, x, y) * (0.82 + 0.18 * nz), m.tex === 'glow');
         ids[i] = ARM;
       }
     }
@@ -267,7 +268,7 @@ export function paintHand(vp: Surface, shot: HandShot, look: ArmLook, def: Viewm
       if (q.id === BAR) {
         put(i, h.bar ?? 0xff303030, (AMB + DIF * lam) * shade, false);
       } else {
-        put(i, glove, textured(gloveTex, lam, lam, l0 * 0.2, l1 * 0.3, x, y) * shade, false);
+        put(i, look.blood && bloodyAt(look.blood, l0 * 0.12, l1 * 0.4) ? BLOOD : glove, textured(gloveTex, lam, lam, l0 * 0.2, l1 * 0.3, x, y) * shade, false);
       }
       ids[i] = q.id;
     }

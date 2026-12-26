@@ -145,6 +145,8 @@ export type SimEvent =
   /** Armour put on (`item`), taken off (`item` null) or broken (`broke`) on one part of the body. */
   | { type: 'armour'; entity: number; region: string; item: ItemId | null; broke?: boolean }
   /** A limb of `region` was cut off; `lost` of them are gone now. */
+  /** Blood washing off someone in water, rain or a bucketful; `clean` once none is left. */
+  | { type: 'rinsed'; entity: number; clean: boolean; x: number; y: number; z: number }
   | { type: 'severed'; entity: number; region: string; lost: number; x: number; y: number; z: number }
   | { type: 'statusOn'; entity: number; status: string }
   | { type: 'regrown'; entity: number; region: string }

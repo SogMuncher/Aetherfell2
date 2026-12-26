@@ -1,6 +1,6 @@
 // How far one body's eyes make out another spot now: its kind's sight by the light there and the way it faces; what it sees on them that unsettles it
 import type { AlarmCue, Entity, SenseDef, SimContext } from '../types';
-import { itemDef, thingDef } from '../content';
+import { forWho, itemDef, looksOf, thingDef } from '../content';
 import { litSight } from './lightAt';
 
 /** The sense rows of a body's kind (its brain's), if it has a mind at all. */
@@ -23,7 +23,7 @@ export function sightTo(ctx: SimContext, e: Entity, s: SenseDef, x: number, y: n
 }
 
 /** What on `o` unsettles onlookers (rules.senses.alarm): every cue it shows adds its fear; the worst one says what is said. */
-export function alarmOf(ctx: SimContext, o: Entity): AlarmCue | undefined {
+export function alarmOf(ctx: SimContext, o: Entity, me: Entity): AlarmCue | undefined {
   const A = ctx.content.rules.senses.alarm;
   let worst: AlarmCue | undefined;
   let fear = 0;
@@ -34,5 +34,6 @@ export function alarmOf(ctx: SimContext, o: Entity): AlarmCue | undefined {
   const w = o.actor?.weapon ? itemDef(ctx.content, o.actor.weapon)?.weapon : undefined;
   if (w && w.damage >= A.drawn.hits) show(A.drawn);
   for (const [k, cue] of Object.entries(A.status)) if ((o.status[k] ?? 0) > 0) show(cue);
-  return worst && { fear, say: worst.say };
+  for (const k of looksOf(ctx.content, o)) fear += forWho(ctx.content, ctx.content.seen.rows[k]?.fear, me) ?? 0;
+  return (worst || fear > 0) ? { fear, say: worst?.say ?? '' } : undefined;
 }

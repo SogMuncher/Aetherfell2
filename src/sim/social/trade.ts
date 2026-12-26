@@ -3,6 +3,7 @@ import type { Entity, ItemId, ItemStack, SimContext, TradeView } from '../../typ
 import { addItem, bagOf, countItem, countKind, removeItem, unbound } from '../../types';
 import { itemDef, sway } from '../../content';
 import { regard } from './answers';
+import { asksFor } from '../looks';
 import { dearAt, isFood } from '../stores';
 import { tradedBack } from './keepsakes';
 
@@ -15,7 +16,7 @@ function warmth(ctx: SimContext, npc: Entity, pl: Entity): number {
 export function askFor(ctx: SimContext, npc: Entity, pl: Entity, value: number): number {
   const S = ctx.content.talk.trade.sell;
   const want = npc.actor?.sheet.needs?.coin ?? 0;
-  return Math.max(1, Math.round(value * (Math.max(1, 1 + S.ask - S.regard * warmth(ctx, npc, pl) - S.need * want))));
+  return Math.max(1, Math.round(value * (Math.max(1, 1 + S.ask + asksFor(ctx, pl) - S.regard * warmth(ctx, npc, pl) - S.need * want))));
 }
 
 /** How much one of this would ease their most pressing need it sates (0..1). */

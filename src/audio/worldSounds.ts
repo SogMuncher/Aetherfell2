@@ -123,6 +123,14 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       if (out && Math.random() < 0.4) e.burst(out, t, jit(0.8, 0.25), jit(0.1, 0.2), 'highpass', jit(3000, 0.15), { to: jit(1800, 0.15), attack: 0.02 });
       break;
     }
+    case 'rinsed': {
+      // Hands rubbed over each other in the wet, and a last shake once clean.
+      const out = a.at(ev.x, ev.y, 18, ev.z + 0.8);
+      if (!out) break;
+      for (let i = 0; i < (ev.clean ? 3 : 2); i++) e.burst(out, t + i * jit(0.13, 0.25), jit(0.1, 0.3), jit(ev.clean ? 0.07 : 0.05, 0.25), 'bandpass', jit(ev.clean ? 1900 : 1200, 0.2), { q: 1.1, to: jit(520, 0.25), attack: 0.02 });
+      e.tone(out, 'sine', rnd(500, 900), t + rnd(0.05, 0.2), 0.06, 0.02, { to: rnd(1100, 1700) });
+      break;
+    }
     case 'splash': {
       // A wake (nothing going down into the water) is heard in the wader's own footsteps.
       const out = ev.vz > -1 ? null : a.at(ev.x, ev.y, 40, ev.z);

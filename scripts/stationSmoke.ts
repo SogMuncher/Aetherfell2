@@ -146,6 +146,8 @@ for (const raised of [false, true]) {
   rack.push({ id: 'ironBar', count: 20 });
   const daggers = bag.filter((x) => x.id.startsWith('gear:dagger:')).length;
   const coin = countItem(bag, CONTENT.rules.currency);
+  // Hands free of whatever it had begun for its own rack.
+  if (smith.actor) delete smith.actor.working;
   ask(smith, 'order', 'make:dagger:iron');
   const busy = !!smith.actor?.working;
   run(sim, 600);

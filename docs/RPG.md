@@ -173,6 +173,11 @@
   Moments also include maimed/sawMaimed, trap/trapped, shatter, froze, doused, sawGlide, sawPickup, gearBroke, weather. Only talkers within earshot of a traveller bark.
   A moment's `.friend`/`.foe` lines are picked by how the speaker feels about {who} (`feelingOf`), else `.bold`/`.timid`
   (timid = likes panic); onlookers say `sawHurt` and `deathNear` with {by}.
+- How you look (`content/looksSeen.ts` rows, read by `content/seenLook.ts` `looksOf`; check `lookSmoke`): blood, lost limbs, a side's colours, steel, fine clothes, no coat. One reading
+  feeds `regard` (tone, prices, gates, hire), sellers' `asks`, `alarmOf` (who steps away) and `social/notice.ts` (turning, a stance, one `look.<row>` line a meeting, `look.better` once a `bad` one is gone).
+  Blood: `actor.stains` by the piece it lies on (`sim/looks.ts`): striking up close and being struck add it; water, rain, a bucket wash it off (`rinsed`); wolves smell it (`SenseDef.nose`); drawn by `gearArt` and on your own arms.
+  Colours: a gear material with `side` (raiders' crimson) sets `entity.guise`: `feelingOf` takes you for one of that side until one close by finds you out (charisma helps); a guard has it off you (`arrest.colours`) or it goes on the slate.
+  The law goes by look: `PlaceBook.looks` keeps what the doer wore and lacked (`marksOf`); only guards who know the face (`ai.faces`) or see a fit (`looksLike`) come; someone else in that coat is `takenFor` them; folk tell it by the look.
 - News (`social/news.ts`): talkers within `people.witness` (same sight test as the law: `sim/witness.ts` `sightRange`/`sees`) remember deeds (`news.deeds`: killed, hurt) on `ai.news`; once
   a second one may tell the freshest to a person beside it (`tell.<deed>` line), who likes the doer less or more by how
   they feel about the victim (`heard` line). News rides on the person, so travellers carry it. "News and rumours" in

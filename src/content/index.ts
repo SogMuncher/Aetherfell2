@@ -54,6 +54,7 @@ import { SEA_ART, SEA_BRAINS, SEA_CREATURES, SEA_HABITATS, SEA_ITEMS, SEA_LOOT, 
 import { SITES } from './sites';
 import { NAME_STYLES } from './names';
 import { SCORES } from './scores';
+import { SEEN } from './looksSeen';
 import { SKY } from './sky';
 import { SURFACE_FOG } from './surfaceFog';
 import { STATUSES } from './statuses';
@@ -99,6 +100,7 @@ export { bearing, cropRipe, floodAt, growthDry, harvest, lieAt, seasonName, seas
 export { KEEPERS, keptDoorNear } from './watch';
 export type { DayPart } from './day';
 export { hauntNow } from './routine';
+export { bloodOf, bloodOn, coloursOf, forWho, lookFeel, looksLike, looksOf, lookWords, marksOf, stainOn } from './seenLook';
 export { fromAfar, paysIn, rackOf, waysBy, waysOf, worthIn, yieldsOf } from './folkways';
 export { grownBy, isYoung, errandRealm, growNeeds, lasting, needSpot, pickErrand, pressing, ticksPerHour, tooFull, wantOf } from './needs';
 
@@ -163,6 +165,7 @@ export const CONTENT: Content = {
   talk: TALK,
   barks: BARKS,
   barkRules: BARK_RULES,
+  seen: SEEN,
   nameStyles: NAME_STYLES,
   scores: SCORES,
   tales: TALES,

@@ -5,6 +5,7 @@ import type { ItemStack } from './items';
 import type { NpcData } from './npc';
 import type { Bereft, Kin } from './families';
 import type { Tale } from './tales';
+import type { LookNote } from './looks';
 
 /** Something that happened at or to a place, as its folk remember it (`by`: who did it or whom it befell). */
 export interface PlaceEvent {
@@ -62,6 +63,8 @@ export interface PlaceBook {
   asked?: Record<string, number>;
   /** Silver owed to its watch, by traveller name, for what they were seen to do here (content/places.ts `wanted`). */
   wanted?: Record<string, number>;
+  /** How each of them looked to whoever saw it, by name: what its watch goes by. */
+  looks?: Record<string, LookNote>;
   /** Travellers (by name) already pointed out to its watch for what they owe now: telling again earns nothing. */
   pointed?: string[];
   /** Carried off by raiders and not brought back yet, by kind. */

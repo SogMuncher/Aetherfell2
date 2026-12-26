@@ -144,6 +144,8 @@ export interface GearMaterialDef {
   worked?: { item: ItemId; at: string; level?: number; needs?: readonly { item: ItemId; count: number }[] };
   /** What it is mended with, and where, when that is not what it is `worked` from (or it cannot be made). */
   mends?: { item: ItemId; at: string };
+  /** Cloth in a side's colours: whoever wears it is taken for one of theirs. */
+  side?: string;
   /** Its texture, in the item picture and worn on a body: 'cloth', 'skin' (leather), 'metal'. */
   surface: Surface;
 }

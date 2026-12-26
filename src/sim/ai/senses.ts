@@ -1,8 +1,8 @@
 // What a creature notices when it stops to think, and the small moves every behaviour shares.
 import { keeperOf } from '../steeds';
-import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Content, Creature, Entity, FactionId, SimContext, Vec2 } from '../../types';
+import type { AiMode, BehaviourDef, BehaviourKind, BrainDef, Content, Creature, Entity, SimContext, Vec2 } from '../../types';
 import { TICK_RATE, unpackSpot } from '../../types';
-import { bodyHeight, isFollower, thingDef, wantOf } from '../../content';
+import { bloodOf, bodyHeight, feelingOf, isFollower, thingDef, wantOf } from '../../content';
 import { findPath, findWay } from './paths';
 import { companion } from '../kin';
 import { lightOn } from '../lightAt';
@@ -67,7 +67,6 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
       fire.count++;
     }
   }
-  const feels: Readonly<Record<FactionId, number>> = state.factions[me.faction] ?? {};
   const seen: Seen[] = [];
   const items: { e: Entity; d: number }[] = [];
   const props: { e: Entity; d: number }[] = [];
@@ -77,7 +76,7 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
   const handles = ways.some((b) => b.do === 'lift' || b.do === 'smash' || b.do === 'rob' || b.do === 'cover' || b.do === 'lure');
   const eye = me.z + thingDef(ctx.content, me.def).body.height * 0.85;
   // In the dark how far it sees someone hangs on the light where they stand: a torch is a beacon, the black hides.
-  const far = Math.max(S.sight, range);
+  const far = Math.max(S.sight, range, S.nose ?? 0);
   const A = ctx.content.rules.senses.alarm;
   const tick = state.tick;
   const keep = ctx.content.rules.senses.keep * TICK_RATE;
@@ -110,11 +109,13 @@ export function sense(ctx: SimContext, me: Creature, brain: BrainDef, night: boo
     // What is behind it is made out from less far (its kind's arc), unless it already knows they are there: whoever
     // hurt it, whoever it is after, whoever it saw a moment ago.
     const known = provoked || me.ai.target === o.id || tick - (aware?.[o.id] ?? -1e9) < keep;
-    if (known ? d > far : d > sightTo(ctx, me, S, o.pos.x, o.pos.y, night, night ? lightOn(ctx, o) : 1) * (o.actor.crouch ? ctx.content.rules.senses.crouch : 1)) continue;
-    if (!provoked && !ctx.matter.clearLine(me.pos.x, me.pos.y, eye, o.pos.x, o.pos.y, oz)) continue;
-    const fear = S.alarm > 0 && d <= A.within && o.faction !== me.faction ? (alarmOf(ctx, o)?.fear ?? 0) * S.alarm : 0;
+    // Blood on a body is smelt round corners and in the dark.
+    const smelt = S.nose !== undefined && !!o.actor.stains && d <= S.nose * bloodOf(ctx.content, o);
+    if (smelt ? false : known ? d > far : d > sightTo(ctx, me, S, o.pos.x, o.pos.y, night, night ? lightOn(ctx, o) : 1) * (o.actor.crouch ? ctx.content.rules.senses.crouch : 1)) continue;
+    if (!provoked && !smelt && !ctx.matter.clearLine(me.pos.x, me.pos.y, eye, o.pos.x, o.pos.y, oz)) continue;
+    const fear = S.alarm > 0 && d <= A.within && o.faction !== me.faction ? (alarmOf(ctx, o, me)?.fear ?? 0) * S.alarm : 0;
     if (aware) aware[o.id] = tick;
-    seen.push({ e: o, d, feeling: me.ai.feels?.[o.id] ?? (o.faction === me.faction ? 1 : (feels[o.faction] ?? 0)), provoked, alarm: fear });
+    seen.push({ e: o, d, feeling: feelingOf(state.factions, me, o), provoked, alarm: fear });
   }
   seen.sort((a, b) => a.d - b.d);
   items.sort((a, b) => a.d - b.d);
