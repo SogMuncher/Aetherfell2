@@ -47,7 +47,9 @@ export const travelSystem: SimSystem = (ctx) => {
     if (on && (state.tick / R.every + e.id) % FOLK === 0) {
       const aim = Math.min(R.chill.hardy, chillOn(ctx, e) * (e.ai?.chore ? R.chill.work : 1));
       const v = n[R.chill.need] ?? 0;
-      n[R.chill.need] = aim > v ? Math.min(aim, v + R.chill.rise * hours * FOLK) : Math.max(aim, v - R.chill.fall * hours * FOLK);
+      const to = aim > v ? Math.min(aim, v + R.chill.rise * hours * FOLK) : Math.max(aim, v - R.chill.fall * hours * FOLK);
+      // In whole hundredths: friends are sent every change, and a city's worth of tiny ones crowds out the rest.
+      n[R.chill.need] = Math.abs(to - v) < 0.01 && to !== aim ? v : Math.round(to * 100) / 100;
     }
     if (!on) {
       if (e.actor!.sheet.rested !== undefined || e.actor!.sheet.mends !== undefined) clear(ctx, e, true);
