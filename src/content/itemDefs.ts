@@ -1,6 +1,7 @@
 import type { BodyRegionId, BreakDef, Content, Entity, HeldLightDef, ItemDef, ItemId, ThingDef, WeaponStats } from '../types';
 import { joinWear, splitGrade, splitWear, unbound } from '../types';
 import { gearItem, parseGear } from './gearItems';
+import { taleNo } from './tales';
 import { spellFor, spellKey } from './spellcraft';
 
 /**
@@ -9,7 +10,7 @@ import { spellFor, spellKey } from './spellcraft';
  * weapon, else as it is: `rules.items.improvised`) and can break (its `onBreak`).
  */
 
-type ItemContent = Pick<Content, 'items' | 'gear' | 'rules'>;
+type ItemContent = Pick<Content, 'items' | 'gear' | 'rules' | 'tales'>;
 
 const cache = new WeakMap<object, Map<ItemId, ItemDef | null>>();
 
@@ -33,7 +34,9 @@ export function itemDef(c: ItemContent, id: ItemId): ItemDef | undefined {
     const value = w < durability ? Math.max(1, Math.round(def.value * (0.4 + (0.6 * w) / durability))) : def.value;
     const g = !table && !def.ammo && w < durability * c.gear.rules.scrap ? parseGear(c.gear, plain) : null;
     const scrap = g ? { name: `Battered ${def.name.charAt(0).toLowerCase()}${def.name.slice(1)}`, tags: [...(def.tags ?? []), scrapTag(g.material)] } : {};
-    out = { ...def, ...scrap, durability, wear: w, value, material: def.material ?? c.rules.items.material[def.category], channel: def.channel ?? c.rules.items.channel[def.category] };
+    const no = parseGear(c.gear, plain) ? taleNo(base) : undefined;
+    const ribbon = no === undefined ? {} : { look: { ...def.look, ribbon: c.tales.ribbons[no % c.tales.ribbons.length] } };
+    out = { ...def, ...scrap, ...ribbon, durability, wear: w, value, material: def.material ?? c.rules.items.material[def.category], channel: def.channel ?? c.rules.items.channel[def.category] };
   }
   m.set(id, out);
   return out ?? undefined;

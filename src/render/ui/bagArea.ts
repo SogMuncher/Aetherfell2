@@ -1,5 +1,5 @@
 // A bag's leather area: one picture per stack lying where you put it, click to name, double-click to use, drag to move or drop elsewhere
-import { AREA_H, AREA_W, type Drag, ICON, type Icon, type Spot, clamp01, describe, esc, iconUrl } from './bagParts';
+import { AREA_H, AREA_W, type Drag, ICON, type Icon, type Spot, clamp01, describe, esc, iconUrl, titleOf } from './bagParts';
 import { CONTENT, itemDef } from '../../content';
 import type { ItemId, ItemStack } from '../../types';
 import { rhash } from '../color';
@@ -71,7 +71,7 @@ export class BagArea {
         icon.shown = shown;
         icon.count.textContent = shown > 1 ? String(shown) : '';
         const def = itemDef(CONTENT, s.id);
-        if (def) icon.el.dataset.tip = [`${def.name}${shown > 1 ? ` ×${shown}` : ''}`, ...describe(def)].join('\n');
+        if (def) icon.el.dataset.tip = [`${titleOf(s.id, def)}${shown > 1 ? ` ×${shown}` : ''}`, ...describe(def, s.id)].join('\n');
         icon.el.classList.toggle('hidden', shown <= 0);
         if (this.picked() === s.id) {
           if (shown > 0) this.showLabel(s.id);
@@ -253,7 +253,7 @@ export class BagArea {
     const spot = this.spots.get(id);
     if (!def || !icon || !spot) return;
     const n = icon.shown > 1 ? ` ×${icon.shown}` : '';
-    this.label.innerHTML = `<b>${esc(def.name)}${n}</b>${describe(def).map((l) => `<div>${esc(l)}</div>`).join('')}`;
+    this.label.innerHTML = `<b>${esc(titleOf(id, def))}${n}</b>${describe(def, id).map((l) => `<div>${esc(l)}</div>`).join('')}`;
     const x = spot.x * (AREA_W - ICON) + ICON / 2;
     this.label.style.left = `${Math.round(Math.max(90, Math.min(AREA_W - 90, x)))}px`;
     this.label.style.top = `${Math.round(spot.y * (AREA_H - ICON))}px`;

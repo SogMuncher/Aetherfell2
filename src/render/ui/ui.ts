@@ -14,6 +14,7 @@ import { CraftWindow } from './craftWindow';
 import { MapLabels } from './mapLabels';
 import { makeMovable } from './movable';
 import { BagWindow } from './bag';
+import { setTales, titleOf } from './bagParts';
 import { promptText } from './prompt';
 import { StoreWindow } from './storeWindow';
 import { TradeBox } from './tradeBox';
@@ -241,7 +242,10 @@ export class GameUI {
         if (e.player === localId) this.line(e.text);
         break;
       case 'pickup':
-        if (e.player === localId) this.line(`+${e.count} ${itemDef(CONTENT, e.item)?.name ?? e.item}`);
+        if (e.player === localId) {
+          const d = itemDef(CONTENT, e.item);
+          this.line(`+${e.count} ${d ? titleOf(e.item, d) : e.item}`);
+        }
         break;
       case 'skillUp':
         if (e.player === localId) this.toast(`${e.skill[0]?.toUpperCase() ?? ''}${e.skill.slice(1)} ${e.level}`, 'skill improved');
@@ -279,6 +283,7 @@ export class GameUI {
   update(f: UiFrame): void {
     const now = performance.now();
     this.news.update(now);
+    setTales(f.state.ledger?.tales);
     const e = f.local;
     const p = e?.player;
     if (e && p) {

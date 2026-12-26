@@ -40,6 +40,8 @@ export interface ItemLook {
   sparkle?: boolean;
   /** 0.6..1.4 how big it is in its picture and in the world (default 1). */
   size?: number;
+  /** Colour of the ribbon tied to it (someone's own piece: content/tales.ts). */
+  ribbon?: number;
   /** For armour: 0 (cloth) .. 1 (plates). */
   plate?: number;
   /** Texture of the thing itself (the `shell` colour): 'cloth', 'skin' (leather), 'metal'. */

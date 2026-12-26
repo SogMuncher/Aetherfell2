@@ -1,6 +1,6 @@
-import { CONTENT, effectWords, gearCondition, itemDef } from '../../content';
+import { CONTENT, effectWords, gearCondition, itemDef, taleLines, taleOf } from '../../content';
 import { ITEM_ART, paintItem } from '../entities/itemArt';
-import type { ItemDef, ItemId } from '../../types';
+import type { ItemDef, ItemId, Tale } from '../../types';
 
 
 /** Inside of the bag, in CSS pixels. */
@@ -72,8 +72,19 @@ export function esc(s: string): string {
 }
 
 /** What a single click tells you about an item, in plain words. */
-export function describe(def: ItemDef): string[] {
-  const out: string[] = [];
+/** The named pieces this screen knows of, set each frame (render/ui/ui.ts). */
+let tales: readonly Tale[] | undefined;
+export const setTales = (t: readonly Tale[] | undefined): void => void (tales = t);
+
+/** An item's name as its owner would have it. */
+export function titleOf(id: ItemId, def: ItemDef): string {
+  const t = taleOf(tales, id);
+  return t ? `${def.name} of ${t.dead}` : def.name;
+}
+
+export function describe(def: ItemDef, id?: ItemId): string[] {
+  const t = taleOf(tales, id);
+  const out: string[] = t ? taleLines(CONTENT, t) : [];
   if (def.armour) {
     const a = def.armour;
     const reg = CONTENT.gear.regions[a.region]?.name.toLowerCase() ?? a.region;

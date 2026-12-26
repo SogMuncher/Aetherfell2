@@ -85,5 +85,8 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   cameHome: { safety: 0.02, told: '{by} came home {when}. Says it is over, and sleeps better.' },
   foundDead: { told: '{look} was found dead out past the fields {when}. {by}, somebody said it was.' },
   bandBroken: { safety: 0.08, told: '{by} broke up a raider band out past the fields {when}.' },
+  gaveBack: { safety: 0.03, standing: 0.25, told: '{by} brought {got} home {when}, and would not take a coin for it.' },
+  soldBack: { standing: 0.04, told: '{by} had {got} {when}, and let the family have it. For silver.' },
+  laidBack: { safety: 0.02, standing: 0.2, told: '{by} laid {got} by our graves {when}. It is still lying there, ribbon and all.' },
   helped: { standing: 0.25, told: '{by} did us a good turn {when}.' },
 };

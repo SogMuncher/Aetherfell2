@@ -4,6 +4,7 @@ import type { ItemId, RealmId } from './defs/ids';
 import type { ItemStack } from './items';
 import type { NpcData } from './npc';
 import type { Bereft, Kin } from './families';
+import type { Tale } from './tales';
 
 /** Something that happened at or to a place, as its folk remember it (`by`: who did it or whom it befell). */
 export interface PlaceEvent {
@@ -94,6 +95,9 @@ export interface Ledger {
   books: Record<number, PlaceBook>;
   /** Notes for places of the land while the party is out of it (sim/homes.ts). */
   waiting?: PlaceNote[];
+  /** Pieces of gear with somebody's name on them (sim/tales.ts), and the next one's number. Friends are sent those that are out in the world. */
+  tales?: Tale[];
+  taleNext?: number;
 }
 
 /** A note to a place's record: sim systems queue these (state.queues.places) and the place system applies them. */

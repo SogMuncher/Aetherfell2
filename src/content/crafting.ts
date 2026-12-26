@@ -3,6 +3,7 @@ import type { Content, Entity, GearMaterialDef, ItemId, ItemStack, RecipeDef, Re
 import { TICK_DT, bagOf, removeItem, ungraded } from '../types';
 import { itemDef, mended, withWear } from './itemDefs';
 import { gearId, parseGear } from './gearItems';
+import { taleNo, withTale } from './tales';
 import { makeFor } from './gearMakes';
 import { rollLoot, stackWeight, thingDef } from './helpers';
 import { tileCode } from './tiles';
@@ -247,7 +248,8 @@ export function enchantPlan(c: Content, e: Entity, make = e.actor?.sheet.make): 
   const want = Number(make?.shards);
   const shards = want >= 1 ? Math.min(most, Math.floor(want)) : most;
   const strength = now + shards;
-  const fresh = gearId({ ...g, enchant: entry[0], strength });
+  // A name on it stays on it.
+  const fresh = withTale(gearId({ ...g, enchant: entry[0], strength }), taleNo(held));
   const wear = itemDef(c, held)?.wear;
   const id = held === mended(held) || wear === undefined ? fresh : withWear(c, fresh, wear);
   return { id, rune: pick, shards, strength, enchant: entry[0], held, bunch: c.gear.forms[g.form]?.batch?.count ?? 1, from: now, most };

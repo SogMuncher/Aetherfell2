@@ -202,6 +202,34 @@ export const DEED_POSTURES: Readonly<Record<string, PostureDef>> = {
     },
     beat: { at: 0.33, voice: 'sob', share: 0.4 },
   }),
+  // Knowing something the moment they see it: back on the heels, a hand flown to the mouth, the other half out toward it.
+  startle: deed('startle', {
+    frames: 4,
+    pace: 2.4,
+    roles: {
+      arm: [[-40, 0, 20], [-74, 0, -24], [-78, 0, -28], [-74, 0, -26]],
+      fore: [[-60, 0, 0], [-124, 0, -20], [-128, 0, -22], [-124, 0, -20]],
+      off: [[-14, 0, -8], [-34, 0, -10], [-56, 0, -8], [-60, 0, -6]],
+      offFore: [[-20, 0, 6], [-26, 0, 8], [-18, 0, 6], [-14, 0, 4]],
+      torso: [[-4, 0, 0], [-13, 0, 0], [-6, 0, 0], [3, 0, 0]],
+      head: [[-12, 0, 0], [-8, 0, 0], [2, 0, 4], [8, 0, 6]],
+    },
+    beat: { at: 0.12, voice: 'gasp' },
+  }),
+  // Something dear had back: held in both arms against the chest, the head bent over it, rocking a little.
+  cherish: deed('cherish', {
+    frames: 6,
+    pace: 3.4,
+    roles: {
+      arm: [[-52, 0, -26], [-54, 0, -28], [-56, 0, -28], [-54, 0, -26], [-52, 0, -26], [-51, 0, -25]],
+      fore: [[-92, 0, -44], [-94, 0, -44], [-96, 0, -46], [-94, 0, -44], [-92, 0, -44], [-91, 0, -43]],
+      off: [[-46, 0, 26], [-48, 0, 28], [-50, 0, 28], [-48, 0, 26], [-46, 0, 26], [-45, 0, 25]],
+      offFore: [[-104, 0, 40], [-106, 0, 42], [-108, 0, 42], [-106, 0, 40], [-104, 0, 40], [-103, 0, 39]],
+      torso: [[8, 0, 2], [10, 0, 0], [12, 0, -2], [10, 0, -2], [8, 0, 0], [7, 0, 2]],
+      head: [[26, 0, 6], [28, 0, 4], [32, 0, 4], [30, 0, 6], [27, 0, 6], [25, 0, 6]],
+    },
+    beat: { at: 0.35, voice: 'sob', share: 0.6, sound: { hit: 'cloth', strength: 0.08, mass: 2 }, motes: { burst: 'keepsake', ahead: 0.3, up: 1.15 } },
+  }),
   // Hands struck together before the chest.
   clap: deed('clap', {
     frames: 3,

@@ -28,7 +28,7 @@ export function gearId(c: GearChoice): ItemId {
 /** The choice an id stands for, if it is a well-formed gear id of things that exist (without any `@wear`). */
 export function parseGear(t: GearTables, id: ItemId): GearChoice | null {
   if (!id.startsWith(PREFIX)) return null;
-  const [core = '', mk, more] = id.slice(PREFIX.length).split('~');
+  const [core = '', mk, more] = id.slice(PREFIX.length).replace(/#\d+$/, '').split('~');
   if (more !== undefined || (mk !== undefined && !/^[1-9]\d{0,5}$/.test(mk))) return null;
   const make = mk ? Number(mk) : 0;
   const [form, material, quality, bound, extra] = core.split(':');

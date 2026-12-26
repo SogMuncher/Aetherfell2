@@ -118,6 +118,11 @@ function dressOf(def: ItemDef, L: Look): DressDef {
   if (L.level < 0.6) features.push('low');
   if ((def.look?.plate ?? 0) >= 0.5) features.push('plate');
   features.push(...(def.look?.features ?? []));
+  if (def.look?.ribbon !== undefined) {
+    const r = def.look.ribbon;
+    colors.ribbon = [hex([(r >> 16) & 255, (r >> 8) & 255, r & 255])];
+    features.push('ribbon');
+  }
   const surfaces = def.look?.surface ? { shell: def.look.surface } : undefined;
   let stretch: [number, number, number] | undefined;
   if (def.weapon || L.parts.length > 1) {

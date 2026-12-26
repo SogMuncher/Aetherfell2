@@ -5,6 +5,7 @@ import { GROUND_Z, bagOf, countItem, removeItem, standingOf } from '../../types'
 import { fillText, isMute, itemDef, sway, thingDef } from '../../content';
 import { seenBy } from '../witness';
 import { ownerOf } from '../whose';
+import { hideTale } from '../tales';
 
 type Spot = { x: number; y: number; z: number };
 import { byIt, deed, remember } from './news';
@@ -116,6 +117,7 @@ function judge(ctx: SimContext, doer: Entity, did: string, row: CrimeDef, place:
   const guarded = watched(ctx, loc);
   if (!w) {
     if (row.unseen) state.queues.places.push({ place, what: row.unseen });
+    if (row.unseen && victim) hideTale(ctx, victim.id);
     if (row.unseen && doer.player) ctx.emit({ type: 'notice', player: doer.id, text: T.unseen });
     return;
   }

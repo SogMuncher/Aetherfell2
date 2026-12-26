@@ -15,6 +15,7 @@ export const EFFECTS: Record<string, BurstDef> = {
   strikeSpark: { kind: 'spark', count: 8, speed: 3.5, colour: 0xffdc8c, glow: true, life: 0.35, size: 0.05 },
   strikeDust: { kind: 'dust', count: 5, speed: 2, colour: 0x96948c, colourTo: 0xbab8b0, life: 0.5, size: 0.07 },
   recoil: { kind: 'spark', count: 6, speed: 4.5, colour: 0xfff5c8, glow: true, life: 0.25, size: 0.05 },
+  keepsake: { kind: 'spark', count: 6, speed: 0.35, colour: 0xffe2a0, colourTo: 0xd88a6a, glow: true, life: 1.4, size: 0.035 },
   chargeGleam: { kind: 'spark', count: 5, speed: 1.2, colour: 0xfff0be, glow: true, life: 0.3, size: 0.04 },
   // Things breaking and falling
   impact: { kind: 'dust', count: 4, speed: 2, colour: 0x8c785a, colourTo: 0xab9878, life: 0.6, size: 0.1 },

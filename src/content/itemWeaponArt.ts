@@ -16,7 +16,7 @@ import type { ArtDef, ArtId, ArtPart, Vec3, WornLook } from '../types';
  * bevels; a thinner, wider copy in the edge colour shows as the ground edge round them.
  */
 
-const WEAPON = { metal: ['@iron'], edge: ['#dfe4ea'], dark: ['#50545c'], fittings: ['@brass'], grip: ['@leather'], haft: ['@haft'], gem: ['#5ac8e6'], rune: ['@aether'], feather: ['#d6cdb8'], string: ['#e4dcc0'] };
+const WEAPON = { metal: ['@iron'], edge: ['#dfe4ea'], dark: ['#50545c'], fittings: ['@brass'], grip: ['@leather'], haft: ['@haft'], gem: ['#5ac8e6'], rune: ['@aether'], feather: ['#d6cdb8'], string: ['#e4dcc0'], ribbon: ['#b8323a'] };
 const WRAP = '#2a1e14';
 const METAL = ['metal', 'edge', 'dark'];
 
@@ -32,7 +32,7 @@ const WORN: WornLook = {
 };
 
 function weapon(parts: ArtPart[]): ArtDef {
-  return { colors: WEAPON, features: { gem: 0, rune: 0, fuller: 0, shod: 0, knob: 0 }, tilt: 45, variants: 1, views: 1, parts, worn: WORN };
+  return { colors: WEAPON, features: { ribbon: 0, gem: 0, rune: 0, fuller: 0, shod: 0, knob: 0 }, tilt: 45, variants: 1, views: 1, parts, worn: WORN };
 }
 
 type P = Omit<ArtPart, 'shape' | 'at' | 'size' | 'color'>;
@@ -67,7 +67,14 @@ const BOW_GRIP: ArtPart[] = [part('drum', 'metal', [0, 0.5, 0], [0.022, 0.07, 0.
 const lash = (y: number): ArtPart[] => [part('drum', 'dark', [0, y, 0], [0.013, 0.025, 0.013])];
 
 /** A haft: wood with a leather wrap where the hands go and a swelled butt; a staff may be shod in metal or end in a knob. */
+/** A ribbon knotted round the grip, its two ends hanging behind (someone's own piece: content/tales.ts). */
+const ribbon = (y: number, r: number): ArtPart[] => [
+  part('drum', 'ribbon', [0, y, 0], [r, 0.016, r], { surface: 'cloth', feature: 'ribbon' }),
+  part('box', 'ribbon', [-r - 0.03, y - 0.035, 0.012], [0.014, 0.055, 0.006], { tilt: 34, surface: 'cloth', feature: 'ribbon' }),
+  part('box', 'ribbon', [-r - 0.012, y - 0.05, -0.01], [0.012, 0.05, 0.006], { tilt: 12, surface: 'cloth', feature: 'ribbon' }),
+];
 const HAFT: ArtPart[] = [
+  ...ribbon(0.27, 0.036),
   part('drum', 'haft', [0, 0.47, 0], [0.028, 0.45, 0.028]),
   part('ball', 'haft', [0, 0.035, 0], [0.036, 0.045, 0.036]),
   part('drum', 'grip', [0, 0.14, 0], [0.033, 0.1, 0.033]),
@@ -80,6 +87,7 @@ const HAFT: ArtPart[] = [
 
 export const ITEM_WEAPON_ART: Record<ArtId, ArtDef> = {
   'item.grip': weapon([
+    ...ribbon(0.19, 0.036),
     part('ball', 'grip', [0, 0.11, 0], [0.03, 0.105, 0.03]),
     ...[0.04, 0.08, 0.12, 0.16].map((y): ArtPart => ({ shape: 'drum', at: [0, y, 0], size: [0.031, 0.006, 0.031], color: WRAP, tilt: 14 })),
     part('drum', 'fittings', [0, 0.205, 0], [0.034, 0.012, 0.03]),
@@ -238,8 +246,8 @@ export const ITEM_WEAPON_ART: Record<ArtId, ArtDef> = {
     part('ball', 'metal', [0, 0.9, 0.085], [0.024, 0.024, 0.024]),
   ]),
   // Bows stand from the lower tip (up 0) to the upper (up 1), the stave ahead and the string behind (-forward).
-  'item.bowStave': weapon([...BOW_GRIP, ...limb(1), ...limb(-1)]),
-  'item.bowStave.recurve': weapon([...BOW_GRIP, ...limb(1, true), ...limb(-1, true)]),
+  'item.bowStave': weapon([...ribbon(0.58, 0.03), ...BOW_GRIP, ...limb(1), ...limb(-1)]),
+  'item.bowStave.recurve': weapon([...ribbon(0.58, 0.03), ...BOW_GRIP, ...limb(1, true), ...limb(-1, true)]),
   'item.bowString': weapon([part('drum', 'string', [-0.104, 0.5, 0], [0.007, 0.465, 0.007], { surface: 'cloth' })]),
   // Arrows stand from the nock (up 0) to the point; a picture 1 m across, so a 0.75 m shaft reads at its true length.
   'item.shaft': weapon([part('drum', 'haft', [0, 0.37, 0], [0.011, 0.36, 0.011]), part('drum', 'dark', [0, 0.012, 0], [0.012, 0.012, 0.012])]),

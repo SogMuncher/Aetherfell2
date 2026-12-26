@@ -56,7 +56,7 @@ function snap(s: unknown): boolean {
 
 function shared(log: unknown): boolean {
   if (!obj(log) || !int(log.journalFrom) || log.journalFrom < 0 || !list(log.journal, 100_000, obj)) return false;
-  return (log.quests === undefined || list(log.quests, 10_000, obj)) && (log.nextQuestId === undefined || int(log.nextQuestId)) && (log.locations === undefined || list(log.locations, 100_000, obj)) && (log.factions === undefined || obj(log.factions)) && (log.hearts === undefined || list(log.hearts, 10_000, (h) => obj(h) && str(h.thing) && num(h.x) && num(h.y) && num(h.high) && (h.seat === undefined || (obj(h.seat) && num(h.seat.cx) && num(h.seat.cy)))));
+  return (log.quests === undefined || list(log.quests, 10_000, obj)) && (log.nextQuestId === undefined || int(log.nextQuestId)) && (log.locations === undefined || list(log.locations, 100_000, obj)) && (log.factions === undefined || obj(log.factions)) && (log.tales === undefined || list(log.tales, 1000, (t) => obj(t) && int(t.id) && str(t.item) && str(t.dead) && str(t.town) && str(t.how))) && (log.hearts === undefined || list(log.hearts, 10_000, (h) => obj(h) && str(h.thing) && num(h.x) && num(h.y) && num(h.high) && (h.seat === undefined || (obj(h.seat) && num(h.seat.cx) && num(h.seat.cy)))));
 }
 
 /** Whether a message from the host is one we can take: every kind, and each to the fields our game relies on. */

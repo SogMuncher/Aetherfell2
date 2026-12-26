@@ -2,6 +2,7 @@
 import type { Effect, Entity, LooseStack, SimContext } from '../../types';
 import { gather, itemDef, rollLoot, thingDef } from '../../content';
 import { alight } from '../heldReact';
+import { fellTale } from '../tales';
 
 export const DOWNED_TICKS = 20 * 30;
 
@@ -42,6 +43,7 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
   const drops: LooseStack[] = holds ? rollLoot(content, holds, ctx.rng, e.deep) : [];
   // Whatever it wore or held may be found on it.
   for (const id of [...Object.values(e.worn ?? {}), ...(e.actor?.weapon && !itemDef(content, e.actor.weapon)?.burns ? [e.actor.weapon] : []), ...(e.actor?.sheathed ? [e.actor.sheathed] : [])]) if (ctx.rng.chance(content.gear.rules.dropChance)) drops.push({ id, count: 1 });
+  if (e.actor) fellTale(ctx, e, state.entities.get(state.queues.kills.at(-1)?.killer ?? -1), drops);
   // Broken or butchered, its stuff yields to whoever did it (hide to a knife, planks to an axe).
   const yd = def.material ? content.materials[def.material]?.yield : undefined;
   const by = killer >= 0 ? state.entities.get(killer) : undefined;
