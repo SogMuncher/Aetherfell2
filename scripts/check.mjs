@@ -23,7 +23,7 @@ const AREAS = {
 };
 
 /** Smokes with checks on how many ms a step takes. */
-const TIMED = new Set(['citySmoke', 'simSmoke', 'crowdSmoke', 'sessionSmoke', 'realmPackSmoke', 'splitSmoke', 'travelSmoke', 'failSmoke', 'causticsSmoke']);
+const TIMED = new Set(['citySmoke', 'heartSmoke', 'simSmoke', 'crowdSmoke', 'sessionSmoke', 'realmPackSmoke', 'splitSmoke', 'travelSmoke', 'failSmoke', 'causticsSmoke']);
 /** The game's off-thread squeezing, done on the checks' own clock (scripts/fflateKit.ts says why). */
 const FFLATE_KIT = {
   name: 'fflate-kit',
