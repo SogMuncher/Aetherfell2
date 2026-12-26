@@ -1,4 +1,5 @@
 // Simulation class: step order, commands, realm travel, wipe check, prediction (C)
+import { nightFires } from './nightFires';
 import { CONTENT, setAirGround, setAirMoisture, setAirWater } from '../content';
 import { waterSpot } from './world/water';
 import { type Command, type Departure, type InputSnapshot, type SimContext, type SimEvent, type SimState, type SimSystem, type WorldSampler } from '../types';
@@ -132,6 +133,7 @@ export class Simulation {
       ecologySystem,
       travelSystem,
       burnWood,
+      nightFires,
       raidSystem,
       rpgSystem,
       craftSystem,
