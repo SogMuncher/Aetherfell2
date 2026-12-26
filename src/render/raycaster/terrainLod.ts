@@ -16,6 +16,9 @@ const OVERLAY_MAX_CELL = CHUNK_SIZE;
 /** A wanted block nobody has asked for in this many frames is dropped half built (the eye moved on). */
 const FORGET_AFTER = 90;
 
+/** Land is wanted this far ahead of the way the eye moves (s, and at most so many of a level's cells), and `edge` cells round what is drawn now. */
+const AHEAD = { secs: 4, most: 128, edge: 16, every: 4 };
+
 /** Coarser levels wait this many metres longer than finer ones at the same distance. */
 const LEVEL_WAIT = 2000;
 
@@ -34,6 +37,8 @@ export class TerrainLod {
   /** Goes up when every block is forgotten, so results for the old ground are thrown away. */
   private gen = 0;
   private eye = { x: 0, y: 0 };
+  /** The eye's own speed over the land (m/s, smoothed). */
+  private pace = { x: 0, y: 0, at: 0 };
   /** Changed chunks already painted into the blocks, by chunk key. */
   private changed = new Map<number, ChangedChunk>();
   private pending: Chunk[] = [];
@@ -53,6 +58,7 @@ export class TerrainLod {
   /** Paints changed chunks, wants the coarsest blocks around the eye, then builds wanted blocks until the budget is spent. */
   beginFrame(budgetMs: number, ex: number, ey: number): void {
     this.frame++;
+    this.feelPace(ex, ey);
     this.eye = { x: ex, y: ey };
     if (this.blocks.size > 700) this.evict();
     if (this.frame % 6 === 0) this.findChanges();
@@ -64,7 +70,45 @@ export class TerrainLod {
         const k = key(TOP_LEVEL, bx + dx, by + dy);
         if (!this.blocks.has(k)) this.want(TOP_LEVEL, bx + dx, by + dy, k);
       }
+    if (this.frame % AHEAD.every === 0) this.wantAhead();
     for (const [k, asked] of this.jobs) if (this.frame - asked > FORGET_AFTER) (this.pool.drop(this.jobKey(k)), this.jobs.delete(k));
+  }
+
+  private feelPace(ex: number, ey: number): void {
+    const now = performance.now();
+    const dt = (now - this.pace.at) / 1000;
+    if (dt < 0.001) return;
+    const dx = ex - this.eye.x;
+    const dy = ey - this.eye.y;
+    const k = Math.min(1, dt * 4);
+    // A jump (a load, a travel scroll) is no heading.
+    const jump = Math.hypot(dx, dy) > 60 || dt > 1;
+    this.pace = { x: jump ? 0 : this.pace.x + (dx / dt - this.pace.x) * k, y: jump ? 0 : this.pace.y + (dy / dt - this.pace.y) * k, at: now };
+  }
+
+  /** Wants what each level will show where the eye is heading, so it is there before the eye is. */
+  private wantAhead(): void {
+    const speed = Math.hypot(this.pace.x, this.pace.y);
+    for (let L = 0; L <= this.reach && L < TOP_LEVEL; L++) {
+      const cs = LEVEL_CELL[L] ?? 1;
+      const half = (BLOCK + AHEAD.edge) * cs;
+      const t = speed > 0 ? Math.min(AHEAD.secs, (AHEAD.most * cs) / speed) : 0;
+      this.ready(L, this.eye.x - half, this.eye.y - half, this.eye.x + half, this.eye.y + half);
+      if (speed * t > cs * AHEAD.edge * 0.5) this.ready(L, this.eye.x + this.pace.x * t - half, this.eye.y + this.pace.y * t - half, this.eye.x + this.pace.x * t + half, this.eye.y + this.pace.y * t + half);
+    }
+  }
+
+  /** Whether a level's own blocks all stand in a box; those missing are wanted. */
+  ready(level: number, x0: number, y0: number, x1: number, y1: number): boolean {
+    const span = (LEVEL_CELL[level] ?? 128) * BLOCK;
+    let all = true;
+    for (let by = Math.floor(y0 / span); by <= Math.floor(y1 / span); by++) for (let bx = Math.floor(x0 / span); bx <= Math.floor(x1 / span); bx++) {
+        const k = key(level, bx, by);
+        if (this.blocks.has(k)) continue;
+        all = false;
+        this.want(level, bx, by, k);
+      }
+    return all;
   }
 
   /** Forget every cached block (the party went to another realm, whose far ground is different). */
@@ -179,7 +223,4 @@ export class TerrainLod {
       }
     }
   }
-
-
-  /** Paints one changed chunk's real tiles over a block's cells (or restores cells that are back to normal). */
 }

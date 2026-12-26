@@ -19,6 +19,7 @@ import { SettingsLink } from './settingsLink';
 import type { BodyRegionId, CheatValue, Command, InputSnapshot, ItemId, ItemStack, Making, RuneId, SimEvent, SimState, ThrowAim } from './types';
 import { TickClock, startTicker } from './clock';
 import { JobPool } from './jobs/jobPool';
+import { groundMaker } from './jobs/groundMaker';
 import JobWorker from './jobs/jobWorker?worker&inline';
 import { TICK_DT } from './types';
 
@@ -40,6 +41,7 @@ const jobs = new JobPool(() => new JobWorker());
 /** The graphics card's canvas and its built shaders, kept for the life of the page: a new world only brings a new view. */
 const card = new GpuCard(canvas);
 let renderer = new Renderer(canvas, card, sim.sampler, sim.tiles, jobs);
+sim.tiles.maker = groundMaker(jobs, sim.state.seed);
 let running = false;
 /** Guest: the friend's world we asked for is here. */
 let arrived = false;
@@ -50,6 +52,7 @@ const play = new CoopPlay(sim, net, {
     sim = next;
     renderer.dispose();
     renderer = new Renderer(canvas, card, sim.sampler, sim.tiles, jobs);
+    sim.tiles.maker = groundMaker(jobs, sim.state.seed);
     settingsLink.apply();
   },
   react: (events) => react(events),
@@ -344,6 +347,6 @@ input.onQuickUse = (slot) => ui.quickUsed(slot);
 input.onQuickSet = (key, id) => ui.line(`Key ${key}: ${itemDef(CONTENT, id)?.name ?? id}`);
 
 // Expose a tiny handle for debugging in the console (read-only use).
-(window as unknown as { noGrave: { sim: () => Simulation; input: InputSystem } }).noGrave = { sim: () => sim, input };
+(window as unknown as { noGrave: { sim: () => Simulation; view: () => Renderer; input: InputSystem } }).noGrave = { sim: () => sim, view: () => renderer, input };
 
 requestAnimationFrame(frame);

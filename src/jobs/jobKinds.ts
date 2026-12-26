@@ -5,8 +5,9 @@
  * changes stays on the main thread. A worker keeps its own caches of the seed's land (ways, city plans, town prints),
  * so nothing but the request and the finished arrays crosses between cores. Render never imports this file.
  */
-import type { SamplerSource, WorldSampler } from '../types';
+import { CHUNK_SIZE, type Chunk, type SamplerSource, type WorldSampler } from '../types';
 import { landOf } from '../sim/world/terrain';
+import { chunkRows } from '../sim/world/chunkgen';
 import { LatticeSampler } from '../sim/world/underworld';
 import { farPrintsIn, rarePrints, warmPrints } from '../sim/world/farPlaces';
 import { blockRows } from '../render/raycaster/terrainLodBuild';
@@ -57,6 +58,14 @@ export const JOBS = {
       if ((i & 15) === 15) yield;
     }
     return out;
+  },
+  /** One chunk of the land as the seed lays it (`groundMaker.ts`). */
+  ground: function* (a: { seed: number; cx: number; cy: number }): Generator<void, Chunk> {
+    const t = landOf(a.seed);
+    const x = a.cx * CHUNK_SIZE;
+    const y = a.cy * CHUNK_SIZE;
+    while (!t.prepare(x, y, x + CHUNK_SIZE, y + CHUNK_SIZE, 1)) yield;
+    return yield* chunkRows(t, a.cx, a.cy);
   },
   /** One far-land block (`render/raycaster/terrainLodBuild.ts`). */
   lodBlock: (a: { src: SamplerSource; level: number; bx: number; by: number }): Generator<void, LodBlock> => blockRows(samplerFor(a.src), a.level, a.bx, a.by),

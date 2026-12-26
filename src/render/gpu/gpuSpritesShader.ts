@@ -4,7 +4,7 @@ import { SURFACE_OUT } from './gpuSurfaces';
 import { SWAY_VERTEX } from './gpuSway';
 
 /** All numbers live here. `palW` colours per palette row (regions 1..palW-1), `palRows` rows (more than `max`, so one frame always fits). */
-export const GPU_SPRITES = { atlas: 2048, max: 4096, palW: 32, palRows: 8192 } as const;
+export const GPU_SPRITES = { atlas: 2048, bands: 8, band: 512, max: 4096, palW: 32, palRows: 8192 } as const;
 export const PAL_PER_LINE = GPU_SPRITES.atlas / GPU_SPRITES.palW;
 /** Atlas alpha byte marking a colour-region pixel (r = region, g = shade); still > 0.5 for shadow casters. */
 export const REGION_A = 254;
