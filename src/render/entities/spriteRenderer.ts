@@ -260,6 +260,15 @@ export class SpriteRenderer {
     // A chain or rope ladder hangs from its tie aboard a craft, drawn where the craft is drawn (even with no picture of its own).
     const tie = e.tether ? tieBetween(state, e.tether, alphaOf) : undefined;
     if (tie) this.chain(tie, x, y, z, p, def.links);
+    // A prisoner's rope, from the hand that leads them (or the post) to their wrists.
+    const keeper = e.ai?.bound ? state.entities.get(e.ai.bound.by) : undefined;
+    if (keeper && !keeper.dead) {
+      const a = alphaOf(keeper);
+      const kx = lerp(keeper.prev.x, keeper.pos.x, a);
+      const ky = lerp(keeper.prev.y, keeper.pos.y, a);
+      const k = Math.min(1, 0.35 / (Math.hypot(x - kx, y - ky) || 1));
+      this.chain({ x: kx + (x - kx) * k, y: ky + (y - ky) * k, z: lerp(keeper.prevZ, keeper.z, a) + (keeper.actor ? 0.95 : 1.3) }, x, y, z + 0.5, p, { art: 'ropeTwist', every: 0.12 });
+    }
     if (e.item && this.flight(e, x, y, z, p, state, fade)) return;
     let s: Sprite | null;
     let facing = false;

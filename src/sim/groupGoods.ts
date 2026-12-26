@@ -6,6 +6,8 @@ import { addItem, bagOf, removeItem, countKind, ungraded } from '../types';
 import { homeTown } from './groupMarks';
 import { dice } from './groupChoice';
 import { storesOf, takeFrom } from './stores';
+import { unload } from './captives';
+import { act } from './acting';
 
 /**
  * The goods its journey sets out carrying, taken out of its home town's stores (what is left over from before kept): it
@@ -56,6 +58,21 @@ function wares(ctx: SimContext, g: Group): Set<string> {
   return out;
 }
 
+/** At camp, whoever is back with a sack takes it to the strongbox and empties it in. */
+export function bankSwag(ctx: SimContext, g: Group, people: readonly Entity[]): void {
+  const box = ctx.state.entities.get(g.stash ?? -1);
+  if (!box || box.dead || box.container?.opened) return;
+  for (const e of people) {
+    if (!e.ai?.swag || e.ai.raid) continue;
+    if (Math.hypot(box.pos.x - e.pos.x, box.pos.y - e.pos.y) > 6.5) e.ai.trek = { x: box.pos.x, y: box.pos.y };
+    else if (unload(e, (box.stored ??= []))) {
+      delete e.ai.trek;
+      act(ctx.state, e, 'reach', 1.4);
+      ctx.emit({ type: 'containerOpened', entity: box.id, x: box.pos.x, y: box.pos.y });
+    }
+  }
+}
+
 /** How many of its goods it has now: in its people's bags and still on its record. */
 export function goodsOf(ctx: SimContext, g: Group, people: readonly Entity[]): number {
   const goods = wares(ctx, g);
@@ -68,6 +85,7 @@ export function goodsOf(ctx: SimContext, g: Group, people: readonly Entity[]): n
 /** What is left of its goods in its people's bags goes back on its record (they leave the world next). */
 export function gather(ctx: SimContext, g: Group, people: readonly Entity[]): void {
   pool(ctx, g, people);
+  for (const e of people) if (e.ai?.swag) unload(e, (g.loot ??= []));
   const goods = wares(ctx, g);
   if (!goods.size) return;
   for (const e of people) {

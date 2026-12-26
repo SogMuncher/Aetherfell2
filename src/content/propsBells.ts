@@ -40,4 +40,38 @@ const great = (lean: number): ArtDef => ({
   ],
 });
 
-export const BELL_ART: Record<ArtId, ArtDef> = { alarmBell: post(0), alarmBellOn: post(24), towerBell: great(0), towerBellOn: great(16) };
+/** The watch's holding post: a squared oak trunk sunk in a stone footing, iron bands and rings to tie to, old rope ends about it. */
+const HOLDING: ArtDef = {
+  ppm: 24,
+  variants: 3,
+  vary: 0.05,
+  colors: { ...COLORS, stone: ['#76726a', '#68645e'] },
+  parts: [
+    { shape: 'drum', at: [0, 0.09, 0], size: [[0.3, 0.34], 0.09, [0.3, 0.34]], color: 'stone', surface: 'stone' },
+    { shape: 'box', at: [0, 0.98, 0], size: [0.12, 0.9, 0.12], color: 'dark', surface: 'wood' },
+    { shape: 'cone', at: [0, 1.93, 0], size: [0.17, 0.08, 0.17], color: 'iron', surface: 'metal' },
+    ...[0.62, 1.42].map((y): ArtPart => ({ shape: 'box', at: [0, y, 0], size: [0.135, 0.035, 0.135], color: 'iron', surface: 'metal' })),
+    ...[-1, 1].flatMap((s): ArtPart[] => [
+      { shape: 'ball', at: [0, 1.34, s * 0.17], size: [0.02, 0.07, 0.04], color: 'iron', surface: 'metal' },
+      { shape: 'ball', at: [s * 0.17, 1.34, 0], size: [0.04, 0.07, 0.02], color: 'iron', surface: 'metal' },
+    ]),
+    { shape: 'drum', at: [0, 1.12, 0], size: [0.145, 0.05, 0.145], color: 'rope', surface: 'cloth' },
+    { shape: 'box', at: [0.08, 0.86, 0.15], roll: 8, size: [0.014, 0.2, 0.014], color: 'rope', surface: 'cloth' },
+  ],
+};
+
+/** A thief's sack slung over the shoulder, on a standing body (its shoulders at 1.4 m): fuller the more is in it. */
+export const LOAD_ART: Record<ArtId, ArtDef> = {
+  'load.sack': {
+    variants: 1,
+    colors: {},
+    parts: [
+      { shape: 'ball', at: [-0.3, 1.18, -0.05], size: [0.2, 0.26, 0.22], tilt: -10, color: '#a08a62', surface: 'cloth' },
+      { shape: 'ball', at: [-0.33, 1.0, -0.02], size: [0.18, 0.16, 0.2], color: '#927c56', surface: 'cloth' },
+      { shape: 'cone', at: [-0.14, 1.46, -0.12], size: [0.07, 0.1, 0.07], tilt: 50, color: '#a08a62', surface: 'cloth' },
+      { shape: 'drum', at: [-0.1, 1.44, -0.12], size: [0.045, 0.02, 0.045], tilt: 50, color: '#6e5a38', surface: 'cloth' },
+    ],
+  },
+};
+
+export const BELL_ART: Record<ArtId, ArtDef> = { holdingPost: HOLDING, ...LOAD_ART, alarmBell: post(0), alarmBellOn: post(24), towerBell: great(0), towerBellOn: great(16) };

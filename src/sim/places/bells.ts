@@ -30,7 +30,11 @@ export function turnOut(ctx: SimContext, l: Location, ev: { x: number; y: number
   const { state, content } = ctx;
   if (!raider(ctx, l, ev.x, ev.y)) return false;
   for (const o of ctx.query.near(ev.x, ev.y, content.rules.after.ring.call)) {
-    if (o.dead || !o.ai || o.npc?.locationId !== l.id || !content.rules.law.watch.includes(o.npc.role)) continue;
+    if (o.dead || !o.ai || o.npc?.locationId !== l.id) continue;
+    if (!content.rules.law.watch.includes(o.npc.role)) {
+      hide(ctx, o, l.id);
+      continue;
+    }
     if (o.ai.mode === 'attack' || o.ai.mode === 'chase' || o.ai.tend?.job === 'ring') continue;
     const foe = raider(ctx, l, o.pos.x, o.pos.y);
     if (!foe) continue;
@@ -39,6 +43,15 @@ export function turnOut(ctx: SimContext, l: Location, ev: { x: number; y: number
     o.ai.think = 0;
   }
   return true;
+}
+
+/** Everyone else gets indoors: whoever is up, not fighting and not seeing to something that cannot wait. */
+function hide(ctx: SimContext, o: Entity, place: number): void {
+  const ai = o.ai;
+  const to = o.npc?.haunts['home'] ?? o.npc?.home;
+  if (!ai || !to || ai.asleep || o.npc?.hired || (ai.tend && ai.tend.job !== 'shelter') || ai.mode === 'attack' || ai.mode === 'chase' || ai.mode === 'flee' || !thingDef(ctx.content, o.def).mind?.likes.tend) return;
+  ai.tend = { job: 'shelter', place, x: to.x, y: to.y, z: o.z, until: ctx.state.tick + 20 * (45 + (o.id % 4) * 8), ...(ai.tend?.said ? { said: true } : {}) };
+  ai.think = 0;
 }
 
 const PART = new WeakMap<SimState, string>();

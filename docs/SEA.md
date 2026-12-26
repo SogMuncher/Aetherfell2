@@ -12,6 +12,7 @@
 
 ## Ships' companies (`content/groups.ts`, `journeys.ts`)
 - A group kind with `way: 'sea'` sails its journeys: fishers, traders, sea wolves. Far away it is a cheap record (`groupClock.ts`); near a traveller `craft/seaLive.ts` builds ship and crew and sails them for real (`seaHelm.ts` picks a heading; `ai/boatCrew.ts` rows, bails, boards, swims back).
+- Terms (`craft/seaChase.ts`): sea wolves hail a craft with a traveller aboard (`Group.terms`, `ai.terms`): strike none of them and they take half the hold's worth and half your silver, then go; strike and it is a fight. Goods afloat turn them aside; they keep off lived-in places. Check: `termsSmoke.ts`.
 - Robbers (`seaChase.ts`): how far they see a ship shrinks with no light aboard after dark and with rain round her (`lightAt.ts` `hullLight`, `adrift.ts` `foul`). A caught ship is grappled, boarded, emptied; the place she was bound for hears of it and asks for help (`content/quests.ts` `convoy`, `overdue`, food fetches).
 - Ships lost far away drift half full for some days with part of their goods (`adrift.ts`, `craft/derelict.ts`). Storms keep crews in; a serpent's stretch makes losses likelier (`HabitatDef.wrecks`) till it is dead.
 

@@ -270,7 +270,7 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       t.container.opened = true;
       if (pl) act(state, pl, 'reach', 1.2);
       ctx.emit({ type: 'containerOpened', entity: t.id, x: t.pos.x, y: t.pos.y });
-      ctx.dropItems(t.pos.x, t.pos.y, t.z + 0.6, rollLoot(content, cdef.loot, rng, t.deep), t.site);
+      ctx.dropItems(t.pos.x, t.pos.y, t.z + 0.6, [...rollLoot(content, cdef.loot, rng, t.deep), ...(t.stored?.splice(0) ?? [])], t.site);
       continue;
     }
     // A door, on the ground or in a wall of the 3D layer: one rule for both.

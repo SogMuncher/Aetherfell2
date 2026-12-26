@@ -2,7 +2,7 @@
 import type { FishingRules } from '../fish';
 import type { GroupRules } from '../groups';
 import type { FamilyRules } from '../families';
-import type { AfterRules, LawRules, PlaceRules } from '../places';
+import type { AfterRules, CaptiveRules, GoodDef, LawRules, PlaceRules } from '../places';
 import type { DamageKind, Effect } from '../effects';
 import type { FactionId, ItemId, MaterialId, RuneId, SpellId, StatusId, ThingId } from './ids';
 import type { ItemStack } from '../items';
@@ -249,8 +249,10 @@ export interface RulesDef {
   groups: GroupRules;
   places: PlaceRules;
   family: FamilyRules;
+  good: Readonly<Record<string, GoodDef>>;
   law: LawRules;
   after: AfterRules;
+  captives: CaptiveRules;
   gather: GatherRules;
   carry: CarryRules;
   crafting: CraftRules;

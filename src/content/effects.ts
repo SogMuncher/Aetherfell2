@@ -120,6 +120,8 @@ export const EVENT_PUFFS: readonly EventPuffDef[] = [
   { on: 'dealt', burst: 'coinGlint', z: 1, where: { coin: true } },
   { on: 'growl', burst: 'hotBreath', z: 0.7, hand: 0.6 },
   // Things worked
+  { on: 'tied', burst: 'clothShred', z: 0.9, count: 0.3, spread: 0.3 },
+  { on: 'drum', burst: 'bellShiver', z: 1.2, count: 0.5, spread: 0.4 },
   { on: 'rung', burst: 'bellShiver', z: 1.7, spread: 0.5 },
   { on: 'switched', burst: 'leverGrit', z: 0.1, spread: 0.5 },
   { on: 'latch', burst: 'lockGlint', z: 0.3 },
