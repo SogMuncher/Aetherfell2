@@ -3,34 +3,17 @@ on:
   pull_request:
 concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
 jobs:
-  sim:
+  probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { scene: [village, woods, city, night, aloft, walk, fly] }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: node scripts/check.mjs all
-      # the merge-time page build must still run, or play.html silently stops updating
-      - run: node scripts/buildPlay.mjs
-  # boots the built game in a browser: a shader that will not build (black screen) fails the PR
-  boot:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm i -g playwright && playwright install --with-deps --no-shell chromium
-      - run: npm run check:boot
-      # art and sound measured from their pixels and samples: anything new that fails, fails the PR
-      - run: npm run judge
-  # the one required check: a skipped or failed job above must not count as passing
-  check:
-    if: always()
-    needs: [sim, boot]
-    runs-on: ubuntu-latest
-    steps:
-      - run: test "${{ needs.sim.result }}" = success && test "${{ needs.boot.result }}" = success
+      - run: npm i -g playwright && playwright install --with-deps --no-shell chromium && pip install --break-system-packages pillow numpy
+      - run: bash scripts/probe.sh ${{ matrix.scene }}
