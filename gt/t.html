@@ -8,11 +8,11 @@ button:disabled{opacity:.5;cursor:default}#say{font-size:25px;line-height:1.35;f
 .note{color:#a79f8a;font-size:15px}
 </style></head><body>
 <h1>Is WebGPU faster on this computer?</h1>
-<p>This draws the same scene two ways, the way the game does it now and with WebGPU, and times both. It takes about 20 seconds. Close the game first and keep this tab in front.</p>
+<p>This draws the same scene two ways, the way the game does it now and with WebGPU, and times both. It takes less than a minute. Close the game first and keep this tab in front.</p>
 <button id="go">Start the test</button>
 <div id="say" aria-live="polite"></div><div id="more"></div>
 <div class="pics" id="pics" hidden><figure><canvas id="ca"></canvas><figcaption>Today's way (WebGL2)</figcaption></figure><figure><canvas id="cb"></canvas><figcaption>WebGPU</figcaption></figure></div>
-<p class="note">This is one part of the drawing, not the whole game: it copies the game's two heaviest steps, the land and the light with its shadows, in a small made-up village. The rest of the game's work isn't in it.</p>
+<p class="note">This is one part of the drawing, not the whole game. It is a simpler copy of two of the game's heaviest steps, the land and the light with its shadows, in a small made-up village. The rest of the game's work isn't in it.</p>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), W=960,HH=540,LW=W/2,LH=HH/2,V=129,LEV=8,S=96,SH=48,K=16,BINS=24;
@@ -212,12 +212,12 @@ async function makeGPU(w,gpu){
     if(lit){c=e.beginComputePass();c.setPipeline(pI);c.setBindGroup(0,gI);c.dispatchWorkgroups(g8(LW),g8(LH));c.setPipeline(pZ);c.setBindGroup(0,gZ);c.dispatchWorkgroups(g8(W),g8(HH));c.end()}dev.queue.submit([e.finish()])};
   const small=dev.createBuffer({size:256,usage:9}),grab=async(b,x,y,t)=>{const e=dev.createCommandEncoder();e.copyTextureToBuffer({texture:t},{buffer:b,bytesPerRow:Math.ceil(x*4/256)*256},[x,y]);dev.queue.submit([e.finish()]);await b.mapAsync(1);if(lost)throw Error('WebGPU: '+lost)};
   return{card:[i.vendor,i.architecture,i.description].filter(Boolean).join(' '),info:i,frame,async run(ms,lit){const t=performance.now();for(const m of ms)frame(m,lit);await grab(small,1,1,tO);const d=performance.now()-t;small.unmap();return d},
-    async pic(m){dev.pushErrorScope('validation');frame(m,true);const b=dev.createBuffer({size:W*4*HH,usage:9});if(W*4%256){/* 960 wide fits exactly */}await grab(b,W,HH,tO);const e=await dev.popErrorScope();if(e)throw Error('WebGPU: '+e.message);const a=new Uint8Array(b.getMappedRange()).slice();b.unmap();return a}}
+    async pic(m){dev.pushErrorScope('validation');frame(m,true);const b=dev.createBuffer({size:W*4*HH,usage:9});await grab(b,W,HH,tO);const e=await dev.popErrorScope();if(e)throw Error('WebGPU: '+e.message);const a=new Uint8Array(b.getMappedRange()).slice();b.unmap();return a}}
 }
 // ---------- the test ----------
 const med=a=>[...a].sort((x,y)=>x-y)[a.length>>1],rest=()=>new Promise(r=>setTimeout(r,30));
 const show=(id,a)=>{const c=$(id);c.width=W;c.height=HH;const d=new ImageData(W,HH);for(let y=0;y<HH;y++)d.data.set(a.subarray(y*W*4,y*W*4+W*4),(HH-1-y)*W*4);c.getContext('2d').putImageData(d,0,0)};
-const nice=s=>{const m=/ANGLE \([^,]*,\s*(.*?)(?:\s*\(0x[0-9a-f]+\))?(?:\s+(?:Direct3D|OpenGL|Vulkan|Metal).*|,.*)?\)$/i.exec(s);return(m?m[1]:s).replace(/^ANGLE Metal Renderer:\s*/,'').trim()};
+const nice=s=>{s=s.replace(/ANGLE Metal Renderer:\s*/,'');const m=/ANGLE \([^,]*,\s*(.*?)(?:\s*\(0x[0-9a-f]+\))?(?:\s+(?:Direct3D|OpenGL|Vulkan|Metal).*|,.*)?\)$/i.exec(s);return(m?m[1]:s).trim()};
 const maker=s=>{s=s.toLowerCase();return/nvidia|geforce|quadro/.test(s)?'nvidia':/amd|radeon|ati /.test(s)?'amd':/intel/.test(s)?'intel':/apple/.test(s)?'apple':/qualcomm|adreno/.test(s)?'qualcomm':/swiftshader|basic render|llvmpipe|google/.test(s)?'none':''};
 async function test(rounds=7,aim=300,seen=()=>{}){
   const w=world();seen('Getting ready…');await rest();const gl=makeGL(w),name=nice(gl.card);
@@ -233,8 +233,8 @@ async function test(rounds=7,aim=300,seen=()=>{}){
   const ga=med(T.ga),pa=med(T.pa),lg=med(T.gl),lp=med(T.pl),q=T.ga.map((x,i)=>x/T.pa[i]).sort((x,y)=>x-y),k=med(q),f=x=>x.toFixed(x<10?2:1),m1=maker(gl.card+gl.vend),m2=maker(gpu.card),two=m1&&m2&&m1!==m2,soft=m1==='none'||m2==='none';
   const wide=q[q.length-1]/q[0]>1.5,times=k>=1?k:1/k,word=times<1.07?'WebGPU is about the same speed here.':'WebGPU is '+(times<10?times.toFixed(times<2?2:1):times.toFixed(0))+' times '+(k>1?'faster':'slower')+' here.';
   const L=['Graphics card: '+name+(gpu.card&&two?' (WebGPU used another one: '+gpu.card+')':''),'One picture: '+f(ga)+' ms today, '+f(pa)+' ms with WebGPU','The land alone: '+f(lg)+' ms today, '+f(lp)+' ms with WebGPU','The light and shadows: '+f(Math.max(0,ga-lg))+' ms today, '+f(Math.max(0,pa-lp))+' ms with WebGPU','Pictures match: '+(off?Math.min(99.99,same).toFixed(2):'100')+'% of the dots'];
-  if(two)L.push('Not a fair race: the browser used two different graphics cards.');if(soft)L.push("Not a real result: this browser isn't using the graphics card.");if(wide)L.push('The timings jumped around ('+q[0].toFixed(2)+' to '+q[q.length-1].toFixed(2)+'). Close other programs and run it again.');
-  return{say:word,more:L.join('\n'),n,off,big,k,q}
+  if(wide)L.push('The timings jumped around ('+q[0].toFixed(2)+' to '+q[q.length-1].toFixed(2)+'). Close other programs and run it again.');
+  return{say:soft?"This can't settle it: the browser isn't using your graphics card.":two?"This can't settle it: the browser used two different graphics cards.":word,more:L.join('\n'),n,off,big,k,q}
 }
 $('go').onclick=async()=>{$('go').disabled=true;$('more').textContent='';try{const r=await test(7,300,s=>$('say').textContent=s);$('say').textContent=r.say;$('more').textContent=r.more;window.result=r}catch(e){$('say').textContent="The test stopped before it finished.";$('more').textContent=String(e.message||e);window.result={err:String(e.stack||e)}}$('go').disabled=false;$('go').textContent='Run it again'};
 </script></body></html>
