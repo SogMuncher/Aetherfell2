@@ -6,7 +6,7 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 
 export { isHostMessage } from './hostChecks';
-import type { CheatValue, Entity, EntitySnapshot, Group, GuestMessage, Heart, HostMessage, InputSnapshot, ItemStack, JournalEntry, SharedLog, SimState, ThrowAim, WearRequest } from '../types';
+import type { CheatValue, Entity, EntitySnapshot, Group, GuestMessage, Heart, HostMessage, InputSnapshot, ItemStack, JournalEntry, SharedLog, SimState, Tale, ThrowAim, WearRequest } from '../types';
 import { isGroups } from '../types';
 import { CONTENT, thingDef } from '../content';
 
@@ -141,6 +141,7 @@ export class SharedLogTracker {
   private factions = '';
   private ships = '';
   private hearts = '';
+  private tales = '';
 
   next(state: SimState): SharedLog | null {
     const quests = JSON.stringify(state.quests);
@@ -150,8 +151,9 @@ export class SharedLogTracker {
     const factions = JSON.stringify(state.factions);
     const ships = legsKey(state);
     const hearts = JSON.stringify((state.hearts ?? []).map(({ told: _, turn: _t, ...h }) => ({ ...h, x: coarse(h.x), y: coarse(h.y), z: coarse(h.z), high: coarse(h.high) })));
+    const tales = JSON.stringify((state.ledger?.tales ?? []).filter((t) => t.held === 'out' || t.held === 'home').map(({ knew: _, ...t }) => t));
     const from = this.sent ? journalFrom(this.sent, state.journal) : 0;
-    if (this.sent && from === state.journal.length && from === this.sent.length && quests === this.quests && places === this.places && factions === this.factions && ships === this.ships && hearts === this.hearts) return null;
+    if (this.sent && from === state.journal.length && from === this.sent.length && quests === this.quests && places === this.places && factions === this.factions && ships === this.ships && hearts === this.hearts && tales === this.tales) return null;
     const log: SharedLog = { journalFrom: from, journal: state.journal.slice(from) };
     if (quests !== this.quests) {
       log.quests = state.quests;
@@ -161,6 +163,8 @@ export class SharedLogTracker {
     if (factions !== this.factions) log.factions = state.factions;
     if (ships !== this.ships && state.groups) log.groups = { list: shipsOf(state).map(({ word: _, cargo: _c, ...g }) => ({ ...g, needs: {}, ...(g.via ? { via: g.via.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) })) } : {}) })), next: state.groups.next };
     if (hearts !== this.hearts) log.hearts = JSON.parse(hearts) as Heart[];
+    if (tales !== this.tales) log.tales = JSON.parse(tales) as Tale[];
+    this.tales = tales;
     this.hearts = hearts;
     this.sent = state.journal.slice();
     this.quests = quests;
@@ -207,6 +211,7 @@ export function applySharedLog(state: SimState, log: SharedLog): void {
   if (log.locations) state.locations = log.locations;
   if (log.factions) state.factions = log.factions;
   if (log.hearts) state.hearts = log.hearts;
+  if (log.tales) (state.ledger ??= { books: {} }).tales = log.tales;
   if (log.groups && isGroups(log.groups)) state.groups = log.groups;
 }
 

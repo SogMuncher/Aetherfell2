@@ -1,5 +1,6 @@
 import type { InputSnapshot } from './input';
 import type { Heart } from './hearts';
+import type { Tale } from './tales';
 import type { SimEvent } from './events';
 import type { Entity } from './entities';
 import type { JournalEntry, Location, Quest, WeatherState } from './world';
@@ -67,6 +68,8 @@ export interface SharedLog {
   groups?: Groups;
   /** Where the wonders' hearts are: what they do to the land, and to the wonders they left, shows for everyone. */
   hearts?: Heart[];
+  /** Named pieces out in the world, so a friend can read the name on one. */
+  tales?: Tale[];
 }
 
 /** Host → guest */

@@ -165,18 +165,25 @@ for (const raised of [false, true]) {
 
   // Beaten and alone, raiders give up: down on their knees, weapon thrown down, left be by guards; spared, they go.
   {
-    const quit: Entity[] = [];
-    for (let i = 0; i < 8; i++) {
-      const r = spawn('raider', me.pos.x + 3 + (i % 4) * 3, me.pos.y + 3 + Math.floor(i / 4) * 3, at);
-      r.hp = Math.round(r.maxHp * 0.1);
-      if (r.actor) r.actor.lastAttacker = me.id;
-      if (r.ai) r.ai.feels = { ...(r.ai.feels ?? {}), [me.id]: -1 };
-      quit.push(r);
+    // (Three bands of eight: about half give up, and one band alone may well be a stubborn one.)
+    let quit: Entity[] = [];
+    let gave = 0;
+    for (let band = 0; band < 3; band++) {
+      clear();
+      quit = [];
+      for (let i = 0; i < 8; i++) {
+        const r = spawn('raider', me.pos.x + 3 + (i % 4) * 3, me.pos.y + 3 + Math.floor(i / 4) * 3, at);
+        r.hp = Math.round(r.maxHp * 0.1);
+        if (r.actor) r.actor.lastAttacker = me.id;
+        if (r.ai) r.ai.feels = { ...(r.ai.feels ?? {}), [me.id]: -1 };
+        quit.push(r);
+      }
+      run(sim, 30);
+      gave += quit.filter((r) => r.ai?.yielded).length;
     }
-    run(sim, 30);
     const down = quit.filter((r) => r.ai?.yielded);
     const dropped = [...s.entities.values()].filter((e) => !e.actor && e.item !== undefined).length;
-    check(`many beaten raiders give up (${where})`, down.length >= 3, `${down.length} of 8`);
+    check(`many beaten raiders give up (${where})`, gave >= 7 && down.length > 0, `${gave} of 24`);
     check(`those who give up kneel and throw their weapons down (${where})`, down.every((r) => r.actor?.crouch && r.actor.weapon === null) && dropped > 0, `${dropped} things on the ground`);
     const g = spawn('guard', me.pos.x + 4, me.pos.y, at);
     run(sim, 60);

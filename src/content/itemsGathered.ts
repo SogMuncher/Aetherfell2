@@ -41,5 +41,5 @@ export const GATHERED: Record<ItemId, ItemDef> = {
   waterBucket: { name: 'Bucket of water', category: 'tool', weight: 7, value: 5, tint: 0x9a7448, material: 'wood', tool: 'draw', durability: 60, look: { form: 'waterBucket', grip: 0.96, hangs: true }, pours: { into: 'bucket', radius: 1.7, flung: 5, effects: [{ type: 'soak', amount: 1.5 }] } },
   sickle: tool('Sickle', 'cut', 0.6, 8, ['grip', 'sickleBlade'], 0x9a9aa0, 90),
   knife: tool('Flint knife', 'cut', 0.4, 6, ['grip', 'blade.dagger'], 0x4a4a52, 60),
-  bandage: { name: 'Bandage', category: 'potion', weight: 0.1, value: 4, tint: 0xd8d0b8, look: { form: 'roll', size: 0.7 }, material: 'cloth', use: [{ type: 'heal', amount: 12 }] },
+  bandage: { name: 'Bandage', category: 'potion', weight: 0.1, value: 4, tint: 0xd8d0b8, look: { form: 'roll', size: 0.7 }, material: 'cloth', use: [{ type: 'heal', amount: 12 }, { type: 'knit', share: 0.5 }] },
 };

@@ -5,6 +5,8 @@ export const LAYOUT_CSS = `
 #ui .hud-left { position: absolute; left: 10px; bottom: 6px; pointer-events: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 #ui .hud-left .vessels { display: inline-flex; gap: 10px; align-items: flex-end; padding: 0 16px 22px; }
 #ui .vessel { width: 52px; height: 104px; image-rendering: pixelated; }
+#ui .vessels .body { width: 52px; height: 104px; image-rendering: pixelated; }
+#ui .vessels .body.fresh { animation: ng-mark 0.35s ease-out 2; }
 #ui .hud-left .marks { display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: 300px; padding: 0 26px 0 34px; font-size: 13px; }
 #ui .marks .mark.fresh { animation: ng-mark 0.5s ease-out 3; }
 @keyframes ng-mark { 0% { filter: brightness(2.2); transform: scale(1.2); } 100% { filter: none; transform: none; } }

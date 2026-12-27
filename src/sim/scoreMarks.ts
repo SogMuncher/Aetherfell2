@@ -1,7 +1,7 @@
 // Old scores: notes what passes between a person and a traveller, names them, says it aloud, and keeps what the traveller learns of them
 import type { Entity, Moment, Score, ScoreMark, SimContext, SimState, Vec2 } from '../types';
 import { bagOf } from '../types';
-import { fillText, isCreature, isFollower, itemDef, thingDef } from '../content';
+import { fillText, isCreature, isFollower, itemDef, lookWords, thingDef } from '../content';
 import { makeRng } from './rng';
 
 /** The nearest named place to a spot, in words ("the wilds" when none is near). */
@@ -54,18 +54,15 @@ function wordsOf(ctx: SimContext, e: Entity, s: Score, m: ScoreMark): Record<str
 
 export const noteOf = (ctx: SimContext, e: Entity, s: Score, m: ScoreMark, key: 'note' | 'writes'): string => fillText(ctx.content.scores.marks[m.what]?.[key] ?? '', wordsOf(ctx, e, s, m));
 
-/** How folk who saw them would put it: a limb short, what they are, whose thing they carry. */
+/** How folk who saw them would put it: a limb short, what they are and have on, whose thing they carry. */
 export function lookOf(ctx: SimContext, e: Entity): string {
-  const P = ctx.content.scores.parts;
-  const lost = Object.keys(e.severed ?? {}).map((r) => P[r]?.look).filter((w) => w !== undefined);
-  const base = `${lost.length ? `${lost.join(', ')} ` : ''}${thingDef(ctx.content, e.def).name.toLowerCase()}`;
   let carrying = '';
   for (const s of e.scores ?? []) {
     for (const m of s.marks) {
       if (m.item && (e.actor?.weapon === m.item || bagOf(e).some((x) => x.id === m.item))) carrying = ` with the ${itemDef(ctx.content, m.item)?.name.toLowerCase() ?? 'gear'} of ${s.with}`;
     }
   }
-  return `${/^(?!one)[aeiou]/i.test(base) ? 'an' : 'a'} ${base}${carrying}`;
+  return lookWords(ctx.content, e) + carrying;
 }
 
 /** Their own name, given the first time a traveller has reason to know it; a lost limb is added to it. */

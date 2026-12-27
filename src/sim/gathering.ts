@@ -9,7 +9,7 @@ export function freeFolk(ctx: SimContext, place: number, x: number, y: number, n
   const out: { e: Entity; d: number }[] = [];
   for (const e of ctx.query.near(x + 0.5, y + 0.5, ctx.content.rules.after.answer)) {
     const ai = e.ai;
-    if (!ai || e.dead || e.npc?.locationId !== place || e.site === undefined || (ai.tend && ai.tend.job !== 'shelter') || ai.arrest || ai.raid || (ai.asleep && !wake)) continue;
+    if (!ai || e.dead || e.errand || e.npc?.locationId !== place || e.site === undefined || (ai.tend && ai.tend.job !== 'shelter') || ai.arrest || ai.raid || (ai.asleep && !wake)) continue;
     if (ai.mode === 'attack' || ai.mode === 'chase' || ai.mode === 'spar' || ai.mode === 'flee' || !thingDef(ctx.content, e.def).mind?.likes.tend) continue;
     out.push({ e, d: Math.hypot(e.pos.x - x, e.pos.y - y) - (apt?.(e) ? ctx.content.rules.after.apt : 0) });
   }

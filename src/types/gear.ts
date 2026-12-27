@@ -1,7 +1,7 @@
 import type { DamageKind, Effect } from './effects';
 import type { HandlingDef } from './defs/handling';
 import type { SwingDir } from './input';
-import type { MaterialId } from './defs';
+import type { MaterialId, StatusId } from './defs';
 import type { ItemId } from './defs';
 import type { Surface, Vec3 } from './art';
 import type { FlightDef, ShootDef } from './defs/things';
@@ -55,7 +55,11 @@ export interface LimbDef {
   fatal?: boolean;
   /** Losing the first one drops whatever is held (the weapon hand comes off first). */
   holds?: boolean;
-  /** Effects on the body each time one comes off (bleeding, a limp). */
+  /** What a badly hurt one does to the body: from share `at` of what it can take. With `ticks` it comes with the blow; without, it lasts until the limb has knit. */
+  hurt?: { at: number; status: StatusId; ticks?: number };
+  /** On the body for as long as one is missing. */
+  lost?: StatusId;
+  /** Effects on the body each time one comes off (bleeding). */
   effects?: readonly Effect[];
 }
 
@@ -144,6 +148,8 @@ export interface GearMaterialDef {
   worked?: { item: ItemId; at: string; level?: number; needs?: readonly { item: ItemId; count: number }[] };
   /** What it is mended with, and where, when that is not what it is `worked` from (or it cannot be made). */
   mends?: { item: ItemId; at: string };
+  /** Cloth in a side's colours: whoever wears it is taken for one of theirs. */
+  side?: string;
   /** Its texture, in the item picture and worn on a body: 'cloth', 'skin' (leather), 'metal'. */
   surface: Surface;
 }
@@ -161,6 +167,8 @@ export interface GearQualityDef {
   sheen: number;
   /** How common it is to find (relative weight). */
   rarity: number;
+  /** Only ever comes from a maker's hands: never rolled unless a roll names it. */
+  made?: true;
 }
 
 /**
@@ -247,6 +255,8 @@ export interface GearTables {
     dropChance: number;
     /** Wear a dropped piece has left, as a share of its durability. */
     droppedWear: readonly [number, number];
+    /** Worn below this share a piece is `Battered` and counts as scrap of its material (tag `scrap <material>`), to be melted or cut up (gearRecipes.ts). */
+    scrap: number;
     /** Chance a rolled piece carries an enchantment. */
     enchantChance: number;
     /** Each strength above the first adds this share to an enchantment's numbers; `strongest` is the most a piece holds. */
@@ -266,6 +276,8 @@ export interface GearRoll {
   qualities?: readonly string[];
   /** Chance of an enchantment (default: rules.enchantChance). */
   enchant?: number;
+  /** Share of its durability left when found, from..to (default: as good as new). */
+  wear?: readonly [number, number];
 }
 
 /** Garments a creature puts on when it first appears: each entry is tried on its own. */

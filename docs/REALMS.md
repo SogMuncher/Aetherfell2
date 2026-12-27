@@ -68,7 +68,7 @@
   the drawn land the same) and drops boulders (`rim`) on its lip. All from the seed, so a party sees the same holes. The light
   comes down them in render/env.ts (sun by day, `light.moon` by night); rain falls through (`volume.openSky` is true under the
   hole, so splashes, wet floors and soaked travellers follow). `skylightSmoke.ts`. `lattice.streams` = rivers of the dark alone (noise band; bridged where corridors/ways cross).
-  Furnishing (`underFurnish.ts`): realm + biome + room scatter per hall; `at` middle/corner/wall/any/path (path = out in
+  Furnishing (`underFurnish.ts`): realm + biome + room scatter per hall (`robbed`: share found open and empty); `at` middle/corner/wall/any/path (path = out in
   a corridor: traps); mounted things are felt onto a real wall face (`onWall`), never doorways or air; a spot another thing's body already covers is
   nudged 1.5 m or skipped (a chest never lands in a sarcophagus; `query.near` sees things made earlier the same tick).
   Locked doors: a tile with `lock {key, into}` (`lockedDoor`); the key (used up) turns it into `into`; ground and cells alike.

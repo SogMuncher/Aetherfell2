@@ -6,6 +6,7 @@ import { strikeBell } from '../bells';
 import { storeNear } from '../stores';
 import { act, embrace } from '../acting';
 import { layGrave, mournersTo } from '../gathering';
+import { helpUp } from '../rescue';
 import { emptyHand, takeInHand } from './chores';
 import { drawWater, dampen } from './bucketLine';
 import { openStore, takeTool } from './storeHands';
@@ -19,7 +20,7 @@ import { seize } from './captive';
 export function lapse(s: Senses): void {
   const { me, ctx } = s;
   const t = me.ai.tend;
-  if (!t || (ctx.state.tick < t.until && (t.job === 'perform' || me.npc?.locationId === t.place))) return;
+  if (!t || (ctx.state.tick < t.until && (t.job === 'perform' || t.job === 'rescue' || me.npc?.locationId === t.place))) return;
   delete me.ai.tend;
   if ((t.got && !t.words) || t.job === 'douse') emptyHand(ctx, me);
 }
@@ -37,6 +38,7 @@ export function lapse(s: Senses): void {
  * - perform: a travelling player plays where they stand, turning to the crowd, now and then calling out;
  * - watch: stands at their own spot in the room round a show (sim/stage.ts), facing it, and cheers once;
  * - mourn: stands at their spot by a grave, facing it, now and then saying a word aloud;
+ * - rescue: runs to a traveller struck down, kneels and gets them up (sim/rescue.ts);
  * - meet: two people go to each other and hold each other (a wedding, good news).
  * - shelter: a raid is on: indoors at a run, and down low till it is over;
  * - seize: the watch goes to someone who gave up, ties them and takes them to the post (captive.ts).
@@ -59,6 +61,7 @@ export function tend(s: Senses, _b: Extract<BehaviourDef, { do: 'tend' }>): bool
   if (t.job === 'perform' || t.job === 'watch') return show(s, t);
   if (t.job === 'mourn') return mourn(s, t);
   if (t.job === 'meet') return meet(s, t);
+  if (t.job === 'rescue') return rescue(s, t);
   if (t.job === 'douse') {
     const to = drawWater(s, t);
     if (to) return true;
@@ -243,6 +246,18 @@ function meet(s: Senses, t: NonNullable<Senses['me']['ai']['tend']>): boolean {
   const d = Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y);
   if (d > 1.1) return goVia(s, 'goto', { x: o.pos.x, y: o.pos.y });
   embrace(ctx, me, o, 2);
+  return go(s, 'idle', null);
+}
+
+/** To a traveller on the ground, and up with them. */
+function rescue(s: Senses, t: NonNullable<Senses['me']['ai']['tend']>): boolean {
+  const { me, ctx } = s;
+  const o = ctx.state.entities.get(t.who ?? -1);
+  if (o && !o.dead) {
+    if (Math.hypot(o.pos.x - me.pos.x, o.pos.y - me.pos.y) > 1.3) return goVia(s, o.player?.downed ? 'run' : 'goto', { x: o.pos.x, y: o.pos.y }, o.z);
+    if (!helpUp(ctx, me, o)) return go(s, 'idle', null);
+  }
+  delete me.ai.tend;
   return go(s, 'idle', null);
 }
 

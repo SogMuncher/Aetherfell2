@@ -2,7 +2,7 @@
 import type { BodyLook, Content, Entity, Making, MakingRules, PersonMind, Rng, Sheet, SkillId, SpawnInit, ThingId } from '../types';
 import { addItem } from '../types';
 import { newPlayer } from './simState';
-import { itemDef, raiseSkill, rollLoot, rollOutfit, thingDef } from '../content';
+import { itemDef, raiseSkill, rollLoot, rollOutfit, thingDef, parseGear } from '../content';
 
 /** Builds an entity from its definition. Only instance data lives on the entity. */
 export function makeEntity(content: Content, id: number, def: ThingId, x: number, y: number, init: SpawnInit = {}): Entity {
@@ -62,7 +62,7 @@ export function dress(content: Content, e: Entity, rng: Rng): void {
     e.ai.likes = Object.fromEntries(Object.entries(d.mind.likes).map(([k, v]) => [k, (v ?? 0) * (1 + rng.range(-spread, spread))]));
   }
   // People start part way into each need, so a town does not all go hungry at once (from their id: the shared dice are left alone).
-  if (d?.mind && e.actor && !e.actor.sheet.needs) e.actor.sheet.needs = Object.fromEntries(Object.keys(content.needs).map((k, i) => [k, (((Math.imul(e.id + 1, 0x9e3779b1) ^ Math.imul(i + 1, 0x85ebca6b)) >>> 0) % 1000) / 2000]));
+  if (d?.mind && e.actor && !e.actor.sheet.needs) e.actor.sheet.needs = Object.fromEntries(Object.keys(content.needs).filter((k) => content.needs[k]!.perDay > 0).map((k, i) => [k, (((Math.imul(e.id + 1, 0x9e3779b1) ^ Math.imul(i + 1, 0x85ebca6b)) >>> 0) % 1000) / 2000]));
 }
 
 /** A fresh character sheet (content.rules.sheet), with the runes and spells a person's mind starts out knowing. */
@@ -105,9 +105,13 @@ export function startKit(content: Content, e: Entity, making?: Making): void {
   if (making && e.player) e.player.look = cleanLook(mk, making.look);
   for (const id of armour ? [...armour.worn, ...mk.wornToo] : st.worn) {
     const region = itemDef(content, id)?.armour?.region;
-    if (region) (e.worn ??= {})[region] = id;
+    // Each traveller's own cut (gear make): two in the same kit are not one to look at, nor to whoever is after one of them.
+    const own = e.player && parseGear(content.gear, id) && !id.includes('~') ? `${id}~${1 + (nameHash(e.player.name) % 99991)}` : id;
+    if (region) (e.worn ??= {})[region] = own;
   }
 }
+
+const nameHash = (s: string): number => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 
 /** A traveller made from these choices, standing alone (the making screen shows it before setting out). */
 export function previewTraveller(content: Content, making: Making): Entity {

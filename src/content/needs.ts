@@ -12,6 +12,8 @@ export const NEEDS: Record<string, NeedDef> = {
   rest: { perDay: 0.7, lived: 0.2, drives: { sleep: 3, seek: 1.2 }, at: { home: { ease: 0.25 } } },
   company: { perDay: 0.5, lived: 0.2, drives: { seek: 0.6 }, at: { tavern: { ease: 0.3 }, square: { ease: 0.15 } }, among: { ease: 0.15, reach: 4 } },
   coin: { perDay: 0.5, lived: 0.35, drives: { seek: 1, errand: 0.5 }, at: { work: { ease: 0.15, earn: 2 } }, busy: { ease: 0.15, earn: 2 } },
+  /** Felt, not grown (sim/world/travelNeeds.ts): it follows the air, what they wear and the fire they stand by. */
+  cold: { perDay: 0, drives: { seek: 3, sleep: 0.5 }, at: { home: { ease: 0, fire: true }, tavern: { ease: 0, fire: true } } },
   roam: { perDay: 0.12, drives: { errand: 0.5 } },
 };
 

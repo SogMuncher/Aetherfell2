@@ -1,12 +1,12 @@
 // Checks the making tables: every yield's loot table and skill, every recipe's inputs, outputs, skill and made stuff exist
 import { SHAPE_LEDGER } from './shapeTable';
 import type { Content, YieldDef } from '../types';
-import { itemDef } from './itemDefs';
+import { itemDef, scrapTag } from './itemDefs';
 import { madeMaterial } from './crafting';
 
 export function recipeProblems(c: Content): string[] {
   const out: string[] = [];
-  const tags = new Set(Object.values(c.items).flatMap((d) => d.tags ?? []));
+  const tags = new Set([...Object.values(c.items).flatMap((d) => d.tags ?? []), ...Object.keys(c.gear.materials).map(scrapTag)]);
   const yieldOk = (where: string, y: YieldDef | undefined): void => {
     if (!y) return;
     if (!c.loot[y.loot]) out.push(`${where}: unknown yield loot ${y.loot}`);

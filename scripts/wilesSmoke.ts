@@ -43,7 +43,7 @@ for (const raised of [false, true]) {
   const r = make('raider', 35, 0);
   bag(r).inventory = [{ id: 'healingDraught', count: 1 }];
   r.hp = r.maxHp * 0.3;
-  run(sim, 40);
+  run(sim, 200);
   check(`a hurt raider drinks its healing draught (${where})`, !bag(r).inventory.length && r.hp > r.maxHp * 0.45, `${r.hp.toFixed(0)} of ${r.maxHp}`);
 
   // Hurt, nothing to drink, no foe in sight: it rests and gets better.

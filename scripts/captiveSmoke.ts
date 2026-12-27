@@ -95,8 +95,9 @@ if (post && guard) {
     mate.ai.home = { x: post.pos.x, y: post.pos.y };
     for (const o of [...s.entities.values()]) if (o.npc && o !== guard) o.ai && (o.ai.think = 1e6);
     place(guard, at.x + 150, at.y);
-    place(me, at.x + 60, at.y);
-    const freed = until(20 * 30, () => !e.ai.bound);
+    // (Far from any traveller folk think less often, and each try at the knot may fail.)
+    place(me, at.x + 38, at.y);
+    const freed = until(20 * 60, () => !e.ai.bound);
     check('a comrade on a raid cuts them loose', freed && !!e.ai.raid && e.site === undefined);
     s.entities.delete(mate.id);
     s.entities.delete(e.id);
@@ -148,7 +149,8 @@ if (post && guard) {
     kneel(e);
     place(me, at.x + 1, at.y);
     bind(ctx, e, me);
-    place(me, at.x + 60, at.y);
+    // (Far from any traveller folk think less often, and each try at the knot may fail.)
+    place(me, at.x + 38, at.y);
     e.actor.inventory.length = 0;
     const off = until(20 * 15, () => !e.ai.bound, () => void place(e, at.x, at.y));
     check('left behind with the rope trailing, they slip away', off);

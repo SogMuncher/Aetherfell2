@@ -70,7 +70,7 @@ export function takeFinds(ctx: SimContext, g: Group, loc: Location, share: numbe
 }
 
 /** These are among what it sells from now on, wherever it lands. */
-function noteHaul(g: Group, ids: readonly ItemId[]): void {
+export function noteHaul(g: Group, ids: readonly ItemId[]): void {
   if (ids.length) g.haul = [...new Set([...(g.haul ?? []), ...ids.map(ungraded)])];
 }
 
@@ -187,7 +187,7 @@ export function takeUp(ctx: SimContext, e: Creature, find: Entity): void {
     find.container = { ...find.container, opened: true, locked: false };
     act(state, e, 'reach', 1.4);
     ctx.emit({ type: 'containerOpened', entity: find.id, x: find.pos.x, y: find.pos.y });
-    for (const s of rollLoot(content, c.loot, ctx.rng, find.deep)) {
+    for (const s of [...rollLoot(content, c.loot, ctx.rng, find.deep), ...(find.stored?.splice(0) ?? [])]) {
       addItem(bag, s.id, s.count);
       got.push(s.id);
     }

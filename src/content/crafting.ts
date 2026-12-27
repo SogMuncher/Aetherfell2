@@ -3,6 +3,7 @@ import type { Content, Entity, GearMaterialDef, ItemId, ItemStack, RecipeDef, Re
 import { TICK_DT, bagOf, removeItem, ungraded } from '../types';
 import { itemDef, mended, withWear } from './itemDefs';
 import { gearId, parseGear } from './gearItems';
+import { taleNo, withTale } from './tales';
 import { makeFor } from './gearMakes';
 import { rollLoot, stackWeight, thingDef } from './helpers';
 import { tileCode } from './tiles';
@@ -145,8 +146,10 @@ export const teachersOf = (c: Content, id: string): string[] =>
   Object.keys(c.roles).filter((role) => c.roles[role]?.trade?.teach?.recipes.some((t) => t === id || (!!c.recipes[id]?.lore && c.recipes[t]?.lore === c.recipes[id]?.lore)));
 
 /** A thing among `near` on their floor that burns what touches it, or is itself alight. */
-export const fireIn = (c: Content, near: readonly Entity[], e: Entity): boolean =>
-  near.some((o) => !o.dead && Math.abs(o.z - e.z) < 1.5 && ((o.status.burning ?? 0) > 0 || !!thingDef(c, o.def).hot || !!thingDef(c, o.def).contact?.effects.some((f) => f.type === 'heat')));
+export const fireIn = (c: Content, near: readonly Entity[], e: Entity): boolean => near.some((o) => Math.abs(o.z - e.z) < 1.5 && ablaze(c, o));
+
+/** Burning, or a fire itself. */
+export const ablaze = (c: Content, o: Entity): boolean => !o.dead && ((o.status.burning ?? 0) > 0 || !!thingDef(c, o.def).hot || !!thingDef(c, o.def).contact?.effects.some((f) => f.type === 'heat'));
 
 /** Ticks a recipe takes this person: quicker with skill above what it needs, at most twice as fast. */
 export function workTicks(c: Content, r: RecipeDef, e: Entity, dt: number, make = e.actor?.sheet.make): number {
@@ -245,7 +248,8 @@ export function enchantPlan(c: Content, e: Entity, make = e.actor?.sheet.make): 
   const want = Number(make?.shards);
   const shards = want >= 1 ? Math.min(most, Math.floor(want)) : most;
   const strength = now + shards;
-  const fresh = gearId({ ...g, enchant: entry[0], strength });
+  // A name on it stays on it.
+  const fresh = withTale(gearId({ ...g, enchant: entry[0], strength }), taleNo(held));
   const wear = itemDef(c, held)?.wear;
   const id = held === mended(held) || wear === undefined ? fresh : withWear(c, fresh, wear);
   return { id, rune: pick, shards, strength, enchant: entry[0], held, bunch: c.gear.forms[g.form]?.batch?.count ?? 1, from: now, most };

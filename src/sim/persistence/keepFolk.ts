@@ -1,6 +1,7 @@
 // What a save keeps of a place's people: only those with something lasting about them, at most `rules.life.keep` a place
 import type { Content, Entity, Location } from '../../types';
-import { lasting } from '../../content';
+import { bagOf } from '../../types';
+import { lasting, taleNo } from '../../content';
 
 /**
  * Townsfolk with nothing lasting (content/needs.ts `lasting`: no wounds, no feelings past `faint`) are left out and
@@ -16,7 +17,8 @@ export function keepFolk(c: Content, entities: readonly Entity[], locations: rea
   for (const e of entities) {
     if (e.dead || e.site === undefined || !e.npc || e.npc.seat === undefined) continue;
     const score = lasting(c, e);
-    if (score === Infinity) continue;
+    // Someone with a dead one's own piece back keeps it.
+    if (score === Infinity || [e.actor?.sheathed, ...Object.values(e.worn ?? {}), ...bagOf(e).map((s) => s.id)].some((id) => taleNo(id) !== undefined)) continue;
     if (score < L.faint) {
       drop.add(e);
       continue;

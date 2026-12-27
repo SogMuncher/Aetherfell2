@@ -62,13 +62,18 @@
   charge time, charge damage, stamina, hitstop, hitstun and thrown damage. Worked out from `rules.combat.handling` (profile per
   damage kind, then weight and push), then the weapon's own `handling` overrides (gear forms). Melee, effects and thrown
   impacts read it via `actorHandling` / `thrownDamage`; creatures use the same.
-- Limbs (`sim/effects/limbs.ts`, data: `limb` on each body part in `content/gear.ts`, numbers in `combat.sever`): the part a blow
+- Limbs (`sim/limbs.ts`, data: `limb` on each body part in `content/gear.ts`, numbers in `combat.sever`): the part a blow
   lands on (`pickRegion`, armour or not) takes the harm on its limb (up to `share` of full health). Harm past that is overkill;
   chance to sever = `chance` x (overkill / the blow's `full` strength: the weapon's full charge on that swing) ^ `curve` x kind.
   Losing one: `effects` (bleeding, lame), `holds` drops the weapon, the last one drops its armour, `fatal` kills. `Entity.severed`
   counts lost limbs; a body's own `limbs` overrides the count (four legs). Pictures leave them out and crumble the lost one
-  (`render/entities/limbArt.ts`: parts marked `wear`). Revived players get theirs back; the `regrow` effect
+  (`render/entities/limbArt.ts`: parts marked `wear`). Waking or being raised does not bring them back (`raiseUp`); the `regrow` effect
   (regrowthDraught, in chest loot) grows `count` back. Drinking/eating emits `consumed`: burst `CONTENT.effects[category]` + gulp/chew sound.
+- Hurt limbs (`limb.hurt`: from what share, which status; `feelLimbs` each second): head dazed (`sight`), arms shaky (`sway`), legs limping (`limps`, slow). `StatusDef` carries
+  these for any status; sight, aim, swing speed, gait and the camera read them through `content/helpers.ts`. Limbs knit by themselves slowly (`sever.knit`), faster with the `knit`
+  effect (rest, bandage, draught). The HUD's body figure is `render/ui/bodyFigure.ts`. A second draught while one works (`status.again`) turns the stomach.
+- Charges (behaviour `charge`, `sim/ai/charging.ts`, check `chargeSmoke`): warn (posture, growl), then run straight; step aside, hold a guard toward it, back off, or let it hit a wall. Heavy bodies shrug off light stuns
+  (`combat.poise`). Packs ring their prey first (`hunt.pack`, `ringed`).
 - Fight length: health is high (people 170) and limb `share`s small (arms .08), so limbs usually go first
   (`fightSmoke`: ~10 charged axe blows per armoured raider, fewer with a hammer or spear, nearly all lose a limb). Armour (`combat.armour`): each point takes off
   `flat` plus `share` of the blow (at most `most`).

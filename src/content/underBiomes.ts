@@ -5,7 +5,8 @@ import type { UnderBiomeDef } from '../types';
  * Regions of the one great dungeon, each dug its own way (read by sim/world/underBiome.ts and underSpot.ts). Which lies
  * where is rolled per region (`RealmDef.lattice.zone` m across), likelier under the land biomes it `favours`. The ways
  * of the land above still run through every one as the old roads, and rivers above still flow on below.
- * Rooms are picked per hall by weight; their scatter adds to the biome's and the realm's.
+ * Rooms are picked per hall by weight; their scatter adds to the biome's and the realm's. What a room looks like says what it
+ * holds: a store its food and oil, a tomb its dead one's arms, a raiders' den their strongbox; most were robbed (`robbed`) long ago.
  */
 export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
   halls: {
@@ -26,7 +27,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
       { weight: 4 },
       { weight: 3, pillars: { tile: 'ruinWall', every: 3 } },
       { weight: 1, scatter: [{ thing: 'altar', chance: 1, at: 'middle' }, { thing: 'candles', chance: 0.8, at: 'corner' }, { thing: 'candles', chance: 0.8, at: 'corner' }] },
-      { weight: 1, scatter: [{ thing: 'weaponRack', chance: 0.9, at: 'wall' }, { thing: 'weaponRack', chance: 0.6, at: 'wall' }, { thing: 'crate', chance: 0.6, at: 'corner' }] },
+      { weight: 1, scatter: [{ thing: 'weaponRack', chance: 0.9, at: 'wall', robbed: 0.65 }, { thing: 'weaponRack', chance: 0.6, at: 'wall', robbed: 0.65 }, { thing: 'crate', chance: 0.6, at: 'corner' }] },
       { weight: 2, gallery: 'flagstone', scatter: [{ thing: 'raider', chance: 0.3, at: 'any' }] },
       { weight: 3, tiers: { levels: 3, height: 4, deck: 'flagstone', holes: 0.03 }, scatter: [{ thing: 'raider', chance: 0.4, at: 'any' }, { thing: 'urn', chance: 0.6, at: 'corner' }] },
       { weight: 1, sink: 1.5, scatter: [{ thing: 'bonePile', chance: 0.8, at: 'any' }, { thing: 'bonePile', chance: 0.6, at: 'any' }] },
@@ -34,8 +35,8 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
     scatter: [
       { thing: 'wallTorch', chance: 0.7, at: 'wall', shallow: 0.8 },
       { thing: 'wallTorch', chance: 0.45, at: 'wall', shallow: 0.45 },
-      { thing: 'urn', chance: 0.5, at: 'wall' },
-      { thing: 'urn', chance: 0.3, at: 'any' },
+      { thing: 'urn', chance: 0.3, at: 'wall' },
+      { thing: 'urn', chance: 0.15, at: 'any' },
       { thing: 'spikeTrap', chance: 0.12, at: 'path' },
       { thing: 'gustTrap', chance: 0.08, at: 'path' },
     ],
@@ -59,7 +60,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
       { weight: 2, pillars: { tile: 'stalagmite', every: 2 } },
       { weight: 1, pillars: { tile: 'crystals', every: 4 } },
       { weight: 2, sink: 1.2, pool: true },
-      { weight: 1, scatter: [{ thing: 'campfire', chance: 1, at: 'middle' }, { thing: 'crate', chance: 0.8, at: 'any' }, { thing: 'raider', chance: 0.7, at: 'any' }, { thing: 'raider', chance: 0.4, at: 'any' }] },
+      { weight: 1, scatter: [{ thing: 'campfire', chance: 1, at: 'middle' }, { thing: 'crate', chance: 0.8, at: 'any' }, { thing: 'raider', chance: 0.7, at: 'any' }, { thing: 'raider', chance: 0.4, at: 'any' }, { thing: 'stash', chance: 0.5, at: 'corner' }] },
     ],
     scatter: [{ thing: 'bonePile', chance: 0.4, at: 'any' }, { thing: 'torch', chance: 0.25, at: 'any' }, { thing: 'wolf', chance: 0.25, at: 'any', shallow: 0.3 }, { thing: 'paleHunter', chance: 0.3, at: 'any', deep: 0.55 }, { thing: 'seep', chance: 0.6, at: 'any' }],
   },
@@ -78,15 +79,15 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
     rubble: { tile: 'rubble', chance: 0.015 },
     doors: { tile: 'door', chance: 0.5, locked: 0.35, lockedTile: 'lockedDoor', lockedDeep: 0.7, linked: [{ tile: 'sealedGate', share: 0.1, by: [{ thing: 'lever', chance: 1, at: 'wall' }, { thing: 'stonePlate', chance: 1, at: 'door' }, { thing: 'weighSlab', chance: 1, at: 'door' }] }, { tile: 'hiddenTomb', share: 0.14, by: [{ thing: 'looseStone', chance: 1, at: 'wall' }] }] },
     rooms: [
-      { weight: 3, scatter: [{ thing: 'sarcophagus', chance: 1, at: 'middle' }, { thing: 'candles', chance: 0.7, at: 'corner' }, { thing: 'candles', chance: 0.5, at: 'corner' }] },
+      { weight: 3, scatter: [{ thing: 'sarcophagus', chance: 1, at: 'middle', robbed: 0.75 }, { thing: 'candles', chance: 0.7, at: 'corner' }, { thing: 'candles', chance: 0.5, at: 'corner' }] },
       { weight: 2, scatter: [{ thing: 'bonePile', chance: 1, at: 'any' }, { thing: 'bonePile', chance: 0.9, at: 'any' }, { thing: 'bonePile', chance: 0.8, at: 'any' }, { thing: 'keyUrn', chance: 0.3, at: 'wall' }] },
       { weight: 1, scatter: [{ thing: 'altar', chance: 1, at: 'middle' }, { thing: 'candles', chance: 1, at: 'corner' }, { thing: 'candles', chance: 1, at: 'corner' }, { thing: 'hexer', chance: 0.5, at: 'corner' }] },
-      { weight: 1, pillars: { tile: 'cryptWall', every: 2 }, scatter: [{ thing: 'sarcophagus', chance: 1, at: 'any' }, { thing: 'sarcophagus', chance: 0.8, at: 'any' }] },
-      { weight: 1, sink: 1.2, scatter: [{ thing: 'bonePile', chance: 1, at: 'any' }, { thing: 'chest', chance: 0.5, at: 'middle' }] },
+      { weight: 1, pillars: { tile: 'cryptWall', every: 2 }, scatter: [{ thing: 'sarcophagus', chance: 1, at: 'any', robbed: 0.75 }, { thing: 'sarcophagus', chance: 0.8, at: 'any', robbed: 0.75 }] },
+      { weight: 1, sink: 1.2, scatter: [{ thing: 'bonePile', chance: 1, at: 'any' }, { thing: 'chest', chance: 0.4, at: 'middle', robbed: 0.5 }] },
     ],
     scatter: [
       { thing: 'wallTorch', chance: 0.45, at: 'wall', shallow: 0.6 },
-      { thing: 'urn', chance: 0.4, at: 'wall' },
+      { thing: 'urn', chance: 0.25, at: 'wall' },
       { thing: 'spikeTrap', chance: 0.3, at: 'path' },
       { thing: 'oilTrap', chance: 0.1, at: 'path' },
     ],
@@ -133,10 +134,10 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
     link: 0.7,
     doors: { tile: 'door', chance: 0.4, locked: 0.25, lockedTile: 'lockedDoor', lockedDeep: 0.7, linked: [{ tile: 'sealedGate', share: 0.12, by: [{ thing: 'lever', chance: 1, at: 'wall' }, { thing: 'stonePlate', chance: 1, at: 'door' }, { thing: 'weighSlab', chance: 1, at: 'door' }] }, { tile: 'hiddenVault', share: 0.16, deep: 0.3, by: [{ thing: 'looseStone', chance: 1, at: 'wall' }] }] },
     rooms: [
-      { weight: 3, lining: { tile: 'bookshelf', share: 0.85 }, scatter: [{ thing: 'lectern', chance: 0.7, at: 'any' }, { thing: 'candles', chance: 0.7, at: 'corner' }] },
-      { weight: 2, gallery: 'darkPlanks', lining: { tile: 'bookshelf', share: 0.7 }, scatter: [{ thing: 'lectern', chance: 1, at: 'middle' }] },
-      { weight: 3, tiers: { levels: 3, height: 4, deck: 'darkPlanks' }, lining: { tile: 'bookshelf', share: 0.8 }, scatter: [{ thing: 'lectern', chance: 0.8, at: 'middle' }] },
-      { weight: 1, pillars: { tile: 'bookshelf', every: 3 }, scatter: [{ thing: 'lectern', chance: 0.8, at: 'any' }, { thing: 'lectern', chance: 0.6, at: 'any' }, { thing: 'candles', chance: 1, at: 'corner' }] },
+      { weight: 3, lining: { tile: 'bookshelf', share: 0.85 }, scatter: [{ thing: 'lectern', chance: 0.7, at: 'any', robbed: 0.65 }, { thing: 'candles', chance: 0.7, at: 'corner' }] },
+      { weight: 2, gallery: 'darkPlanks', lining: { tile: 'bookshelf', share: 0.7 }, scatter: [{ thing: 'lectern', chance: 1, at: 'middle', robbed: 0.65 }] },
+      { weight: 3, tiers: { levels: 3, height: 4, deck: 'darkPlanks' }, lining: { tile: 'bookshelf', share: 0.8 }, scatter: [{ thing: 'lectern', chance: 0.8, at: 'middle', robbed: 0.65 }] },
+      { weight: 1, pillars: { tile: 'bookshelf', every: 3 }, scatter: [{ thing: 'lectern', chance: 0.8, at: 'any', robbed: 0.65 }, { thing: 'lectern', chance: 0.6, at: 'any', robbed: 0.65 }, { thing: 'candles', chance: 1, at: 'corner' }] },
     ],
     scatter: [
       { thing: 'wallTorch', chance: 0.4, at: 'wall' },

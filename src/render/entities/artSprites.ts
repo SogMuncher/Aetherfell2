@@ -1,7 +1,7 @@
 // Picks the picture for any entity drawn from art (creature, person, prop): which individual, pose, frame and side
 import { storied, storyOf } from './storyDress';
 import type { ArtDef, ArtId, BodyLook, DressDef, Entity } from '../../types';
-import { CONTENT, motionOf, thingDef } from '../../content';
+import { CONTENT, isFloored, motionOf, thingDef } from '../../content';
 import { rhash } from '../color';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { viewBand } from './bodyPaint';
@@ -276,7 +276,7 @@ export class ArtSprites {
     const seed = rhash(e.id, 5, 55);
     const state = cues ? postureFor(bank.asm, cues, false) : undefined;
     const ps = state ? CONTENT.postures[state] : undefined;
-    if (e.player && (e.player.downed > 0 || e.player.rest)) pose = 'down';
+    if (e.player?.rest || (def.gait && isFloored(CONTENT, e))) pose = 'down';
     else if (act) {
       [pose, frame] = act;
       // A blow plays on the arms, chest and head over legs that go on walking, sidestepping or standing guard.

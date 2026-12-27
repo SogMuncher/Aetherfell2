@@ -79,7 +79,7 @@ export class TradeBox {
     const theirs = t.goods.map((g) => ware('take', g.id, g.count - countItem(this.take, g.id), g.ask)).join('');
     const yours = bag.map((s) => ware('give', s.id, s.count - countItem(this.give, s.id), t.bids[s.id])).join('');
     this.el.innerHTML =
-      `<div class="cols"><div class="col"><h3>${esc(d.speakerName)}</h3><div class="goods">${theirs || none}</div></div>` +
+      `<div class="cols"><div class="col"><h3>${esc(d.speakerName)} <small>${coin}${countItem(t.goods, CONTENT.rules.currency)}</small></h3><div class="goods">${theirs || none}</div></div>` +
       `<div class="col"><h3>You</h3><div class="goods">${yours || none}</div></div></div>` +
       `<div class="cols box"><div class="col">${this.take.map((s) => row('untake', s, askOf(s.id))).join('')}<div class="sum">${coin}${sum(this.take, askOf)}</div></div>` +
       `<div class="col">${this.give.map((s) => row('ungive', s, bidOf(s.id))).join('')}<div class="sum">${coin}${sum(this.give, bidOf)}</div></div></div>` +

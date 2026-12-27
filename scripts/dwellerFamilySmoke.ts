@@ -66,10 +66,12 @@ check('they carry what they cut to the store by hand', carried, `${caps0} -> ${f
 // A traveller helps themselves in front of them.
 const say: string[] = [];
 const watcher = pair;
-const beside = { x: watcher.pos.x + 1.5, y: watcher.pos.y };
+// Whichever side has no wall between them.
+const [bx, by] = ([[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]] as const).find(([x, y]) => ctx.matter.clearLine(watcher.pos.x, watcher.pos.y, watcher.z + 1, watcher.pos.x + x, watcher.pos.y + y, watcher.z + 0.4)) ?? [1.5, 0];
+const beside = { x: watcher.pos.x + bx, y: watcher.pos.y + by };
 me.pos = { ...beside };
 me.z = watcher.z;
-watcher.angle = 0;
+watcher.angle = Math.atan2(by, bx);
 run(sim, 1);
 S.weather.time = 0.4;
 ctx.emit({ type: 'took', entity: me.id, place: id, item: 'caveCaps', count: 6, x: me.pos.x, y: me.pos.y, z: me.z });

@@ -65,6 +65,8 @@ export const FOLK_TALK: BarkSet = {
   'greet.rest': ['*yawn* Morning... or whatever it is.'],
   'greet.defend': ['Keep your weapons sheathed in our town.', 'I have my eye on you, stranger.'],
   'greet.errand': ['Where are you headed? Take me with you!', 'Been far? Tell me everything.'],
+  'idle.cold': ['Brr. It gets into your bones.', 'Is there wood left on the stack?', 'Somebody shut that door.', 'By the fire, that is where I ought to be.'],
+  'greet.cold': ['Hello. Quickly, it is freezing.', 'Come in off the frost, will you?'],
   'idle.hunger': ['My stomach is eating itself.', 'When is supper?', 'I would kill for a pie.', 'Is the tavern still serving?'],
   'idle.rest': ['So tired...', 'Just five minutes of sleep...', '*yawn*', 'My eyes keep closing.'],
   'idle.company': ['Nobody to talk to.', 'Quiet. Too quiet.', 'Wish someone would come by.'],

@@ -1,4 +1,5 @@
 import type { SimContext, SimSystem } from '../../types';
+import { feelLimbs } from '../limbs';
 
 /**
  * Ticks ongoing conditions: counts them down and queues their repeating effects (burning hurts
@@ -9,6 +10,7 @@ export const statusSystem: SimSystem = (ctx: SimContext) => {
   for (const e of state.entities.values()) {
     if (e.dead) continue;
     if (e.invuln > 0) e.invuln--;
+    if ((state.tick + e.id) % 20 === 0) feelLimbs(ctx, e);
     if (e.freeze !== undefined && --e.freeze <= 0) delete e.freeze;
     for (const id in e.status) {
       const left = (e.status[id] ?? 0) - 1;

@@ -112,6 +112,8 @@
 - Resting (`sim/rest.ts`, `rules.rest`, check `restSmoke`): Z lies down anywhere, E on a thing with `sleep` (a bed) lies down in it (a family's bed is still trespass, `used`). Each game hour lands the bed's `sleep.hourly` (else `rest.rough`) on the sleeper; you rise by your own keys, a blow, a foe within `near` coming for you (it also forbids lying down), a new day part once rest need is at most `rested`, or `most` hours. While every traveller in a world lies down, `main.ts` runs extra real sim steps each frame (`speed`, `budget` ms; host only, guests just watch); the view lies low and dims.
 - Folk asleep (`sim/ai/sleeping.ts`, behaviour `sleep`, `ai.asleep`, check `sleepSmoke`): home at night they go to the nearest bed of their house with room (`sleep.holds`), upstairs too (`findPath`'s `toZ` searches two floors), else the floor; hired hands lie down with their lead. Asleep they witness nothing and only snore; `rouse` (a noise at `rest.ears` of hearing, a blow, a fire, being spoken to) wakes them for `rest.roused` s.
 - Needs felt (`rules.travel`, `sim/world/travelNeeds.ts`; cold from `sim/world/feltCold.ts`, shared with the frost and breath pictures; check `needsSmoke`): on for everyone unless the world cheat Pause needs (`cheats.noNeeds`) is set. Travellers' hunger and rest grow by NEEDS perDay each second and ease by the same `sate` (food, the bed); `chill.need` follows the land's chill. Folk (any lively body with `sheet.needs`) are staged the same way. Past a stage its `lasting` status goes on: `rest`/`mend` give `sheet.rested`/`mends`; the worst (starving, exhausted, freezing) also slow the feet and starving/freezing hurt with kind `want`, timed by the clock (lasting statuses' `every` run on `tick + id`). Eating/drinking channel by category (`rules.items.channel`/`doing`, an item's own `channel` wins); a blow breaks it off, a status's own ache (`EffectRequest.ache`: bleeding, starving) doesn't; food whose sated needs are all below `travel.full` is refused.
+- Rescue (`sim/rescue.ts`, `rules.after.rescue`, check `rescueSmoke`): folk who bear you no ill run to a fallen traveller and raise them (tend job `rescue`), or have brought you in when you wake in a town. They expect thanks
+  (talk, silver or a gift) within `days`, else think less of you. The blow that felled you leaves a scar (`player.scars`) that shows and that folk remark on.
 - Life away (`world/awayLife.ts`, `rules.life`): each place sends needy folk on errands (journey along the road to a
   neighbour, hunt/trap in the wild for prey whose drops fit, delve down the nearest way down); far away they are never
   stepped, each stage ends by the clock (`errandWay.ts`), one roll settles a hunt or delve (loot, wounds, or `lost`: they
@@ -145,8 +147,9 @@
   Trade (`trade.ts`, words and numbers `talk.trade`): every person has "Let us trade.", a trade box (`DialogueView.trade`)
   of their goods (rack `npc.stock` + bag, coin too) and your bag; input `barter` {give, take}. They ask value x (1 + ask
   - regard - their want of coin), pay value x (pay + regard + `RoleDef.trade.favours` + need it eases, via `sate` effects).
-  Short within `tolerance` they deal but like you less; overpay or gift warms them. Coin and need-easing goods go to their
-  bag, the rest on the rack. `trade.mend` (smith) and `trade.tend` (healer: effects on you) are priced the same way.
+  Short within `tolerance` they deal but like you less; overpay or gift warms them. Need-easing goods go to their
+  bag, the rest on the rack. A seller's silver is the till (coin on the rack, `rules.places.till`): made up from and paid back into the town store by hand (`sim/ai/shopHands.ts`, unseen: placeGoods), never the store's last
+  `keep`; option `fund` sends them for more when you bring something dear. Bought-in wares (`boughtIn`) go on to the store past `shelf` stacks, onto the watch (role `arms`) and out with caravans (`rules.groups.arms`); a healer takes `tend.gives` off the shelf to the badly hurt. Check: `shopSmoke`. `trade.mend` (smith) and `trade.tend` (healer: effects on you) are priced the same way.
   `channel` items are read for that long (hurt = broken off, rpgSystem). Check: `tradeSmoke`.
 - Travel scroll (`ItemDef.picks`, sim/wayfaring.ts, check `scrollSmoke`): using it opens a page (a `DialogueView` whose speaker is the reader)
   of the land's discovered places, towns first, then nearest; picking starts the reading (`actor.using.to`). It sets you in a town's square,
@@ -172,6 +175,11 @@
   Moments also include maimed/sawMaimed, trap/trapped, shatter, froze, doused, sawGlide, sawPickup, gearBroke, weather. Only talkers within earshot of a traveller bark.
   A moment's `.friend`/`.foe` lines are picked by how the speaker feels about {who} (`feelingOf`), else `.bold`/`.timid`
   (timid = likes panic); onlookers say `sawHurt` and `deathNear` with {by}.
+- How you look (`content/looksSeen.ts` rows, read by `content/seenLook.ts` `looksOf`; check `lookSmoke`): blood, lost limbs, a side's colours, steel, fine clothes, no coat. One reading
+  feeds `regard` (tone, prices, gates, hire), sellers' `asks`, `alarmOf` (who steps away) and `social/notice.ts` (turning, a stance, one `look.<row>` line a meeting, `look.better` once a `bad` one is gone).
+  Blood: `actor.stains` by the piece it lies on (`sim/looks.ts`): striking up close and being struck add it; water, rain, a bucket wash it off (`rinsed`); wolves smell it (`SenseDef.nose`); drawn by `gearArt` and on your own arms.
+  Colours: a gear material with `side` (raiders' crimson) sets `entity.guise`: `feelingOf` takes you for one of that side until one close by finds you out (charisma helps); a guard has it off you (`arrest.colours`) or it goes on the slate.
+  The law goes by look: `PlaceBook.looks` keeps what the doer wore and lacked (`marksOf`); only guards who know the face (`ai.faces`) or see a fit (`looksLike`) come; someone else in that coat is `takenFor` them; folk tell it by the look.
 - News (`social/news.ts`): talkers within `people.witness` (same sight test as the law: `sim/witness.ts` `sightRange`/`sees`) remember deeds (`news.deeds`: killed, hurt) on `ai.news`; once
   a second one may tell the freshest to a person beside it (`tell.<deed>` line), who likes the doer less or more by how
   they feel about the victim (`heard` line). News rides on the person, so travellers carry it. "News and rumours" in
@@ -318,6 +326,13 @@ Item trait `writes` (WritesDef): the id's `#n` mark names a record (`of: 'band'`
 fills its words from the live record, writes them to the journal once, finds places (`finds`) and puts a band's camp
 on the map (`Location.heard`, drawn by `render/miniMap.ts`). A gone band reads `gone`. `GroupDef.writ`: one member
 carries it (`groundWay.ts make`): raiders `orders`, caravans `waybill`. Check: `readSmoke.ts`.
+
+## Whose this was
+A piece of gear with `#n` on its id is one real object with a `Tale` (`state.ledger.tales`, `types/tales.ts`; rules and words `content/tales.ts`): owner, home, kin by seat, where it is.
+`sim/tales.ts` makes them: losses a town starts with (`foundTales`), someone lost on an errand (`lostTale`), someone killed with gear on them (`fellTale`); it lies in a chest of
+that ruin, on the ground, or in a raider's hand (`held`), and always falls with whoever has it. `social/keepsakes.ts`: kin know it on sight (once a day; on a neighbour or a rack too),
+it is given or sold back in talk or the trade box, laid by the town's graves, wanted back by its thieves, and gives away a killer nobody saw (`hid`). Ribbon: `ItemLook.ribbon`,
+art feature `ribbon`. Friends get tales that are out (`SharedLog.tales`); in a split party none turn up below. Check: `taleSmoke.ts`.
 
 ## Add / change
 - Creature: `things` + `habitats` entries; new behaviour kind = type + one function in `BEHAVIOURS`.

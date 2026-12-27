@@ -1,4 +1,5 @@
 // Simulation class: step order, commands, realm travel, wipe check, prediction (C)
+import { looksStep } from './looks';
 import { CONTENT, setAirGround, setAirMoisture, setAirWater } from '../content';
 import { waterSpot } from './world/water';
 import { type Command, type Departure, type InputSnapshot, type SimContext, type SimEvent, type SimState, type SimSystem, type WorldSampler } from '../types';
@@ -34,6 +35,8 @@ import { statusSystem } from './statuses';
 import { pressTrails } from './trails';
 import { burnHeld } from './heldReact';
 import { endActs } from './acting';
+import { rescues } from './rescue';
+import { burnWood } from './hearthwood';
 import { weatherSystem } from './weather';
 
 export { createState } from './simState';
@@ -115,6 +118,7 @@ export class Simulation {
       playerSystem,
       cheatSystem,
       endActs,
+      rescues,
       aiSystem,
       turnSystem,
       meleeSystem,
@@ -128,11 +132,13 @@ export class Simulation {
       // After effects: this tick's kills and blows are still in the queues for side and personal memories.
       ecologySystem,
       travelSystem,
+      burnWood,
       raidSystem,
       rpgSystem,
       craftSystem,
       // Travelling groups: each way of being about near a traveller is its folder's own.
       (ctx) => groupSystem(ctx, GROUP_WAYS),
+      looksStep,
       socialSystem,
       tuneSystem,
       newsSystem,

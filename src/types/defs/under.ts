@@ -16,6 +16,8 @@ export interface ScatterDef {
   deep?: number;
   /** Only in halls shallower than this (lamps thin out, deeper down). */
   shallow?: number;
+  /** Share of them someone got to long ago: a container that stands open and empty. */
+  robbed?: number;
 }
 
 /** Doors worked from elsewhere: this share of a biome's doors (at least `deep` down) is `tile`, worked by one of `by` (weighted by chance), placed and linked to it. */

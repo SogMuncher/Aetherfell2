@@ -16,7 +16,7 @@ export interface ThingRec {
 }
 
 /** Fields a friend never needs: they redraw from `pos`, and `age` (one more each tick) travels as the tick it was born. */
-const SKIP = new Set(['prev', 'prevZ', 'age']);
+const SKIP = new Set(['seen', 'prev', 'prevZ', 'age']);
 /**
  * A creature's working notes (when it next thinks, how long it has pressed on a wall, the way it is walking, who it
  * flies with): only its own host's brain reads them, and some change every tick, so a friend is never sent them.

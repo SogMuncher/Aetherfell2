@@ -54,6 +54,7 @@ import { SEA_ART, SEA_BRAINS, SEA_CREATURES, SEA_HABITATS, SEA_ITEMS, SEA_LOOT, 
 import { SITES } from './sites';
 import { NAME_STYLES } from './names';
 import { SCORES } from './scores';
+import { SEEN } from './looksSeen';
 import { SKY } from './sky';
 import { SURFACE_FOG } from './surfaceFog';
 import { STATUSES } from './statuses';
@@ -81,8 +82,8 @@ import { MOTIONS } from './motion';
 import { WORLD } from './world';
 import { validateContent } from './validate';
 
-export { aName, composeName, fillText, pickWeighted, pluralName, siteBaseName, thingDef, isCreature, isFollower, knowsOf, looksDangerous, moveFactor, statusWeakness, soundShare, isMute, isDisabled, isPanicking, bodyHeight, rollLoot, raiseSkill, skillXp, stackWeight, weighs, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming, swims, direction } from './helpers';
-export { craftProblem, freeCraft, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, noMoreThanItTook, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, wouldTake, halfKnown, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf, workMaterials, madeMaterial, craftName, fireIn, learnRecipe, teachersOf } from './crafting';
+export { aName, composeName, fillText, pickWeighted, pluralName, siteBaseName, thingDef, isCreature, isFollower, knowsOf, looksDangerous, moveFactor, swingSlow, sightLeft, unsteady, limps, isFloored, statusWeakness, soundShare, isMute, isDisabled, isPanicking, bodyHeight, rollLoot, raiseSkill, skillXp, stackWeight, weighs, throwSpeed, liftable, heaveSpeed, holdsLoot, restStamina, feelingOf, keepNews, sway, swimming, swims, direction } from './helpers';
+export { craftProblem, freeCraft, enchantPlan, misfireChance, type EnchantPlan, fits, gather, gatherStrike, noMoreThanItTook, hasTool, haveFor, heldTool, spotYield, keeperIn, madeCount, madeItem, shortOf, takeInputs, wouldTake, halfKnown, workplaceIn, recipeAt, takeName, towSpeed, workTicks, workedOf, workMaterials, madeMaterial, craftName, ablaze, fireIn, learnRecipe, teachersOf } from './crafting';
 export { craftAid, gradeOf, graded, meanGrade, paceTime, qualityWord, rankOdds, rollRank, type CraftAid } from './craftGrade';
 export { validateContent } from './validate';
 export { guildRank } from './guilds';
@@ -99,6 +100,7 @@ export { bearing, cropRipe, floodAt, growthDry, harvest, lieAt, seasonName, seas
 export { KEEPERS, keptDoorNear } from './watch';
 export type { DayPart } from './day';
 export { hauntNow } from './routine';
+export { bloodOf, bloodOn, coloursOf, forWho, lookFeel, looksLike, looksOf, lookWords, marksOf, stainOn } from './seenLook';
 export { fromAfar, paysIn, rackOf, waysBy, waysOf, worthIn, yieldsOf } from './folkways';
 export { grownBy, isYoung, errandRealm, growNeeds, lasting, needSpot, pickErrand, pressing, ticksPerHour, tooFull, wantOf } from './needs';
 
@@ -114,6 +116,8 @@ export { gearEffect, gearId, gearItem, parseGear, pickRegion, rollGear, rollOutf
 export { bodyLoad, bodyPace, burdenCost, burdenOf, iceBears } from './pace';
 export { breakOf, carryLimit, gearCondition, heldLight, itemDef, itemWeapon, mended, takeBlows, weaponStats, withWear, wornGlider, wornWeight } from './itemDefs';
 export { gearProblems } from './gearCheck';
+import { TALES } from './tales';
+export { taleLines, taleNo, taleOf, taleWords, withTale } from './tales';
 export { handTaken, tileAhead } from './picking';
 export { pieceOf, placedBy, placesInWorld } from './pieces';
 export { actorHandling, chargeTicks, feelAt, handlingOf, thrownDamage, tunedValue, tuneHeld } from './handling';
@@ -161,8 +165,10 @@ export const CONTENT: Content = {
   talk: TALK,
   barks: BARKS,
   barkRules: BARK_RULES,
+  seen: SEEN,
   nameStyles: NAME_STYLES,
   scores: SCORES,
+  tales: TALES,
   rules: RULES,
   making: MAKING,
   gear: GEAR,

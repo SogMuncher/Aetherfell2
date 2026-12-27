@@ -51,6 +51,8 @@ export interface RulesDef {
     practice: { harm: number; block: number; parry: number; fleeing: number };
     /** Each Blade level above the first winds a blow up `windup` quicker, at most `most`. */
     skill: { windup: number; most: number };
+    /** Bodies heavier than `mass` kg are stunned for less; a stun left shorter than `least` ticks does nothing to them. */
+    poise: { mass: number; least: number };
     /** A hit at least this strong staggers an actor. */
     heavyHit: { damage: number; status: StatusId; ticks: number };
     /**
@@ -58,7 +60,7 @@ export interface RulesDef {
      * Only kinds listed here hurt limbs at all (a burn or fall does not). A blow on a limb passes only `core` of its harm
      * to the body's own health; losing a limb costs `shock` of full health (bleeding, fire and poison hit it in full).
      */
-    sever: { chance: number; curve: number; core: number; shock: number; fatalUnder: number; kinds: Partial<Record<DamageKind, number>> };
+    sever: { chance: number; curve: number; core: number; shock: number; fatalUnder: number; /** Share of what it can take each hurt limb knits by itself in an hour. */ knit: number; kinds: Partial<Record<DamageKind, number>> };
     /** Armour against a physical blow: each point takes off `flat` and also `share` of what is left, at most `most` of it. */
     armour: { flat: number; share: number; most: number; /** Share of the armour's points a blow of this kind slips past (a point between plates, a hammer's jolt). */ pass: Partial<Record<DamageKind, number>> };
     /** What each way of swinging does. */
@@ -252,6 +254,12 @@ export interface RulesDef {
   good: Readonly<Record<string, GoodDef>>;
   law: LawRules;
   after: AfterRules;
+  /**
+   * Firewood (sim/hearthwood.ts): the `log` a household lays by with the `axe` it cuts it with; how many a `winter` takes, the share of
+   * that a household has by the first day of it (`thrift`, least and most), the `least` kept the rest of the year; `fire` logs laid on at a
+   * time, each burning `hours` [in winter, else]; how far (m) from home the fire is theirs (`reach`), they see to it (`near`) and fell trees (`fell`).
+   */
+  firewood: { stack: ThingId; log: ItemId; axe: ItemId; winter: number; thrift: [number, number]; least: number; fire: number; hours: [number, number]; reach: number; near: number; fell: number; /** How much a log given warms them. */ warms: number };
   captives: CaptiveRules;
   gather: GatherRules;
   carry: CarryRules;

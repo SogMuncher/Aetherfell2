@@ -6,6 +6,7 @@ import { iconUrl } from './bagParts';
 import { makeMovable } from './movable';
 import { el, esc, setHtml, setText } from './pieces';
 import { Vessels } from './vessels';
+import { BodyFigure } from './bodyFigure';
 import { HelmPanel } from './helmPanel';
 
 /** A distance as the compass shows it, rounded so walking does not change it every step. */
@@ -16,6 +17,7 @@ function distText(d: number): string {
 
 export class Hud {
   private readonly vessels: Vessels;
+  private readonly figure: BodyFigure;
   private readonly marks: HTMLElement;
   private marksKey = '';
   private readonly seen = new Map<string, number>();
@@ -38,7 +40,9 @@ export class Hud {
     left.dataset.drag = 'all';
     this.marks = el('div', 'marks', left);
     this.quickbar = el('div', 'belt', left);
-    this.vessels = new Vessels(el('div', 'shelf vessels', left));
+    const shelf = el('div', 'shelf vessels', left);
+    this.vessels = new Vessels(shelf);
+    this.figure = new BodyFigure(shelf);
     this.spellbar = el('div', 'slab spellbar', host);
     this.compass = el('div', 'band compass', host);
     this.info = el('div', 'band info', host);
@@ -56,6 +60,7 @@ export class Hud {
     const p = e?.player ? e.actor?.sheet : undefined;
     if (e && p) {
       this.vessels.update([[Math.max(0, e.hp), e.maxHp], [p.stamina, p.maxStamina], [p.mana, p.maxMana]], e);
+      this.figure.update(e);
       this.updateMarks(e);
       this.updateSpellbar(e);
       this.updateQuickbar(bagOf(e), quick);

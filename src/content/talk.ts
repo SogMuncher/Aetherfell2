@@ -26,6 +26,7 @@ export const TALK: TalkDef = {
     cover: ['I know every shadow and wall in this place.'],
   },
   needs: {
+    cold: ['I cannot feel my fingers.', 'I want nothing but a fire and a door that shuts.', 'If this keeps up we shall be burning the chairs.'],
     hunger: ['I could eat a horse, if I am honest.', 'A hot meal. That is all I want today.', 'My belly has been growling since dawn.'],
     rest: ['Sleep. Gods, I need sleep.', 'I am worn to the bone.', 'A soft bed and a long night.'],
     company: ['Someone to talk to, now and then.', 'It gets lonely, some days.', 'A friend or two would not go amiss.'],
@@ -201,8 +202,15 @@ export const TALK: TalkDef = {
     cheer: ['Bravo!', 'Again, again!', 'Ha! I know this one.', 'Now that is music.', 'Play the one about the miller!'],
     mourn: ['Sleep easy now.', 'You were good to us.', 'The house will be quiet.', 'Go gently. We will mind what you left.', 'I had more to say to you.'],
     came: { mourn: ['You came and stood with us. That is not forgotten.', 'Thank you for being here, traveller.'], wedding: ['A traveller at the wedding! That is luck, that is.', 'Come in, come in, stand with us!'] },
+    wood: ['For our fire? Bless you.', 'That is another warm night. Thank you.', 'We were down to the last of it. You are kind.'],
+    rescue: {
+      lift: ['Easy now. I have you.', 'Still breathing. Hold on to me.', 'Up you come, {name}. Slowly.', 'Do not you dare die on me.'],
+      up: ['There. On your feet. I would not say no to a word of thanks.', 'You will keep that scar. Remember who picked you up, eh?', 'You owe me one, {name}.'],
+      found: ['There you are, {name}. It was me found you out there. You were half gone.', 'So you are awake! I carried you in. My back will not forget it, so do not you either.', 'I found you lying in the road, {name}. Heavier than you look.'],
+    },
     wedding: ['Long years to you both!', 'About time, you two!', 'Health and a full larder!', 'Look at them! Look at them!', 'May the roof never leak!'],
   },
+  saved: { ask: 'You got me back on my feet. Take this ({fee}c).', paid: 'That is decent of you. I would do it again.', broke: 'You have not got it. Well. When you have.', owe: ' Up and about, I see. It was me who got you there.' },
   good: { quenched: ['It is out! It is out! Bless you, traveller!', 'You saved my roof. I will not forget it.', 'Did you see that? Straight into the smoke!'],
     fed: ['Food! There is food in the store!', 'You did not have to do that. Bless you.', 'The little ones will eat tonight.'],
     buried: ['You dug that for them? Thank you.', 'They will rest easy now. Thank you, stranger.', 'I could not have done it myself. Thank you.'],
@@ -230,6 +238,10 @@ export const TALK: TalkDef = {
     shunLone: ['Keep away from me. I know what you did here.', 'I have nothing to say to you.', 'The dark is wide. Go and be somewhere else in it.'],
     stop: ['You there! Stop. You owe the watch {fine} silver. Pay up or answer for it.', 'Hold it right there. {fine} silver for what you did, or we do this the hard way.', 'Not so fast. The watch wants {fine} silver from you.'],
     pay: 'Pay the {fine} silver I owe.',
+    own: 'I am the one you are looking for. (Pay {fine} silver)',
+    like: ' They looked a good deal like you.',
+    strip: ['You! That is raider red. Off with it, now, or I take you for one.', 'Nobody walks in here wearing that. Take it off.', 'Red off. I will not say it twice.'],
+    stripped: ['Better. Do not let me see it again.', 'Good. Burn it, if you have any sense.'],
     payFor: 'Pay the {fine} silver {who} owes.',
     point: '{who} is the one you want.',
     paidFor: 'Generous of you. {who} is square with the watch.',
@@ -264,6 +276,12 @@ export const TALK: TalkDef = {
     folk: {
       price: ['I can spare some {item}. {price} coin and it is yours.', 'Aye, {item}. Call it {price} coin.', 'For you? {price} coin for the {item}.'],
       none: ['Sorry, I need what I have.', 'Not today. I am short myself.', 'I have none to spare.'],
+    },
+    fund: {
+      label: 'I have more to sell than you have silver. (Up to {n}c more from the town store)',
+      go: ['The town keeps silver for that. Wait here, I will fetch it.', 'More than I keep by me. Give me a moment, the store has it.', 'Worth asking the town for. Do not go anywhere.'],
+      nurse: ['Drink this. Slowly.', 'Here, all of it. You will live.', 'Hold still and swallow.'],
+      arm: ['The town paid good silver for this {item}. It is on the wall tonight.', 'Now that is a better {item} than I had.', 'I will take the {item}. Put my old one on the rack.'],
     },
     visit: {
       offer: ['{item} from {name}, {n} of them, good as you will find. {price} coin?', 'Fresh in with {name}: {item}, {n} of them. {price} coin takes the lot.', 'You will want this {item}. {price} coin for {n}.'],

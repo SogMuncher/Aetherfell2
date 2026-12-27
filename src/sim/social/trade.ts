@@ -3,7 +3,10 @@ import type { Entity, ItemId, ItemStack, SimContext, TradeView } from '../../typ
 import { addItem, bagOf, countItem, countKind, removeItem, unbound } from '../../types';
 import { itemDef, sway } from '../../content';
 import { regard } from './answers';
+import { asksFor } from '../looks';
+import { giveThanks } from '../rescue';
 import { dearAt, isFood } from '../stores';
+import { tradedBack } from './keepsakes';
 
 /** How they take you, held to -1..1 (feeling + charisma - reserve). */
 function warmth(ctx: SimContext, npc: Entity, pl: Entity): number {
@@ -14,7 +17,7 @@ function warmth(ctx: SimContext, npc: Entity, pl: Entity): number {
 export function askFor(ctx: SimContext, npc: Entity, pl: Entity, value: number): number {
   const S = ctx.content.talk.trade.sell;
   const want = npc.actor?.sheet.needs?.coin ?? 0;
-  return Math.max(1, Math.round(value * (Math.max(1, 1 + S.ask - S.regard * warmth(ctx, npc, pl) - S.need * want))));
+  return Math.max(1, Math.round(value * (Math.max(1, 1 + S.ask + asksFor(ctx, pl) - S.regard * warmth(ctx, npc, pl) - S.need * want))));
 }
 
 /** How much one of this would ease their most pressing need it sates (0..1). */
@@ -51,7 +54,9 @@ function goodsOf(npc: Entity): ItemStack[] {
 export function tradeView(ctx: SimContext, npc: Entity, pl: Entity): TradeView {
   const bids: Record<ItemId, number> = {};
   for (const s of bagOf(pl)) bids[s.id] = bid(ctx, npc, pl, s.id);
-  return { goods: goodsOf(npc).map((s) => ({ id: s.id, count: s.count, ask: ask(ctx, npc, pl, s.id) })), bids };
+  // Their silver first: it is what you can hope to be paid.
+  const coin = ctx.content.rules.currency;
+  return { goods: goodsOf(npc).sort((a, z) => Number(z.id === coin) - Number(a.id === coin)).map((s) => ({ id: s.id, count: s.count, ask: ask(ctx, npc, pl, s.id) })), bids };
 }
 
 /** Only what is really there, in whole positive numbers, one stack per item. */
@@ -76,6 +81,7 @@ function settle(give: ItemStack[], take: ItemStack[]): void {
 function warm(ctx: SimContext, npc: Entity, pl: Entity, over: number): void {
   const T = ctx.content.talk.trade;
   if (!npc.ai || over <= 0) return;
+  giveThanks(ctx, npc, pl, over);
   const day = ctx.state.weather.day;
   const had = npc.ai.given?.day === day ? npc.ai.given : (npc.ai.given = { day, by: {} });
   const got = had.by[pl.id] ?? 0;
@@ -116,10 +122,11 @@ export function barter(ctx: SimContext, npc: Entity, pl: Entity, giveWanted: rea
   const coin = ctx.content.rules.currency;
   if (npc.npc) npc.npc.dealt = true;
   const rack = npc.npc?.stock ?? [];
+  const sells = !!ctx.content.roles[npc.npc?.role ?? '']?.stock.length;
   for (const s of give) {
     removeItem(bagOf(pl), s.id, s.count);
-    // Coin, food and what eases a need of theirs they keep about them (food past their own they carry to the town's store: chores.ts); the rest goes on the rack to sell on.
-    addItem(s.id === coin || isFood(ctx.content, s.id) || easing(ctx, npc, s.id) > 0 || !npc.npc ? bagOf(npc) : rack, s.id, s.count);
+    // A seller's silver goes in the till. Food and what eases a need of theirs they keep about them (food past their own they carry to the town's store: chores.ts); the rest goes on the rack to sell on.
+    addItem((s.id === coin && !sells) || isFood(ctx.content, s.id) || easing(ctx, npc, s.id) > 0 || !npc.npc ? bagOf(npc) : rack, s.id, s.count);
   }
   for (const s of take) {
     const fromRack = Math.min(countItem(rack, s.id), s.count);
@@ -130,7 +137,7 @@ export function barter(ctx: SimContext, npc: Entity, pl: Entity, giveWanted: rea
   }
   if (pl.actor) pl.actor.sheet.skills.charisma.xp += T.xp * Math.min(1, Math.min(asked || offered, offered || asked) / T.lesson);
   ctx.emit({ type: 'dealt', a: npc.id, b: pl.id, coin: [...give, ...take].some((s) => s.id === coin), x: npc.pos.x, y: npc.pos.y, z: npc.z });
-  return said;
+  return tradedBack(ctx, npc, pl, give, take.length > 0) ?? said;
 }
 
 /** What `buyer` would buy from `seller` for a pressing need: the thing that eases it most that the seller can spare and the buyer can pay for. */

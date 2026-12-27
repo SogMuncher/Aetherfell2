@@ -15,6 +15,7 @@ export const EFFECTS: Record<string, BurstDef> = {
   strikeSpark: { kind: 'spark', count: 8, speed: 3.5, colour: 0xffdc8c, glow: true, life: 0.35, size: 0.05 },
   strikeDust: { kind: 'dust', count: 5, speed: 2, colour: 0x96948c, colourTo: 0xbab8b0, life: 0.5, size: 0.07 },
   recoil: { kind: 'spark', count: 6, speed: 4.5, colour: 0xfff5c8, glow: true, life: 0.25, size: 0.05 },
+  keepsake: { kind: 'spark', count: 6, speed: 0.35, colour: 0xffe2a0, colourTo: 0xd88a6a, glow: true, life: 1.4, size: 0.035 },
   chargeGleam: { kind: 'spark', count: 5, speed: 1.2, colour: 0xfff0be, glow: true, life: 0.3, size: 0.04 },
   // Things breaking and falling
   impact: { kind: 'dust', count: 4, speed: 2, colour: 0x8c785a, colourTo: 0xab9878, life: 0.6, size: 0.1 },
@@ -50,6 +51,7 @@ export const EFFECTS: Record<string, BurstDef> = {
   sweetSweat: { kind: 'magic', count: 1, speed: 0, colour: 0x9ad860, colourTo: 0x4a7a28, life: 1, size: 0.06 },
   dizzy: { kind: 'spark', count: 1, speed: 0, colour: 0xfff0b0, glow: true, life: 0.45, size: 0.04 },
   haste: { kind: 'magic', count: 1, speed: 0, colour: 0xe0dcff, colourTo: 0xffffff, glow: true, life: 0.5, size: 0.04 },
+  flush: { kind: 'magic', count: 1, speed: 0, colour: 0xff8070, colourTo: 0xffc8a0, glow: true, life: 1, size: 0.045 },
   cheer: { kind: 'magic', count: 1, speed: 0, colour: 0xffd890, colourTo: 0xffb878, glow: true, life: 1.3, size: 0.04 },
   warmth: { kind: 'smoke', count: 1, speed: 0, colour: 0xf0d8c0, life: 1.1, size: 0.05 },
   // What moving gates and hidden slabs shed: rust off the bars, grit off stone on stone, and the dust of it coming to rest
@@ -70,6 +72,8 @@ export const EFFECTS: Record<string, BurstDef> = {
   propWake: { kind: 'magic', count: 1, speed: 0, colour: 0x5fdccd, colourTo: 0xd2fff6, glow: true, life: 3.5, size: 0.4 },
   // Making: a puff of what is worked at each stroke (tinted to its stuff's debris), a glint as the thing is done (tinted toward what was made)
   // Hands at brief deeds (content/posturesDeeds.ts): earth off a spade, seed from a fist, dust under a stamp; and a bucketful in the air
+  stoked: { kind: 'spark', count: 22, speed: 1.6, colour: 0xffc060, colourTo: 0xc04010, glow: true, life: 1.1, size: 0.04 },
+  fireOut: { kind: 'smoke', count: 7, speed: 0.4, colour: 0x8a8680, colourTo: 0x4a4844, life: 2.4, size: 0.16 },
   clods: { kind: 'crumb', count: 9, speed: 2.2, colour: 0x5a4430, colourTo: 0x8a6c4a, life: 0.9, size: 0.07 },
   seeds: { kind: 'crumb', count: 12, speed: 1.8, colour: 0xc8a860, colourTo: 0xe8d090, life: 0.8, size: 0.03 },
   stampDust: { kind: 'dust', count: 4, speed: 0.5, colour: 0x9a8a70, colourTo: 0xb8a888, life: 0.6, size: 0.05 },
@@ -89,6 +93,8 @@ export const EFFECTS: Record<string, BurstDef> = {
   frozenGlint: { kind: 'frost', count: 1, speed: 0, colour: 0xf0faff, glow: true, life: 0.5, size: 0.09 },
   chilledBody: { kind: 'frost', count: 1, speed: 0, colour: 0xd2f0ff, glow: true, life: 0.6, size: 0.06 },
   ember: { kind: 'spark', count: 1, speed: 0, colour: 0xffbe5a, glow: true, life: 0.15, size: 0.07 },
+  rinse: { kind: 'water', count: 5, speed: 0.7, colour: 0x8a1a16, colourTo: 0xb87a78, life: 0.7, size: 0.05 },
+  rinsed: { kind: 'water', count: 9, speed: 1, colour: 0xbcd8f2, colourTo: 0xf0f8ff, life: 0.7, size: 0.05 },
   rainSplash: { kind: 'water', count: 1, speed: 0, colour: 0xbed2f0, life: 0.18, size: 0.05 },
 };
 
@@ -100,6 +106,8 @@ export const EVENT_PUFFS: readonly EventPuffDef[] = [
   { on: 'doorToggled', burst: 'doorDust', tile: true, z: 0.05, spread: 0.8 },
   { on: 'doorToggled', burst: 'doorDust', tile: true, z: 1.9, spread: 0.8, count: 0.5, speed: 0.4 },
   { on: 'doorJammed', burst: 'doorDust', tile: true, z: 1, spread: 0.8, tall: 1.4, count: 0.6 },
+  { on: 'rinsed', burst: 'rinse', z: 0.7, hand: 0.25, spread: 0.4, tall: 0.5, where: { clean: false } },
+  { on: 'rinsed', burst: 'rinsed', z: 0.8, hand: 0.25, spread: 0.4, tall: 0.6, where: { clean: true } },
   { on: 'poured', burst: 'flung', z: 0 },
   { on: 'containerOpened', burst: 'lidDust', z: 0.6, spread: 0.5 },
   { on: 'unlocked', burst: 'lockGlint', z: 0.9 },

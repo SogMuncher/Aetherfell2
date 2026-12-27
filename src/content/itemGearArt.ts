@@ -10,15 +10,18 @@ import type { ArtDef, ArtId, ArtPart, Vec3 } from '../types';
  * Worn on a body the same features show through content/itemWornArt.ts.
  */
 
-const ARMOUR = { shell: ['@leather'], seam: ['#3a2a1c'], trim: ['@brass'], rune: ['@aether'] };
+const ARMOUR = { shell: ['@leather'], seam: ['#3a2a1c'], trim: ['@brass'], rune: ['@aether'], ribbon: ['#b8323a'] };
 /** The dark of an opening: a visor slit, a neck hole. */
 const SLIT = '#141210';
 
 /** Features a make or the item switches on (none by chance). */
-const MADE = Object.fromEntries(['plate', 'rune', 'hood', 'brim', 'bands', 'quilt', 'scales', 'studs', 'edged', 'nasal', 'visor', 'crest', 'skirt'].map((f) => [f, 0]));
+const MADE = Object.fromEntries(['plate', 'rune', 'hood', 'brim', 'bands', 'quilt', 'scales', 'studs', 'edged', 'nasal', 'visor', 'crest', 'skirt', 'ribbon'].map((f) => [f, 0]));
+
+/** A bow of ribbon tied on (someone's own piece: content/tales.ts). */
+const RIBBON: readonly ArtPart[] = ([[0.1, 0.52, 20], [0.17, 0.52, -20], [0.12, 0.44, 78], [0.155, 0.43, 100]] as const).map(([x, y, tilt]) => ({ shape: 'box', at: [x, y, 0.27], size: [0.034, 0.013, 0.008], tilt, color: 'ribbon', surface: 'cloth', feature: 'ribbon' }));
 
 function armour(parts: ArtPart[], metres: number): ArtDef {
-  return { metres, colors: ARMOUR, features: MADE, variants: 1, views: 1, parts };
+  return { metres, colors: ARMOUR, features: MADE, variants: 1, views: 1, parts: [...parts, ...RIBBON] };
 }
 
 const dot = (at: Vec3, r: number, color: string, feature: string): ArtPart => ({ shape: 'ball', at, size: [r, r, r * 0.6], color, surface: 'metal', feature });

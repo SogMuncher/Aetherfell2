@@ -13,7 +13,7 @@ function weapon(name: string, p: Partial<WeaponStats> & Pick<WeaponStats, 'damag
 /** Inventory goods. A new potion, food, throwable or tool is just a new entry here; weapons and armour are gear (content/gear.ts). */
 export const ITEMS: Record<ItemId, ItemDef> = {
   coin: { name: 'Silver coin', category: 'currency', weight: 0.01, value: 1, tint: 0xd8d8e8 },
-  healingDraught: { name: 'Healing draught', category: 'potion', weight: 0.3, value: 12, tint: 0xd04040, use: [{ type: 'heal', amount: 45 }] },
+  healingDraught: { name: 'Healing draught', category: 'potion', weight: 0.3, value: 12, tint: 0xd04040, channel: 24, use: [{ type: 'heal', amount: 5 }, { type: 'knit', share: 0.3 }, { type: 'status', id: 'mending', ticks: 160 }] },
   manaTonic: { name: 'Aether tonic', category: 'potion', weight: 0.3, value: 14, tint: 0x4070e0, look: { sparkle: true, glow: 0xb0d0ff }, use: [{ type: 'restore', stat: 'mana', amount: 45 }] },
   antidote: { name: 'Bitterroot antidote', category: 'potion', weight: 0.2, value: 10, tint: 0x60b050, use: [{ type: 'cure', tag: 'poison' }, { type: 'heal', amount: 5 }] },
   regrowthDraught: { name: 'Regrowth draught', category: 'potion', weight: 0.3, value: 60, tint: 0x30c890, look: { sparkle: true, glow: 0xa0ffd0 }, use: [{ type: 'regrow', count: 1 }, { type: 'cure', tag: 'wound' }, { type: 'heal', amount: 10 }] },
@@ -154,7 +154,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   /** Use it facing a drop: tied at the edge it hangs to the floor below for anyone to climb; take it back from its foot. */
   rope: { name: 'Rope', category: 'tool', weight: 2.5, value: 10, tint: 0xb89a62, material: 'cloth', look: { form: 'roll' }, hangs: { thing: 'hungRope', length: 24 } },
   ...runeStones(),
-  spicedCider: { name: 'Spiced cider', category: 'food', weight: 0.4, value: 4, tint: 0xc07028, look: { form: 'vessel', body: 'jug' }, use: [{ type: 'status', id: 'warmed', ticks: 1200 }, { type: 'cure', tag: 'cold' }, { type: 'restore', stat: 'stamina', amount: 15 }, { type: 'sate', need: 'hunger', amount: 0.15 }] },
+  spicedCider: { name: 'Spiced cider', category: 'food', weight: 0.4, value: 4, tint: 0xc07028, look: { form: 'vessel', body: 'jug' }, use: [{ type: 'status', id: 'warmed', ticks: 1200 }, { type: 'status', id: 'merry', ticks: 1200 }, { type: 'cure', tag: 'cold' }, { type: 'restore', stat: 'stamina', amount: 15 }, { type: 'sate', need: 'hunger', amount: 0.15 }] },
   ...GATHERED,
 };
 

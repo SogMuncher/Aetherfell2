@@ -32,7 +32,7 @@ export const COUNTRIES: Record<string, CountryDef> = {
       yields: { farmer: [{ id: 'venison', count: 1.2 }, { id: 'whitePelt', count: 0.4 }] },
       dress: { tunic: ['#d8dce0', '#8a9098', '#5c6a78'], hat: ['#e8ecf0', '#8c7a68'], sleeve: ['#c8ccd0', '#6c7680'] },
       worth: { whitePelt: 0.5, hide: 0.6, leather: 0.7, metal: 1.8, ore: 1.6, weapon: 1.5, grain: 2, food: 1.5, wood: 1.2 },
-      wares: { trader: [{ id: 'whitePelt', count: 4 }], tailor: [{ id: 'whitePelt', count: 3 }] },
+      wares: { trader: [{ id: 'whitePelt', count: 4 }], tailor: [{ id: 'whitePelt', count: 3 }, { id: 'gear:tunic:whiteFur:common', count: 1 }, { id: 'gear:cap:whiteFur:common', count: 1 }, { id: 'gear:wraps:whiteFur:common', count: 1 }, { id: 'gear:leggings:whiteFur:common', count: 1 }] },
     },
   },
   desert: {

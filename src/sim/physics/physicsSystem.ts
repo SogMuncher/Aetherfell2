@@ -44,8 +44,9 @@ export function topAt(tiles: ReadonlyTiles, x: number, y: number, r: number): nu
 /** Spots round a stuck walker it may be set on, nearest first: a quarter, a half and a whole of its radius, eight ways. */
 const UNSTICK = [0.25, 0.5, 1, 2, 3].flatMap((k) => Array.from({ length: 8 }, (_, i) => ({ k, a: (i * Math.PI) / 4 })));
 
-function unstick(tiles: ReadonlyTiles, vol: ReadonlyVolume, e: Entity, r: number, clear: number, height: number, on?: number): boolean {
+function unstick(tiles: ReadonlyTiles, vol: ReadonlyVolume, e: Entity, r: number, clear: number, height: number, on?: number, most = 3): boolean {
   for (const { k, a } of UNSTICK) {
+    if (k > most) break;
     const x = e.pos.x + Math.cos(a) * r * k;
     const y = e.pos.y + Math.sin(a) * r * k;
     if ((on === undefined && topAt(tiles, x, y, r) > clear) || volumeBlocked(vol, x, y, r * 0.8, clear, e.z + height)) continue;
@@ -255,9 +256,15 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
 
   // A walker caught inside something of the 3D layer (raised round them, or put down inside a floor) climbs out on top; on a craft whose mast or rail swung into them, they are put beside it.
   if (e.actor && volumeBlocked(vol, e.pos.x, e.pos.y, d.body.radius * 0.5, e.z + (e.actor.aloft ? 0.05 : MAX_STEP), e.z + h * 0.9) && !(e.aboard != null && unstick(tiles, vol, e, d.body.radius, e.z + MAX_STEP, h, e.aboard))) {
-    e.z = e.prevZ = vol.standAt(e.pos.x, e.pos.y, e.z, h);
-    e.vz = 0;
+    const top = vol.standAt(e.pos.x, e.pos.y, e.z, h);
+    // (Never up a mast: with no room beside it they wait for some.)
+    if (e.aboard == null || top - e.z <= h) {
+      e.z = e.prevZ = top;
+      e.vz = 0;
+    }
   }
+  // Its middle clear but a shoulder in a wall or under a low floor (off a stair's side): every step would still touch it, so it is eased out beside it.
+  else if (e.actor && !e.actor.aloft && volumeBlocked(vol, e.pos.x, e.pos.y, d.body.radius * 0.8, e.z + MAX_STEP, e.z + h)) unstick(tiles, vol, e, d.body.radius, e.z + MAX_STEP, h, e.aboard ?? undefined, 1);
   const floor0 = floorUnder(ctx, vol, e, d);
   const onGround0 = e.z <= floor0 + 0.05;
   // A big beast is as wide against trees and rocks as against walls (and as its own steering feels for): it fits a gap one square wide.

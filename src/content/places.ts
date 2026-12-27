@@ -25,6 +25,7 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   arson: { safety: -0.1, standing: -0.4, wanted: true, told: '{by} set fire to our town {when}. We saw it with our own eyes.' },
   trespass: { standing: -0.05, wanted: true, told: '{by} was found lying in one of our beds {when}, bold as you like.' },
   fined: { wanted: true },
+  colours: { standing: -0.05, wanted: true, told: '{by} walked in here {when} wearing raider red and would not take it off.' },
   paid: { standing: 0.08, wanted: false, told: '{by} paid what they owed the watch {when}.' },
   paidFor: { standing: 0.1, told: '{by} paid off a friend\'s fine {when}. Decent of them.' },
   pointed: { standing: 0.06, told: '{by} turned their own friend in to the watch {when}.' },
@@ -39,6 +40,8 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   broken: { safety: -0.03, told: 'Walls of ours were smashed {when}. We are putting them up again, stone by stone.' },
   mended: { safety: 0.04, told: 'The last of the damage was mended {when}. You would never know.' },
   returned: { safety: 0.02, standing: 0.12, told: '{by} brought back {got} the raiders had taken from us {when}. Not many would.' },
+  thanked: { standing: 0.05, told: '{got} pulled {by} up off the ground, half dead, and was thanked for it {when}. That is how it should be.' },
+  thankless: { standing: -0.08, told: '{got} got {by} back on their feet, and never had so much as a thank you.' },
   handLost: { standing: -0.15, mourned: 0.4, told: '{got} went off in the pay of {by} and never came home. We heard {when}.' },
   lost: { safety: -0.05, told: '{by} went out {when} and never came back.' },
   /** Adventurers: gone through a ruin (kept on the ruin's own record), home with what they found, or not all of them home. */
@@ -83,5 +86,8 @@ export const PLACE_EVENTS: Record<string, PlaceEventDef> = {
   cameHome: { safety: 0.02, told: '{by} came home {when}. Says it is over, and sleeps better.' },
   foundDead: { told: '{look} was found dead out past the fields {when}. {by}, somebody said it was.' },
   bandBroken: { safety: 0.08, told: '{by} broke up a raider band out past the fields {when}.' },
+  gaveBack: { safety: 0.03, standing: 0.25, told: '{by} brought {got} home {when}, and would not take a coin for it.' },
+  soldBack: { standing: 0.04, told: '{by} had {got} {when}, and let the family have it. For silver.' },
+  laidBack: { safety: 0.02, standing: 0.2, told: '{by} laid {got} by our graves {when}. It is still lying there, ribbon and all.' },
   helped: { standing: 0.25, told: '{by} did us a good turn {when}.' },
 };

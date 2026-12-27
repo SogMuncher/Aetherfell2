@@ -265,7 +265,7 @@ export interface ThingDef {
   /** Their stance while its lever is let be (a rower resting on the oars). */
   rests?: string;
   /** Keeps items put into it (E opens it beside the bag). */
-  store?: { slots: number; /** Gone once emptied (a fallen bag). */ spent?: boolean; /** A place's common store (its food, wares and silver): its folk fill it and take from it by hand. */ common?: boolean };
+  store?: { slots: number; /** Gone once emptied (a fallen bag). */ spent?: boolean; /** Kept for one kind of thing (firewood). */ holds?: 'wood'; /** The thing it is once it holds at least `from` of it, fewest first. */ shows?: readonly { from: number; as: ThingId }[]; /** A place's common store (its food, wares and silver): its folk fill it and take from it by hand. */ common?: boolean };
   /** Its chain's greatest length when fitted with a `tie` (an anchor): a chain you can climb. */
   chain?: number;
   /** Chained to a craft and landed on another, it bites there and its line hauls the two together until it is picked up (sim/craft/grapnel.ts). */
@@ -313,6 +313,8 @@ export interface ThingDef {
   rings?: { note: number; far: number };
   /** Turned by hand (E) into this other thing, where it stands: a lantern shuttered or opened again. `text` is what the prompt offers. */
   turns?: { to: ThingId; text: string };
+  /** A fire that eats what is laid on it, things with this tag: `out` when it has none left, `lit` when it is given some (sim/hearthwood.ts). */
+  feeds?: { tag: string; out?: ThingId; lit?: ThingId; text: string };
   /** Drifts on the wind and does something where it lands (sparks, embers). */
   mote?: { wind: number; life: number; onLand: Effect[] };
   /**

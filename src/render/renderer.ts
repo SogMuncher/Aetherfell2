@@ -19,7 +19,7 @@ import { ViewModel, type ViewFrame } from './entities/viewModel';
 import { CameraJolt } from './cameraJolt';
 import { CameraEye } from './cameraEye';
 import { ScreenFeel } from './screenFeel';
-import { CONTENT, airChill, snowShare, swimming } from '../content';
+import { CONTENT, airChill, snowShare, swimming, unsteady, isFloored } from '../content';
 import type { Surface } from './vfx/glow';
 import { ViewGlider } from './entities/viewGlider';
 import { Particles } from './vfx/particles';
@@ -196,7 +196,7 @@ export class Renderer {
     if (me) {
       cx = lerp(me.prev.x, me.pos.x, sa);
       cy = lerp(me.prev.y, me.pos.y, sa);
-      const body = { x: cx, y: cy, z: lerp(me.prevZ, me.z, sa), onGround: !!me.actor?.onGround, vz: me.vz, speed: Math.hypot(me.vel.x, me.vel.y), carried: me.aboard !== undefined || me.ride !== undefined || me.seat !== undefined, downed: (me.player?.downed ?? 0) > 0 || !!me.player?.rest, swim: swimming(tiles, cx, cy, me.z), low: me.seat !== undefined ? CONTENT.rules.riding.eye : me.actor?.crouch ? CONTENT.rules.crouch.height : 1 };
+      const body = { x: cx, y: cy, z: lerp(me.prevZ, me.z, sa), onGround: !!me.actor?.onGround, vz: me.vz, speed: Math.hypot(me.vel.x, me.vel.y), carried: me.aboard !== undefined || me.ride !== undefined || me.seat !== undefined, downed: isFloored(CONTENT, me) || !!me.player?.rest, swim: swimming(tiles, cx, cy, me.z), low: me.seat !== undefined ? CONTENT.rules.riding.eye : me.actor?.crouch ? CONTENT.rules.crouch.height : 1 };
       const eye = this.eye.step(body, f.dt, CONTENT.viewFeel.eye, this.options.bob ? 1 : 0);
       cz = eye.z;
       this.steadyEye.x = cx;
@@ -214,14 +214,16 @@ export class Renderer {
     const side = me && this.options.tilt && !((me.player?.downed ?? 0) > 0) ? me.vel.y * Math.cos(f.yaw) - me.vel.x * Math.sin(f.yaw) : 0;
     const want = Math.max(-1, Math.min(1, side / LEAN.full)) * LEAN.max;
     this.lean += (want - this.lean) * (1 - Math.exp(-f.dt * LEAN.rate));
+    // A dazed or giddy body cannot hold its head still: the view wanders where the blows will really go.
+    const sway = me ? unsteady(CONTENT, me, state.tick + sa) : 0;
     const cam: Camera = {
       x: cx,
       y: cy,
       z: cz,
-      yaw: f.yaw + jolt.yaw,
+      yaw: f.yaw + jolt.yaw + sway,
       // The look's up/down is a slope on screen (camBasis), not an angle: near level, a radian is 1 / (1.24 tan(fov/2)) of it.
       pitch: f.pitch + jolt.pitch / (1.24 * Math.tan((this.options.fovDegrees * Math.PI) / 360)),
-      roll: this.lean + jolt.roll + this.downRoll,
+      roll: this.lean + jolt.roll + this.downRoll + sway * 0.8,
     };
     const p = project(cam, vp.width, vp.height, 0.5 / Math.tan((this.options.fovDegrees * Math.PI) / 360));
     this.lastProjection = p;

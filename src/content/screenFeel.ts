@@ -17,10 +17,14 @@ export const SCREEN_FEEL: ScreenFeelDef = {
   cold: {
     /** The land's chill (sim/world/feltCold landChill: under a sky, colder at night) where frost starts and where it is full; wet makes it bite `wet` times as hard. Snowfields by day give a little at the corners, by night or soaked much more. */
     start: 0.15, full: 0.6, wet: 1.6,
+    /** Share of the land's chill in a room with no fire. */
+    indoors: 0.5,
     /** Frost straight from being chilled or frozen through. */
     statuses: { chilled: 0.6, frozen: 1 },
     /** Fire within `reach` metres warms you (close counts most); `warmed` (a hot drink) keeps frost off. */
     reach: 7, perFire: 0.8, warmStatus: 'warmed',
+    /** How much of the cold each part of the body lets in when bare: what is worn there (its resistance to cold) keeps that share out. */
+    worn: { torso: 0.4, legs: 0.25, head: 0.2, arms: 0.15 },
     /** Frost creeps in slowly, melts faster (share per second), and never covers more than `most`. */
     creep: 0.06, melt: 0.25, most: 0.85,
     /** Crystal size (more = finer), whiteness of the frost, its colour. */
@@ -29,7 +33,7 @@ export const SCREEN_FEEL: ScreenFeelDef = {
     every: 0.25,
   },  weary: {
     /** How worn each need status leaves you (the worst counts); starving, exhausted and freezing weigh most. */
-    statuses: { hungry: 0.2, tired: 0.25, shivering: 0.15, starving: 0.6, exhausted: 0.7, freezing: 0.5 },
+    statuses: { hungry: 0.2, tired: 0.25, shivering: 0.15, starving: 0.6, exhausted: 0.7, freezing: 0.5, dazed: 0.75, giddy: 0.35 },
     rise: 0.3, fall: 0.6,
     /** Colour drained at full, dark edge strength and how far in it reaches, and its slow breathing (breaths a minute). */
     drain: 0.4, edge: 0.55, reach: 0.3, breath: 9,

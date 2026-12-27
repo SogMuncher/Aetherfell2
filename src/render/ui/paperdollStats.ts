@@ -39,6 +39,7 @@ export function dollStats(e: Entity): string {
     .filter(([, t]) => t > 0)
     .map(([id, t]) => `<span class="doll-status">${esc(CONTENT.statuses[id]?.name ?? id)}${CONTENT.statuses[id]?.lasting ? '' : ` <small>${Math.ceil(t / 20)}s</small>`}</span>`)
     .join('');
+  const scars = (p.scars ?? []).map((s) => `<div>${esc(CONTENT.gear.regions[s.part]?.name ?? s.part)} <small class="dim">${s.by ? `${esc(s.by)}, ` : ''}day ${s.day}</small></div>`).join('');
   const load = stackWeight(bagOf(e)) + wornWeight(CONTENT, e.worn);
   const limit = carryLimit(CONTENT, sheet);
   return `<div class="doll-name">${esc(p.name)}</div>
@@ -49,5 +50,6 @@ export function dollStats(e: Entity): string {
     <div class="dim">${esc(hand)}</div>
     <div class="${load > limit ? 'heavy' : 'dim'}">Load ${load.toFixed(1)} / ${limit} kg</div>
     <h3>Skills</h3>${skills}
-    <h3>Afflictions</h3><div>${afflictions || '<span class="dim">none</span>'}</div>`;
+    <h3>Afflictions</h3><div>${afflictions || '<span class="dim">none</span>'}</div>${scars ? `
+    <h3>Scars</h3>${scars}` : ''}`;
 }

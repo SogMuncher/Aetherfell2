@@ -8,6 +8,8 @@ import { settleFilms } from './films';
 import { usePortal, walkWays } from './portal';
 import { openWater, splash } from '../splash';
 import { act } from '../acting';
+import { raiseUp } from '../rescue';
+import { feedsOn, lay } from '../hearthwood';
 import { lieDown } from '../rest';
 
 const HEAT: readonly Effect[] = [{ type: 'heat', amount: 1 }];
@@ -198,14 +200,8 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       if (!t || !pl) continue;
       // Reviving a downed friend.
       if (t.player && t.player.downed > 0) {
-        t.player.downed = 0;
-        // Back on their feet whole: lost limbs grow back.
-        delete t.severed;
-        delete t.limbHarm;
-        t.hp = Math.round(t.maxHp * 0.35);
-        t.invuln = 40;
-        // Patched up, as waking alone leaves you: no fire or bleeding left to put you straight back down.
-        t.status = {};
+        raiseUp(ctx, t, content.rules.after.rescue.hp);
+        if (pl.player) act(state, pl, 'uplift', 1);
         ctx.emit({ type: 'notice', player: t.id, text: `${pl.player?.name ?? 'A friend'} pulled you back to your feet.` });
         ctx.emit({ type: 'journal', text: `${pl.player?.name ?? 'Someone'} revived ${t.player.name}.` });
         continue;
@@ -226,6 +222,16 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       if (tdef.turns) {
         t.def = tdef.turns.to;
         ctx.emit({ type: 'latch', x: t.pos.x, y: t.pos.y, z: t.z });
+        continue;
+      }
+      if (tdef.feeds && t.stored && pl.actor) {
+        const wood = pl.actor.inventory.find((s) => feedsOn(ctx, t, s.id));
+        if (!wood) ctx.emit({ type: 'notice', player: pl.id, text: 'You have no wood to lay on it.' });
+        else if (removeItem(pl.actor.inventory, wood.id, 1)) {
+          act(state, pl, 'reach', 0.8);
+          lay(ctx, t, wood.id, 1);
+          if (t.site !== undefined) ctx.emit({ type: 'returned', entity: pl.id, place: t.site, item: wood.id, count: 1, x: t.pos.x, y: t.pos.y, z: t.z });
+        }
         continue;
       }
       if (tdef.store && t.stored) {

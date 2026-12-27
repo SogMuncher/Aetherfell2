@@ -48,7 +48,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     routine: { morning: ['square'], afternoon: ['square'], evening: ['tavern', 'square'], rain: ['tavern', 'home'] },
     dress: { features: ['hat'], colors: { tunic: ['#8c2e3e', '#2e6e6e', '#8c6e2e'], hat: ['#4a2e5a', '#2e3e6e'] } },
     stock: [
-      { id: 'healingDraught', count: 4 },
+      { id: 'healingDraught', count: 1 },
       { id: 'oilFlask', count: 5 },
       { id: 'bread', count: 6 },
       { id: 'antidote', count: 2 },

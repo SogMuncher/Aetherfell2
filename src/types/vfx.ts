@@ -186,6 +186,6 @@ export interface AirWarpDef {
 /** How your whole view feels when hurt or freezing (content/screenFeel.ts). */
 export interface ScreenFeelDef {
   wound: { from: number; rise: number; fall: number; drain: number; edge: number; reach: number; bpm: readonly [number, number]; pulse: number; colour: readonly [number, number, number] };
-  cold: { start: number; full: number; wet: number; statuses: Readonly<Record<string, number>>; reach: number; perFire: number; warmStatus: string; creep: number; melt: number; most: number; grain: number; cover: number; colour: readonly [number, number, number]; every: number };
+  cold: { start: number; full: number; wet: number; indoors: number; statuses: Readonly<Record<string, number>>; reach: number; perFire: number; warmStatus: string; worn: Readonly<Record<string, number>>; creep: number; melt: number; most: number; grain: number; cover: number; colour: readonly [number, number, number]; every: number };
   weary: { statuses: Readonly<Record<string, number>>; rise: number; fall: number; drain: number; edge: number; reach: number; breath: number; droop: { from: number; every: number; length: number; reach: number }; colour: readonly [number, number, number] };
 }

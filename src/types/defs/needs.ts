@@ -11,6 +11,8 @@ export interface NeedPlace {
   ease: number;
   pay?: number;
   earn?: number;
+  /** Only with a fire burning by it. */
+  fire?: true;
 }
 
 export interface NeedDef {
@@ -140,7 +142,7 @@ export interface TravelRules {
   stages: Record<NeedId, readonly { at: number; status: StatusId }[]>;
   /** The need that follows the land's chill (the frost on the screen reads the same numbers), and how fast it rises
    * toward it and falls back, per game hour. */
-  chill: { need: NeedId; rise: number; fall: number };
+  chill: { need: NeedId; rise: number; fall: number; /** The most townsfolk ever feel (they know when to go in), and the air's chill by day from which they keep indoors. */ hardy: number; bitter: number; /** Share of the cold that gets to someone hard at a job. */ work: number };
   /** Full: food that eases only needs that are all below this is refused. */
   full: number;
 }

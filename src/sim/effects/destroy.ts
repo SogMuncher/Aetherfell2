@@ -2,6 +2,7 @@
 import type { Effect, Entity, LooseStack, SimContext } from '../../types';
 import { gather, itemDef, rollLoot, thingDef } from '../../content';
 import { alight } from '../heldReact';
+import { fellTale } from '../tales';
 
 export const DOWNED_TICKS = 20 * 30;
 
@@ -19,7 +20,7 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
     }
     // Only a traveller in this world with you can come and get you up; alone, you wake in the nearest town you have found (or by the road).
     const friend = Object.values(state.players).some((id) => id !== e.id && state.entities.get(id)?.player);
-    ctx.emit({ type: 'notice', player: e.id, text: friend ? 'You are down! A friend can revive you (E), or you will wake somewhere safe.' : 'You are down! You will wake somewhere safe.' });
+    ctx.emit({ type: 'notice', player: e.id, text: friend ? 'You are down! A friend can revive you (E), and anyone near who thinks well of you may come.' : 'You are down! Anyone near who thinks well of you may come; if nobody does, you will wake somewhere safe.' });
     ctx.emit({ type: 'journal', text: `${e.player.name} was struck down.` });
     return;
   }
@@ -37,10 +38,12 @@ export function destroy(ctx: SimContext, e: Entity, src: Entity | null): void {
   if (od?.effects?.length) area(od.radius ?? 1, od.effects);
   // Whatever was burning leaves its fire behind (an oil barrel bursts into a pool of flame).
   if ((e.status.burning ?? 0) > 0) area(1.2, [{ type: 'heat', amount: 1 }]);
-  const drops: LooseStack[] = od?.loot ? rollLoot(content, od.loot, ctx.rng, e.deep) : [];
-  if (def.container && e.container && !e.container.opened) drops.push(...rollLoot(content, def.container.loot, ctx.rng, e.deep));
+  // (Smashed open it gives what opening it would have, once; already emptied, nothing.)
+  const holds = def.container && e.container ? (e.container.opened ? undefined : def.container.loot) : od?.loot;
+  const drops: LooseStack[] = holds ? rollLoot(content, holds, ctx.rng, e.deep) : [];
   // Whatever it wore or held may be found on it.
   for (const id of [...Object.values(e.worn ?? {}), ...(e.actor?.weapon && !itemDef(content, e.actor.weapon)?.burns ? [e.actor.weapon] : []), ...(e.actor?.sheathed ? [e.actor.sheathed] : [])]) if (ctx.rng.chance(content.gear.rules.dropChance)) drops.push({ id, count: 1 });
+  if (e.actor) fellTale(ctx, e, state.entities.get(state.queues.kills.at(-1)?.killer ?? -1), drops);
   // Broken or butchered, its stuff yields to whoever did it (hide to a knife, planks to an axe).
   const yd = def.material ? content.materials[def.material]?.yield : undefined;
   const by = killer >= 0 ? state.entities.get(killer) : undefined;

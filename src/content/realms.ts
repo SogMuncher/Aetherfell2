@@ -35,20 +35,20 @@ export const REALMS: Record<RealmId, RealmDef> = {
     air: { count: 180, colour: [150, 140, 120], alpha: 0.5, drift: [0.05, 0.03, -0.04], box: 14, size: 1 },
     // In every hall; each biome (content/underBiomes.ts) and each room adds its own.
     scatter: [
-      { thing: 'chest', chance: 0.25, at: 'middle' },
+      { thing: 'chest', chance: 0.06, at: 'middle', robbed: 0.3 },
       { thing: 'oilBarrel', chance: 0.15, at: 'corner' },
       { thing: 'crate', chance: 0.2, at: 'wall' },
       { thing: 'seep', chance: 0.1, at: 'any' },
       // Under the places above: the greater halls hold more, and are guarded. Risk and reward.
-      { thing: 'chest', chance: 0.8, at: 'middle', under: ['ruin', 'stones', 'city', 'hamlet'] },
-      { thing: 'urn', chance: 0.7, at: 'wall', under: ['village', 'haven', 'farmstead', 'hamlet', 'city'] },
+      { thing: 'chest', chance: 0.35, at: 'middle', robbed: 0.4, under: ['ruin', 'stones', 'city', 'hamlet'] },
+      { thing: 'urn', chance: 0.35, at: 'wall', under: ['village', 'haven', 'farmstead', 'hamlet', 'city'] },
       { thing: 'crate', chance: 0.6, at: 'wall', under: ['village', 'city', 'watchtower'] },
       { thing: 'hexer', chance: 0.55, at: 'corner', under: ['stones'] },
       { thing: 'raider', chance: 0.5, at: 'corner', under: ['hamlet'] },
       // Cellars under farms and villages: rats after the stores above.
       { thing: 'caveRat', chance: 0.4, at: 'wall', under: ['village', 'watchtower'] },
       // Far from any way out: vaults that want a key, and those who keep the keys.
-      { thing: 'ruinChest', chance: 0.3, at: 'middle', deep: 0.5 },
+      { thing: 'ruinChest', chance: 0.07, at: 'middle', deep: 0.5 },
       { thing: 'raider', chance: 0.35, at: 'corner', deep: 0.4 },
       { thing: 'hexer', chance: 0.3, at: 'corner', deep: 0.6 },
       // Deeper still the bands grow, covens gather, and the blind hunters keep the dark.

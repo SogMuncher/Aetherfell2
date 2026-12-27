@@ -8,7 +8,7 @@ import { shapeId } from '../src/content/shapes';
 import { tileCode } from '../src/content/tiles';
 import { limbAlone, withoutLost } from '../src/render/entities/limbArt';
 import { outfitted } from '../src/render/entities/gearArt';
-import { check, failures, spawner, world } from './smokeKit';
+import { check, failures, run, spawner, world } from './smokeKit';
 
 const regions = CONTENT.gear.regions;
 /** A blow from beside `e` of `amount`, whose strongest possible version would have been `full` times as strong. */
@@ -50,7 +50,7 @@ for (const raised of [false, true]) {
     const s = make('raider', 14 + (i % 10), -10 + Math.floor(i / 10) * 2);
     const w = make('raider', 30 + (i % 10), -10 + Math.floor(i / 10) * 2);
     // Near the end but not at it: only then may a head go.
-    for (const e of [s, w]) { e.maxHp = 1000; e.hp = 300; worn(e); }
+    for (const e of [s, w]) { e.maxHp = 1000; e.hp = 300; worn(e); e.status.dazed = 100; }
     blow(sim, s, 30, 1);
     blow(sim, w, 30, 12);
     strong.push(s);
@@ -66,6 +66,11 @@ for (const raised of [false, true]) {
   const hale: Entity[] = [];
   for (let i = 0; i < 50; i++) { const e = make('raider', 14 + (i % 10), 14 + Math.floor(i / 10) * 2); e.hp = e.maxHp = 1000; worn(e); blow(sim, e, 30, 1); hale.push(e); }
   sim.step();
+  // Near its end but not reeling yet: the first blow on the head only dazes, however hard; the next may take it.
+  const warned: Entity[] = [];
+  for (let i = 0; i < 30; i++) { const e = make('raider', 14 + (i % 10), 26 + Math.floor(i / 10) * 2); e.maxHp = 1000; e.hp = 300; worn(e); sim.state.queues.effects.push({ target: { kind: 'entity', id: e.id }, effects: [{ type: 'damage', amount: 30, kind: 'cut' }], source: null, from: { x: e.pos.x - 1, y: e.pos.y }, full: 1, aim: 'head' }); warned.push(e); }
+  sim.step();
+  check(`nobody loses their head before they have been dazed by a blow (${where})`, warned.every((e) => !e.severed && (e.status.dazed ?? 0) > 0));
   check(`a hale body keeps its head (${where})`, hale.every((e) => !e.severed?.['head']) && hale.some((e) => e.severed));
   check(`losing an arm drops the weapon (${where})`, armless.length > 0 && armless.every((e) => !e.actor?.weapon));
   sim.step();
@@ -102,7 +107,7 @@ for (const raised of [false, true]) {
   const fresh = (x: number): Entity => { const e = make('raider', x, 8); e.hp = e.maxHp = 1000; e.worn = {}; return e; };
   const onLimb = fresh(54);
   const onBody = fresh(56);
-  sim.state.queues.effects.push({ target: { kind: 'entity', id: onLimb.id }, effects: [{ type: 'damage', amount: 40, kind: 'cut' }], source: null, from: { x: onLimb.pos.x - 1, y: onLimb.pos.y }, swing: 'left' });
+  sim.state.queues.effects.push({ target: { kind: 'entity', id: onLimb.id }, effects: [{ type: 'damage', amount: 40, kind: 'cut' }], source: null, aim: 'arms', from: { x: onLimb.pos.x - 1, y: onLimb.pos.y }, swing: 'left' });
   sim.state.queues.effects.push({ target: { kind: 'entity', id: onBody.id }, effects: [{ type: 'damage', amount: 40, kind: 'blunt' }], source: null, from: null });
   sim.step();
   const limbHit = Object.keys(onLimb.limbHarm ?? {}).length > 0;
@@ -125,6 +130,31 @@ for (const raised of [false, true]) {
   check(`most fights take a limb before the kill (${where})`, maimed > fights * 0.45, `${maimed} of ${fights}`);
 }
 
+// Battered limbs are felt: legs limp, arms shake and are slow, both ease with rest and a bandage; a draught mends slowly and a second one swims in the head.
+{
+  const { sim, me } = world();
+  worn(me);
+  const spot = (): number => { const x = me.pos.x; me.player!.input.forward = 1; for (let i = 0; i < 40; i++) sim.step(); me.player!.input.forward = 0; return Math.abs(me.pos.x - x); };
+  for (let i = 0; i < 25; i++) sim.step();
+  check('battered limbs limp and shake', (me.status.limping ?? 0) > 0 && (me.status.shaky ?? 0) > 0, Object.keys(me.status).join());
+  const hurt = spot();
+  sim.state.queues.effects.push({ target: { kind: 'entity', id: me.id }, effects: [{ type: 'knit', share: 0.5 }], source: null, from: null });
+  for (let i = 0; i < 60; i++) sim.step();
+  check('a bandage eases them', !me.status.limping && !me.status.shaky && !!me.limbHarm);
+  const well = spot();
+  check('a limping traveller is slower', hurt < well * 0.9, `${hurt.toFixed(1)} m, ${well.toFixed(1)} m`);
+  me.hp = 20;
+  me.actor!.inventory.push({ id: 'healingDraught', count: 2 });
+  const drink = (): void => { run(sim, 1, { useItem: 'healingDraught' }); run(sim, 1); for (let i = 0; i < 30; i++) sim.step(); };
+  drink();
+  const soon = me.hp;
+  check('a draught does not undo a wound at once', soon < 45 && (me.status.mending ?? 0) > 0, `${soon}`);
+  drink();
+  const seen = new Set<number>();
+  for (let i = 0; i < 60; i++) { sim.step(); seen.add(Math.round((me.angle - me.player!.input.yaw) * 100)); }
+  check('a second on top of it makes the head swim, and the aim with it', (me.status.giddy ?? 0) > 0 && seen.size > 4, `${seen.size}`);
+}
+
 // Wounds show: a hurt limb's picture is smeared, an unhurt one is not.
 {
   const { sim } = world();
@@ -136,7 +166,7 @@ for (const raised of [false, true]) {
   check('a hurt limb is drawn bloodied', !!hurt && hurt.def.parts.some((p) => p.stain && p.stain.share > 0) && !(clean?.def.parts.some((p) => p.stain)));
 }
 
-// A traveller alone, down with a lost arm, wakes at the road whole (as a friend's revive would leave them).
+// A traveller alone, down with a lost arm, wakes still without it: only a healer's work grows it back.
 {
   const { sim, me } = world();
   me.severed = { arms: 1 };
@@ -146,7 +176,7 @@ for (const raised of [false, true]) {
   sim.step();
   const wasDown = (me.player?.downed ?? 0) > 0;
   for (let i = 0; i < 20 * 31 && (me.player?.downed ?? 0) > 0; i++) sim.step();
-  check('a traveller who wakes at the road alone has their lost limbs back', wasDown && (me.player?.downed ?? 1) === 0 && !me.severed && !me.limbHarm);
+  check('a traveller who wakes at the road alone is still short an arm', wasDown && (me.player?.downed ?? 1) === 0 && me.severed?.['arms'] === 1);
 }
 
 // Pictures leave a lost limb out, and can paint it alone.

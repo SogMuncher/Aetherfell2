@@ -39,6 +39,8 @@ function personalFeelings(ctx: SimContext): void {
   }
 }
 
+const hunts = (ctx: SimContext, thing: string): boolean => !!ctx.content.brains[thingDef(ctx.content, thing).brain ?? '']?.behaviours.some((b) => b.do === 'charge' || (b.do === 'hunt' && !b.upTo));
+
 /**
  * The living world: wildlife comes out of the herds of the land around the party (sim/herds.ts) by habitat and time of
  * day, and goes back to them out of everyone's way, and factions remember what the party did. (Daily routines are a brain behaviour: sim/ai.)
@@ -146,6 +148,8 @@ export const ecologySystem: SimSystem = (ctx: SimContext) => {
         if (count >= cap * w || roll() > w) continue;
       }
       if (h.clear !== undefined && state.locations.some((l) => livedIn(ctx.content.sites[l.kind]) && Math.hypot(l.pos.x - x, l.pos.y - y) < l.radius + (h.clear ?? 0))) continue;
+      // Nobody's first steps in the world are among beasts that would eat them.
+      if (hunts(ctx, h.thing) && players.some((o) => o.player && Math.hypot(o.player.respawn.x - x, o.player.respawn.y - y) < H.camp)) continue;
       const [lo, most] = night ? h.nightGroup : h.group;
       const pack = Math.min(left, lo + Math.floor(roll() * (most - lo + 1)));
       const body = thingDef(ctx.content, h.thing);

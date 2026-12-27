@@ -192,7 +192,7 @@ export const CREATURES: Record<ThingId, ThingDef> = {
     health: { hp: 200, armor: 3 },
     faction: 'sleuth',
     actor: { motion: 'quadruped', speed: 5.4, weapon: natural('Claws', 15, 'cut', 1.7, { push: 3.5 }) },
-    brain: 'rooter',
+    brain: 'bruin',
     onDestroy: { loot: 'bear' },
     despawn: 140,
     sprite: 'bear',

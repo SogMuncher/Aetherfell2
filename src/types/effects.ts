@@ -1,6 +1,7 @@
 import type { Vec2 } from './math';
 import type { SwingDir } from './input';
 import type { FactionId, RealmId, StatusId, ThingId } from './defs';
+import type { BodyRegionId } from './gear';
 
 /** Kinds of harm. Materials scale each one (stone shrugs off cuts, wood hates fire). */
 export type DamageKind = 'cut' | 'blunt' | 'pierce' | 'fire' | 'cold' | 'poison' | 'fall' | 'magic' | 'shock' | 'sonic' | 'want';
@@ -17,6 +18,8 @@ export type Effect =
   | { type: 'restore'; stat: 'mana' | 'stamina'; amount: number }
   /** Grows back this many lost limbs. */
   | { type: 'regrow'; count: number }
+  /** Eases this share of what each hurt limb has taken (rest, a bandage). */
+  | { type: 'knit'; share: number }
   /** Eases one of a person's needs (food sates hunger). */
   | { type: 'sate'; need: string; amount: number }
   | { type: 'status'; id: StatusId; ticks: number }
@@ -65,6 +68,8 @@ export interface EffectRequest {
   ran?: readonly number[];
   /** Melee swing direction, so guards and parries can match it. */
   swing?: SwingDir | null;
+  /** The body part it lands on, whatever the way it was swung (tusks go for the legs). */
+  aim?: BodyRegionId;
   /** The melee swing's analog angle (radians, see SwingDir): what it blends by (hitstun, where it lands). */
   angle?: number;
   /** How wound-up a melee blow was, 0 (a tap) .. 1 (fully charged): more hitstop, hitstun and guard-breaking. */

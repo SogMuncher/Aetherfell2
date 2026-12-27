@@ -1,11 +1,12 @@
 // What a place's folk say of their own town's record and how the place feels now
 import type { Entity, PlaceEvent, SimContext } from '../../types';
 import { standingOf } from '../../types';
-import { fillText, itemDef, knowsOf } from '../../content';
+import { fillText, looksLike, itemDef, knowsOf } from '../../content';
 import { wealthRound } from '../racks';
-import { journal, learn } from '../scoreMarks';
+import { journal, learn, travellerNamed } from '../scoreMarks';
 import { markCamp } from '../campMarks';
 import { homeBook, homeOf, homeRealm } from '../homes';
+import { knownTo } from '../looks';
 
 /** An event of the speaker's place in their words, and the event. */
 export interface PlaceTold {
@@ -21,12 +22,19 @@ export function placeNews(ctx: SimContext, npc: Entity, roll: number, asker?: En
   if (!loc || !b) return null;
   const keep = knowsOf(content, npc).keep;
   const fresh = b.log.filter((e) => state.weather.day - e.day <= content.rules.places.fresh * keep && content.places[e.what]?.told);
+  // A stranger's deed is told by how they looked, unless this one knows the face.
+  const seenAs = (e: PlaceEvent): string | undefined => {
+    const doer = e.look && content.places[e.what]?.wanted ? travellerNamed(state, e.by ?? '') : undefined;
+    return doer && !npc.ai?.faces?.includes(doer.id) && !(doer === asker && knownTo(ctx, npc, doer)) ? e.look : undefined;
+  };
   const words = (e: PlaceEvent): string => {
     const when = content.talk.gossip.when[Math.min(2, Math.max(0, state.weather.day - e.day))] ?? '';
-    const text = fillText(content.places[e.what]?.told ?? '', { by: e.by ?? 'someone', when, place: loc.name, look: e.look ?? 'someone', whom: e.whom ?? 'someone', got: e.got ?? 'something', fear: e.fear ?? 'trouble' });
+    const text = fillText(content.places[e.what]?.told ?? '', { by: seenAs(e) ?? e.by ?? 'someone', when, place: loc.name, look: e.look ?? 'someone', whom: e.whom ?? 'someone', got: e.got ?? 'something', fear: e.fear ?? 'trouble' });
     const taken = content.places[e.what]?.take ? Object.keys(b.missing ?? {}).slice(0, 3).map((id) => (itemDef(content, id)?.name ?? id).toLowerCase()) : [];
     const lost = taken.length ? ` ${fillText(content.talk.after.missing, { taken: taken.join(' and ') })}` : '';
-    return text.charAt(0).toUpperCase() + text.slice(1) + lost;
+    // Told to someone who fits the look, whoever they turn out to be.
+    const like = seenAs(e) && asker?.player && looksLike(content, b.looks?.[e.by ?? '']?.marks ?? ['?'], asker) ? content.talk.law.like : '';
+    return text.charAt(0).toUpperCase() + text.slice(1) + lost + like;
   };
   const mine = [...fresh].reverse().find((e) => e.whom !== undefined && e.whom === asker?.player?.name && !told.includes(`h:${words(e)}`));
   const homely = (e: PlaceEvent): boolean => !!content.places[e.what]?.homely;

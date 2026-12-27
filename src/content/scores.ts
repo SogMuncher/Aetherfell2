@@ -96,6 +96,7 @@ export const SCORES: ScoreRules = {
     },
   },
   // Stained linen over a cut, a deep bruise bound up, skin burnt black, frost's dead white, a festering green, magic's violet weal.
+  scarred: 'scarred',
   scars: { cut: ['#a89a80', '#96765e'], pierce: ['#a08870', '#8e5a4a'], blunt: ['#b4a88c', '#8a8070'], fire: ['#3a221c', '#2e1c1a'], shock: ['#4a2e3a', '#3a2630'], cold: ['#b8ccd8', '#a4bccc'], poison: ['#6a7a3a', '#586a38'], magic: ['#7a5a9c', '#6a4c8e'] },
   group: 'loner',
   names: 'given',

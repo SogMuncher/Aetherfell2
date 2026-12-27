@@ -42,6 +42,7 @@ export function promptText(state: SimState, e: Entity): string {
     else if (d.linked?.press) text = `${aOr(name)} ${name}. It sinks under enough weight.`;
     else if (d.rings) text = `<kbd>E</kbd> Ring the ${name}`;
     else if (d.turns) text = `<kbd>E</kbd> ${esc(d.turns.text)}`;
+    else if (d.feeds && best.stored) text = `<kbd>E</kbd> ${esc(d.feeds.text)}`;
     else if (d.station) text = `<kbd>E</kbd> ${esc(d.station.text)}`;
     else if (d.moors) text = `<kbd>E</kbd> ${best.tether ? 'Cast off' : 'Tie up the boat'}`;
     else if (d.store) text = `<kbd>E</kbd> Open the ${name}`;

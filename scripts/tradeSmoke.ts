@@ -47,9 +47,10 @@ for (const raised of [false, true]) {
   const feel0 = feelingOf(s.factions, inn, me);
   deal([{ id: coin, count: Math.floor(bread * 0.3) }], [{ id: 'bread', count: 1 }]);
   check(`a poor offer is refused${where}`, countItem(bagOf(me), 'bread') === 0 && countItem(bagOf(me), coin) === 500);
-  const purse = countItem(bagOf(inn), coin);
+  const silver = (): number => countItem(bagOf(inn), coin) + countItem(inn.npc?.stock ?? [], coin);
+  const purse = silver();
   deal([{ id: coin, count: bread }], [{ id: 'bread', count: 1 }]);
-  check(`a fair offer buys it${where}`, countItem(bagOf(me), 'bread') === 1 && countItem(bagOf(inn), coin) === purse + bread);
+  check(`a fair offer buys it${where}`, countItem(bagOf(me), 'bread') === 1 && silver() === purse + bread);
   const four = askOf('bread') * 4;
   deal([{ id: coin, count: Math.floor(four * 0.93) }], [{ id: 'bread', count: 4 }]);
   const feel1 = feelingOf(s.factions, inn, me);

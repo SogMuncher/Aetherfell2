@@ -116,6 +116,34 @@ export function purseOf(state: SimState, c: Content, place: number): number {
   return n;
 }
 
+/** The silver a seller keeps in the till (on the rack, with their wares), out of this store; none for those who sell nothing. */
+export function tillOf(c: Content, store: Entity, f: Entity): number {
+  const T = c.rules.places.till;
+  return c.roles[f.npc?.role ?? '']?.stock.length ? Math.max(T.range[0], Math.min(T.range[1], Math.round((store.founded ?? 0) * T.share))) : 0;
+}
+
+/** What a store can spare for buying in goods: all but the last of its founding silver. */
+export const spareIn = (c: Content, store: Entity): number => Math.max(0, countItem(store.stored ?? [], c.rules.currency) - Math.ceil((store.founded ?? 0) * c.rules.places.till.keep));
+
+/** Wares on a seller's rack beyond what their trade keeps there (bought in from travellers), oldest first; with `made`, what they made for it as well. */
+export function boughtIn(c: Content, f: Entity, ways?: CountryFolk, made = false): ItemStack[] {
+  const want = new Map<ItemId, number>();
+  for (const [id, n] of rackWants(c, f, ways)) want.set(bareKind(id), Math.max(n, want.get(bareKind(id)) ?? 0));
+  if (!made) for (const id of c.roles[f.npc?.role ?? '']?.trade?.make?.recipes ?? []) {
+    const r = c.recipes[id];
+    if (r?.makes.item) want.set(bareKind(r.makes.item), Math.max(want.get(bareKind(r.makes.item)) ?? 0, (c.roles[f.npc?.role ?? '']?.trade?.make?.keep ?? 1) * (r.makes.count ?? 1)));
+  }
+  const out: ItemStack[] = [];
+  for (const s of f.npc?.stock ?? []) {
+    if (s.id === c.rules.currency) continue;
+    const k = bareKind(s.id);
+    const keep = Math.min(s.count, want.get(k) ?? 0);
+    want.set(k, (want.get(k) ?? 0) - keep);
+    if (s.count > keep) out.push({ id: s.id, count: s.count - keep });
+  }
+  return out;
+}
+
 /** How well off a place is before anyone has seen it (some towns do well, some scrape by), and in a city, by the `quarter`'s own standing (0 poor .. 1 rich). */
 export function fortuneOf(state: SimState, c: Content, place: number, quarter?: number): number {
   const [lo, hi] = c.rules.places.fortune;

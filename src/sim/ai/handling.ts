@@ -1,6 +1,6 @@
 // Brain behaviours for hands: grabbing loose items into the bag, throwing them at enemies and shooting a bow (the player's own pick-up, throw and draw).
 import type { BehaviourDef, ItemDef } from '../../types';
-import { actorHandling, chargeTicks, dirAngle, itemDef, itemWeapon, thingDef, throwSpeed } from '../../content';
+import { actorHandling, chargeTicks, dirAngle, itemDef, itemWeapon, thingDef, throwSpeed, unsteady } from '../../content';
 import { homeBook } from '../homes';
 import { type Senses, clearShot, go, isEnemy } from './senses';
 
@@ -69,7 +69,7 @@ export function shootAt(s: Senses, b: Def<'shoot'>): boolean {
   const dz = foe.e.z + thingDef(ctx.content, foe.e.def).body.height * 0.6 - (me.z + ctx.content.rules.items.looseFrom);
   // Straight at the chest, raised by the arc a full draw needs to carry that far; a steady hand, not a perfect one.
   const lift = Math.atan2(dz, flat) + 0.5 * Math.asin(Math.min(1, (ctx.content.rules.gravity * flat) / (sh.speed * sh.speed)));
-  me.angle = Math.atan2(dy, dx);
+  me.angle = Math.atan2(dy, dx) + unsteady(ctx.content, me, ctx.state.tick);
   a.aimLift = lift + ctx.rng.range(-AIM_WOBBLE, AIM_WOBBLE);
   if (!drawing) {
     const angle = dirAngle('thrust');

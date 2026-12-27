@@ -1,6 +1,6 @@
 // How a body walks, as its footfalls tell it: its own manner, what it carries, what is on its feet, a bad leg
 import type { Entity } from '../types';
-import { CONTENT, itemDef, stackWeight, wornWeight } from '../content';
+import { CONTENT, itemDef, limps, stackWeight, wornWeight } from '../content';
 import type { StepOpts } from './sfx';
 
 export function gaitOf(o: Entity | undefined): Pick<StepOpts, 'own' | 'load' | 'shod' | 'lame'> {
@@ -11,6 +11,6 @@ export function gaitOf(o: Entity | undefined): Pick<StepOpts, 'own' | 'load' | '
     own: o.id,
     load: wornWeight(CONTENT, o.worn) + (o.actor?.inventory ? stackWeight(o.actor.inventory) : 0),
     shod: shod > 0.5 ? shod : 0,
-    lame: o.status?.['lame'] !== undefined || (o.severed?.['legs'] ?? 0) > 0,
+    lame: (o.status !== undefined && limps(CONTENT, o.status)) || (o.severed?.['legs'] ?? 0) > 0,
   };
 }

@@ -28,7 +28,7 @@ export function gearId(c: GearChoice): ItemId {
 /** The choice an id stands for, if it is a well-formed gear id of things that exist (without any `@wear`). */
 export function parseGear(t: GearTables, id: ItemId): GearChoice | null {
   if (!id.startsWith(PREFIX)) return null;
-  const [core = '', mk, more] = id.slice(PREFIX.length).split('~');
+  const [core = '', mk, more] = id.slice(PREFIX.length).replace(/#\d+$/, '').split('~');
   if (more !== undefined || (mk !== undefined && !/^[1-9]\d{0,5}$/.test(mk))) return null;
   const make = mk ? Number(mk) : 0;
   const [form, material, quality, bound, extra] = core.split(':');
@@ -117,6 +117,7 @@ export function gearItem(t: GearTables, id: ItemId): ItemDef | null {
       value: Math.max(1, Math.round(f.value * mat.value * q.value * (en?.value ?? 1) * k('value'))),
       tint: mat.tint,
       material: mat.material,
+      ...(mat.side && armour ? { side: mat.side } : {}),
       durability: durabilityOf(f, mat, q, en, made),
       look: { parts: made.parts, features: made.features, grow: made.grow, shell: mat.tint, glow, sparkle: q.sheen > 0.8 || !!en, plate: Math.min(1, (f.plate + mat.plate) / 2 + 0.05), surface: mat.surface, ...(f.grip !== undefined ? { grip: f.grip } : {}) },
       ...(weapon ? { weapon } : {}),
@@ -149,7 +150,7 @@ function weighted<T>(rng: Rng, items: readonly T[], weight: (t: T) => number): T
 }
 
 /** Makes a piece of gear at random: anything the roll leaves open is chosen by how common it is. */
-export function rollGear(t: GearTables, rng: Rng, roll: GearRoll, wearShare = 1): ItemId | null {
+export function rollGear(t: GearTables, rng: Rng, roll: GearRoll, wearShare = roll.wear ? rng.range(roll.wear[0], roll.wear[1]) : 1): ItemId | null {
   const allowed = (m: GearMaterialDef, id: string): boolean => !roll.materials || roll.materials.includes(id) || roll.materials.includes(m.family);
   const forms = Object.entries(t.forms).filter(
     ([id, f]) => (!roll.form || roll.form === id) && (!roll.region || roll.region === f.slot) && Object.entries(t.materials).some(([mid, m]) => f.families.includes(m.family) && allowed(m, mid)),
@@ -158,7 +159,7 @@ export function rollGear(t: GearTables, rng: Rng, roll: GearRoll, wearShare = 1)
   if (!form) return null;
   const mats = Object.entries(t.materials).filter(([mid, m]) => form[1].families.includes(m.family) && allowed(m, mid));
   const mat = weighted(rng, mats, ([, m]) => m.rarity);
-  const quals = Object.entries(t.qualities).filter(([qid]) => !roll.qualities || roll.qualities.includes(qid));
+  const quals = Object.entries(t.qualities).filter(([qid, q]) => (roll.qualities ? roll.qualities.includes(qid) : !q.made));
   const qual = weighted(rng, quals, ([, q]) => q.rarity);
   if (!mat || !qual) return null;
   const choice: GearChoice = { form: form[0], material: mat[0], quality: qual[0], make: 1 + rng.int(999999) };

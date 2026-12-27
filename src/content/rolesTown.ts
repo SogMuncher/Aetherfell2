@@ -73,7 +73,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
     routine: { morning: ['workshop'], afternoon: ['workshop', 'square'], evening: ['workshop', 'home'], rain: ['workshop'] },
     dress: { features: ['robe'], colors: { tunic: ['#2e5a4a', '#4a2e5a'] } },
     stock: [
-      { id: 'healingDraught', count: 4 },
+      { id: 'healingDraught', count: 1 },
       { id: 'manaTonic', count: 3 },
       { id: 'vigourTonic', count: 2 },
       { id: 'antidote', count: 3 },
@@ -97,8 +97,8 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
     routine: { morning: ['work'], afternoon: ['work'], evening: ['work', 'home'], rain: ['work'] },
     dress: { features: ['robe'], without: ['hat'], colors: { tunic: ['#d8d0b8', '#6a7a5a'] } },
     stock: [
-      { id: 'healingDraught', count: 6 },
-      { id: 'regrowthDraught', count: 2 },
+      { id: 'healingDraught', count: 3 },
+      { id: 'regrowthDraught', count: 1 },
       { id: 'antidote', count: 4 },
       { id: 'vigourTonic', count: 2 },
     ],
@@ -106,13 +106,14 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
     tools: ['sickle'],
     trade: {
       favours: ['potion', 'food', 'herb'],
-      make: { recipes: ['healingDraught', 'antidote', 'regrowthDraught'], keep: 3, label: 'Brew for me: {what} ({price}c)', price: 6, done: 'I will set the pot on. Wait here, or come back for it.', busy: 'One pot at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will brew it.', broke: 'Herbs cost silver, friend.' },
+      make: { recipes: ['healingDraught', 'antidote', 'regrowthDraught'], keep: 2, label: 'Brew for me: {what} ({price}c)', price: 6, done: 'I will set the pot on. Wait here, or come back for it.', busy: 'One pot at a time. Let me finish this first.', out: 'I am out of {what}. Bring me some and I will brew it.', broke: 'Herbs cost silver, friend.' },
       teach: { recipes: ['bandage', 'healingDraught', 'antidote', 'regrowthDraught'], label: 'Show me how to make {what} ({price}c)', ask: { label: 'What goes into {what}?', say: '{What}? {needs}{where}. Handle it all and you will see the way of it.' }, price: 20, done: 'Gently. It is a life in that cup, not soup.', broke: 'Lessons cost coin, friend.' },
       tend: {
         label: 'Tend my wounds ({price}c)',
         other: 'Tend {who} ({price}c)',
         doneOther: 'Easy now, easy... there. Give {who} a quiet day, if you can.',
         price: 45,
+        gives: 'healingDraught',
         use: [{ type: 'regrow', count: 6 }, { type: 'cure', tag: 'wound' }, { type: 'heal', amount: 500 }],
         done: 'Hold still... there. Bones set, flesh knit. Go easy on it.',
         broke: 'Herbs cost silver, friend. Come back when you can pay.',
@@ -148,6 +149,7 @@ export const TOWN_ROLES: Record<RoleId, RoleDef> = {
     },
     dress: { without: ['robe', 'hat'], colors: { tunic: ['#6e2a2a', '#2a3a6e'], cape: ['#6e2a2a', '#2a3a6e'] } },
     stock: [],
+    arms: true,
     tools: ['torch', 'torch', 'torch'],
   },
 };

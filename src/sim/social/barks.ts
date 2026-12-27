@@ -8,6 +8,7 @@ import { sees } from '../witness';
 import { warnOf } from './placeTalk';
 import { nearness } from './familyTalk';
 import { givenName } from '../kin';
+import { noticed } from './notice';
 
 /**
  * One generic system for every talker (a thing with `speech.barks`): the moment word ('hurt', 'do.flee', 'go.home',
@@ -160,11 +161,14 @@ export const barkSystem: SimSystem = (ctx: SimContext) => {
       const loot = ctx.query.near(e.pos.x, e.pos.y, 5).find((o) => o.item && o.heldBy === null && o.id !== b.loot);
       const p = travellers.find((t) => (t.pos.x - e.pos.x) ** 2 + (t.pos.y - e.pos.y) ** 2 < 16);
       const near = travellers.find((t) => (t.pos.x - e.pos.x) ** 2 + (t.pos.y - e.pos.y) ** 2 < A.within ** 2 && t.faction !== e.faction);
-      const cue = near && (sensesOf(ctx, e)?.alarm ?? 0) > 0 && state.tick - (b.alarm ?? -1e9) > R.alarm ? alarmOf(ctx, near) : undefined;
+      const cue = near && (sensesOf(ctx, e)?.alarm ?? 0) > 0 && state.tick - (b.alarm ?? -1e9) > R.alarm ? alarmOf(ctx, near, e) : undefined;
+      const eyed = b.follower ? undefined : travellers.find((t) => Math.hypot(t.pos.x - e.pos.x, t.pos.y - e.pos.y) < content.seen.within);
       if (loot) {
         b.loot = loot.id;
         say(e, 'loot');
-      } else if (cue && near && sees(ctx, e, near.pos.x, near.pos.y, near.z + 1.2)) {
+      } else if (eyed && noticed(ctx, e, eyed)) {
+        b.greet = state.tick;
+      } else if (cue?.say && near && sees(ctx, e, near.pos.x, near.pos.y, near.z + 1.2)) {
         if (say(e, cue.say, near)) b.alarm = state.tick;
       } else if (p && state.tick - b.greet > 1200) {
         b.greet = state.tick;
