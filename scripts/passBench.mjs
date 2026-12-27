@@ -101,26 +101,48 @@ try {
       if (o?.pass) wrap(o.pass, k, `${n}.${k}`);
     }
     wrap(g, 'draw', 'ALL');
-    if (g.terrain.lay) {
-      const args = {}, T = g.terrain, real = {};
-      for (const [o, k] of [[g.sky, 'draw'], [T, 'lay'], [g.blocks, 'draw'], [g.structures, 'draw'], [g.farBuildings, 'draw'], [T, 'shade']]) { const f = o[k].bind(o); const id = `${o.constructor.name}.${k}`; real[id] = f; o[k] = (...a) => { args[id] = [f, a]; return f(...a); }; }
+    if (!g.terrain.lay) {
+      const T = g.terrain, args = {};
+      for (const [o, k, id] of [[g.sky, 'draw', 'sky'], [T, 'draw', 'land'], [g.blocks, 'draw', 'b'], [g.structures, 'draw', 's'], [g.farBuildings, 'draw', 'f'], [g.motes, 'drawLit', 'lit'], [g.motes, 'drawShine', 'shine'], [g.farLights, 'draw', 'far']]) { const f = o[k].bind(o); o[k] = (...a) => { args[id] = [f, a]; return f(...a); }; }
       const cap = g.hiz.capture.bind(g.hiz);
-      const grab = () => [0, 1, 2].map((i) => { const w = g.canvas.width, h = g.canvas.height, q = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, g.post.sceneTarget); gl.readBuffer(gl.COLOR_ATTACHMENT0 + i); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, q); return q; });
-      const again = (old) => {
-        g.post.begin(g.canvas.width, g.canvas.height);
-        for (const [id, [f, a]] of Object.entries(args)) {
-          if (id.endsWith('.shade')) { if (!old) f(...a); continue; }
-          if (id.endsWith('.lay') && old) { const keep = [T.layer, gl.colorMask]; T.layer = T.prog; gl.colorMask = () => {}; f(...a); T.layer = keep[0]; delete gl.colorMask; continue; }
-          f(...a);
-          if (id.endsWith('.draw') && a[0] && f === real['GpuSky.draw']) g.post.surfaces(true);
-        }
-        return grab();
+      const grab = () => [0, 2].map((i) => { const w = g.canvas.width, h = g.canvas.height, q = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, g.post.sceneTarget); gl.readBuffer(gl.COLOR_ATTACHMENT0 + i); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, q); return q; });
+      const plain = gl.drawArrays;
+      const each = function (m, s, n) {
+        if (m !== gl.POINTS) return plain.call(gl, m, s, n);
+        const on = []; for (let i = 0; i < 16; i++) if (gl.getVertexAttrib(i, gl.VERTEX_ATTRIB_ARRAY_ENABLED)) on.push(i);
+        for (const i of on) gl.vertexAttribDivisor(i, 1);
+        gl.drawArraysInstanced(gl.POINTS, 0, 1, n);
+        for (const i of on) gl.vertexAttribDivisor(i, 0);
       };
+      const solids = () => { g.post.begin(g.canvas.width, g.canvas.height); args.sky[0](...args.sky[1]); g.post.surfaces(true); for (const k of ['land', 'b', 's', 'f']) args[k][0](...args[k][1]); };
+      const points = (old, none) => { solids(); if (!none) { if (old) gl.drawArrays = each; args.lit[0](...args.lit[1]); g.post.surfaces(false); gl.bindFramebuffer(gl.FRAMEBUFFER, g.post.sceneTarget); args.far?.[0](...args.far[1]); args.shine[0](...args.shine[1]); delete gl.drawArrays; } else g.post.surfaces(false); const q = grab(); g.post.surfaces(true); return q; };
       const diff = (a, b) => a.map((x, i) => { let n = 0; for (let k = 0; k < x.length; k++) if (x[k] !== b[i][k]) n++; return n; }).join(' ');
       g.hiz.capture = (...a) => {
+        if (window.still && window.count === 63) console.error('ERR in play', gl.getError(), gl.getError());
         if (window.still && window.count === 70) {
-          const now = grab(), old = again(true), fresh = again(false);
-          console.error(`LAND bytes off, new against old: ${diff(fresh, old)} | same way twice: ${diff(fresh, now)} | order ${Object.keys(args)} | err ${gl.getError()}`);
+          gl.getError();
+          const e0 = gl.getError(), fresh = points(false), old = points(true), none = points(false, true);
+          console.error(`POINTS bytes off, new against old: ${diff(fresh, old)} | drawn at all: ${diff(fresh, none)} | err ${e0} ${gl.getError()}`);
+          const src = gl.getAttachedShaders(T.prog).map((s) => gl.getShaderSource(s));
+          const vs = src.find((s) => s.includes('gl_Position')), fs = src.find((s) => s !== vs);
+          const cuts = {
+            all: (s) => s, bare: (s) => s.replace(/void main\(\)\{/, 'void main(){ if (uFogDist > 0.0) { surfaceOut(vCol, vec3(0.0, 0.0, 1.0), 1.0, 0.0); o = vec4(0.0); return; }'),
+            noPicture: (s) => s.replace('base = terrainPicture(base, d);', ''), noPatches: (s) => s.replace('base = surfPatches(base, vPos.xy, d);', ''),
+            noStates: (s) => s.replace(/base = blendStates\([^;]*;/, ''), noRain: (s) => s.replace(/base = rainStates\([^;]*;/, ';'), noLie: (s) => s.replace('yrLie(vPos.xy, vLand) *', '0.0 *'),
+            noLitter: (s) => s.replace('if (vWood > 0.02 && vA < 0.01) {', 'if (vWood > 9.0) {'), noTracks: (s) => s.replace('n = trackDent(vPos.xy, base, n);', ''), noMoss: (s) => s.replace(/moss = mossOn\([^;]*;/, ';'),
+            noRipple: (s) => s.replace(/float pw = [^;]*;/, 'float pw = 0.0;'), noEdge: (s) => s.replace(/vec2 w = edgeLean\([^;]*;/, 'vec2 w = vec2(0.0);'), noWater: (s) => s.replace('if (vA > 0.99) { // far water', 'if (vA > 9.0) {//'),
+          };
+          const keep = T.prog, out = [];
+          for (const [name, cut] of Object.entries(cuts)) {
+            const p = gl.createProgram(), f2 = cut(fs);
+            for (const [t, x] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, f2]]) { const s = gl.createShader(t); gl.shaderSource(s, x); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) out.push(name + ' BAD ' + gl.getShaderInfoLog(s).slice(0, 120)); gl.attachShader(p, s); }
+            for (let i = 0; i < 8; i++) { const x = gl.getActiveAttrib(keep, i); if (x) gl.bindAttribLocation(p, gl.getAttribLocation(keep, x.name), x.name); }
+            gl.linkProgram(p);
+            T.prog = p; let ms = 1e9;
+            for (let i = 0; i < 3; i++) { solids(); wait(); const t0 = performance.now(); args.land[0](...args.land[1]); wait(); ms = Math.min(ms, performance.now() - t0); g.post.begin(g.canvas.width, g.canvas.height); g.post.surfaces(true); wait(); const t1 = performance.now(); args.land[0](...args.land[1]); wait(); ms = Math.min(ms, performance.now() - t1); }
+            out.push(`${name} ${ms.toFixed(0)}${f2 === fs && name !== 'all' ? ' (no cut)' : ''}`);
+          }
+          T.prog = keep; solids(); console.error('CUTS ' + out.join(', '));
         }
         return cap(...a);
       };
