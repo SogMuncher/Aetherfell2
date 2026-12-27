@@ -18,6 +18,7 @@ import { planWay } from './errandPlan';
 import { gather, mates, provisioned, story } from './errandBand';
 import { herdLeft, herdTake, isHerd } from '../herds';
 import { noteHome } from '../homes';
+import { lostTale } from '../tales';
 
 const dice = (ctx: SimContext, e: Pick<Entity, 'id'>, salt: number): ReturnType<typeof makeRng> => makeRng({ rng: (ctx.state.seed ^ Math.imul(e.id, 0x9e3779b1) ^ Math.imul(salt, 0x85ebca6b)) | 0 });
 
@@ -52,6 +53,7 @@ function finish(ctx: SimContext, e: Entity, def: ErrandDef, live: boolean): void
       er.stage = 'lost';
       if (e.npc) {
         const at = errandAt(e, ctx.state.tick, content.rules.life.band.gap)?.at ?? e.pos;
+        lostTale(ctx, e, at, errandRealm(content, e));
         noteHome(ctx, e, { what: 'lost', by: e.npc.name, at: { x: at.x, y: at.y }, realm: errandRealm(content, e), ...(e.npc.seat !== undefined ? { seat: e.npc.seat } : {}) });
       }
       for (const o of mates(ctx, e)) story(ctx, o, def, 'lost', e);

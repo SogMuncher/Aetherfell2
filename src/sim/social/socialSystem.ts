@@ -1,4 +1,5 @@
 import { moveDoor } from '../doors';
+import { lineFor } from './barks';
 import type { DialogueOption, DialogueView, Entity, SimContext, SimSystem } from '../../types';
 import { submenu } from './topics';
 import { act } from '../acting';
@@ -14,6 +15,8 @@ import { serviceAnswer, serviceOptions } from './services';
 import { placeMood } from './placeTalk';
 import { questOptions, takeQuest, turnInQuest } from './questTalk';
 import { guildOptions, joinGuild } from './guildTalk';
+import { taleStep } from '../tales';
+import { keepsakeChoice, keepsakeOptions, keepsakeStep } from './keepsakes';
 import { groupOf, passageChoice, passageOptions, travellerGreeting } from './passage';
 import { tuneChoice, tuneOptions } from './tunes';
 import { pickPlace } from '../wayfaring';
@@ -21,7 +24,7 @@ import { rankGreeting } from '../guilds';
 import { giveThanks, thanksOwed } from '../rescue';
 import { captive, captiveChoice, feedCaptive, captiveView, handOver, handOverOptions } from './captiveTalk';
 import { forFriend, lawOptions, oweWords, payFine, shunned } from './law';
-import { KEEPERS, dayPart, feelingOf, fillText, isNight, isYoung, keptDoorNear, rainAt, skyOver, thingDef } from '../../content';
+import { KEEPERS, dayPart, feelingOf, fillText, isNight, isYoung, keptDoorNear, rainAt, skyOver, looksOf, thingDef } from '../../content';
 
 /**
  * Conversation: greetings that depend on the hour and on what the party has done, rumours that
@@ -113,6 +116,8 @@ export const socialSystem: SimSystem = (ctx: SimContext) => {
     if (next) next.log = [...said, `You: ${opt.label}`, ...(next.text && next.text !== ctx.content.talk.prompt ? [`${next.speakerName}: ${next.text}`] : [])].slice(-LOG);
     p.dialogue = next;
   }
+  taleStep(ctx);
+  keepsakeStep(ctx);
   visitDeals(ctx);
   giveStep(ctx);
   payHands(ctx);
@@ -157,6 +162,10 @@ function greeting(ctx: SimContext, npc: Entity, pl: Entity): string {
   const curt = r < ctx.content.talk.charm.cold ? (tone.cold[npc.id % tone.cold.length] ?? '').trim() : '';
   const owe = oweWords(ctx, npc, pl) || (thanksOwed(ctx, npc, pl) ? ctx.content.talk.saved.owe : '');
   const fellow = rankGreeting(ctx, npc, pl);
+  // Something about you they cannot look past is what they open with.
+  const seen = looksOf(ctx.content, pl).find((k) => ctx.content.seen.rows[k]?.bad);
+  const said = seen && lineFor(ctx, npc, `look.${seen}`, pl);
+  if (said) return `${said}${placeMood(ctx, npc, pl)}${owe}`;
   if (fellow) return `${fellow} ${hour}${role}${placeMood(ctx, npc, pl)}${owe}`;
   return curt ? `${curt} ${hour}${placeMood(ctx, npc, pl)}${owe}` : `${hour}${flavour}${role}${mood}${placeMood(ctx, npc, pl)}${owe}`;
 }
@@ -174,7 +183,7 @@ function optionsFor(ctx: SimContext, npc: Entity, pl?: Entity): DialogueOption[]
   if (pl) opts.push(...handOverOptions(ctx, npc, pl), ...lawOptions(ctx, npc, pl), ...serviceOptions(ctx, npc, pl), ...guildOptions(ctx, npc, pl), ...passageOptions(ctx, npc, pl));
   if (barredNear(ctx, npc)) opts.push({ label: ask.watch, action: 'letThrough' });
   if (pl) opts.push(...partyOptions(ctx, npc, pl, folkMood(ctx, npc, pl)));
-  if (pl) opts.push(...scoreOptions(ctx, npc, pl), ...coverOptions(ctx, npc, pl));
+  if (pl) opts.push(...scoreOptions(ctx, npc, pl), ...coverOptions(ctx, npc, pl), ...keepsakeOptions(ctx, npc, pl));
   opts.push({ label: ask.farewell, action: 'farewell' });
   return opts;
 }
@@ -277,6 +286,9 @@ function choose(ctx: SimContext, npc: Entity, pl: Entity, opt: DialogueOption): 
     }
     case 'cover':
       text = coverFor(ctx, npc, pl, opt.arg);
+      break;
+    case 'keepsake':
+      text = keepsakeChoice(ctx, npc, pl, opt.arg);
       break;
     case 'thank':
       text = giveThanks(ctx, npc, pl) || text;

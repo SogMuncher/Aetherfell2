@@ -10,6 +10,7 @@ import { hauntSpot } from './haunts';
 import { featureRoll, villageIn } from './siteKinds';
 import { BORN, foundFamilies, houseOf, seatName } from '../kin';
 import { pickedOver } from '../delving';
+import { foundTales } from '../tales';
 import { dressed } from '../racks';
 import { fortuneOf } from '../stores';
 import { makeRng } from '../rng';
@@ -312,8 +313,10 @@ function roster(ctx: SimContext, loc: Location, site: SiteLayout, below: boolean
   const seats = seatsOf(ctx, site, below);
   if (seats.length) {
     const b = bookHere(ctx.state, ctx.content, loc);
+    const first = !b.kin;
     if (below) foundFamilies(ctx, loc, b, seats.map((s) => spotOf(s.h, s.split)));
     else if (ctx.content.sites[site.kind]?.villagers?.length) foundFamilies(ctx, loc, b, site.houses.map((h) => spotOf(h)));
+    if (first && !below && b.kin) foundTales(ctx, loc, b, Math.min(seats.length, site.houses.length));
     const out: (Seat & { idx: number })[] = [];
     for (const idx of [...seats.keys(), ...Object.keys(b.kin ?? {}).map(Number).filter((i) => i >= BORN)]) {
       const st = seatNow(ctx, loc, seats, idx);

@@ -1,7 +1,7 @@
 // Worn armour and the held item laid onto any creature's art recipe: shells over the parts each slot covers, the item at the hand
 import type { ArtDef, ArtId, ArtPart, Entity, ItemDef, Span, Surface, Vec3 } from '../../types';
 import { HAND_SLOT } from '../../types';
-import { CONTENT, itemDef, thingDef } from '../../content';
+import { CONTENT, bloodOn, itemDef, thingDef } from '../../content';
 import { pack } from '../color';
 import { itemRecipe } from './itemArt';
 import { cardReach } from './itemCard';
@@ -130,6 +130,16 @@ export function woundsOf(e: Entity): Record<string, number> | null {
   return out;
 }
 
+/** Blood on each part, others' and its own, in the same steps. */
+function soilOf(e: Entity): Record<string, number> | null {
+  let out: Record<string, number> | null = null;
+  for (const r of Object.keys(CONTENT.gear.regions)) {
+    const n = Math.min(3, Math.ceil(bloodOn(e, r) * 3 - 0.3));
+    if (n > 0) (out ??= {})[r] = n;
+  }
+  return out;
+}
+
 /** Recipe `id` dressed in what entity `e` wears and holds, without the limbs it lost, its wounds smeared on (the recipe itself when none of that shows). */
 export function outfitted(id: ArtId, def: ArtDef, e: Entity): Outfitted | null {
   let can = wearable.get(def);
@@ -137,18 +147,19 @@ export function outfitted(id: ArtId, def: ArtDef, e: Entity): Outfitted | null {
   const held = e.actor?.weapon ?? null;
   const cut = e.severed && Object.keys(e.severed).length ? e.severed : null;
   const hurt = !e.dead ? woundsOf(e) : null;
+  const soil = e.actor?.stains ? soilOf(e) : null;
   const load = Math.min(3, e.ai?.swag?.length ?? 0);
-  if (!can || (!e.worn && !held && !cut && !hurt && !load)) return null;
+  if (!can || (!e.worn && !held && !cut && !hurt && !soil && !load)) return null;
   // Blood on those that bleed; the dust they throw when struck on the rest (bone, stone).
   const smear = CONTENT.effects[thingDef(CONTENT, e.def).bleeds ? 'blood' : 'hitDust']?.colour ?? 0x606060;
-  return dressed(id, def, e.worn ?? {}, held, cut, hurt, smear, load);
+  return dressed(id, def, e.worn ?? {}, held, cut, hurt, smear, load, soil);
 }
 
 /** Recipe `id` with the limbs in `cut` taken off (limbArt.ts), wearing `wornBy` and holding `held`: shared by all alike. */
-export function dressed(id: ArtId, def: ArtDef, wornBy: Readonly<Record<string, string>>, held: string | null, cut: Readonly<Record<string, number>> | null, hurt: Readonly<Record<string, number>> | null = null, smear = 0, load = 0): Outfitted {
+export function dressed(id: ArtId, def: ArtDef, wornBy: Readonly<Record<string, string>>, held: string | null, cut: Readonly<Record<string, number>> | null, hurt: Readonly<Record<string, number>> | null = null, smear = 0, load = 0, soil: Readonly<Record<string, number>> | null = null): Outfitted {
   const worn = Object.entries(wornBy).sort((a, b) => (a[0] < b[0] ? -1 : 1));
   const lost = cut ? Object.entries(cut).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([r, n]) => `${r}${n}`).join(',') : '';
-  const key = `${id}|${worn.map(([r, i]) => `${r}=${base(i)}`).join(',')}|${held ? base(held) : ''}${lost ? `|-${lost}` : ''}${hurt ? `|!${smear}:${Object.entries(hurt).map(([r, n]) => `${r}${n}`).join(',')}` : ''}${load ? `|sack${load}` : ''}`;
+  const key = `${id}|${worn.map(([r, i]) => `${r}=${base(i)}`).join(',')}|${held ? base(held) : ''}${lost ? `|-${lost}` : ''}${hurt ? `|!${smear}:${Object.entries(hurt).map(([r, n]) => `${r}${n}`).join(',')}` : ''}${load ? `|sack${load}` : ''}${soil ? `|~${Object.entries(soil).map(([r, n]) => `${r}${n}`).join(',')}` : ''}`;
   let o = built.get(key);
   if (o) return o;
   let parts = cut ? withoutLost(def, cut) : def.parts;
@@ -165,6 +176,14 @@ export function dressed(id: ArtId, def: ArtDef, wornBy: Readonly<Record<string, 
     parts = parts.map((p) => {
       const n = stained.get(p) ?? [...stained].find(([q]) => q.at === p.at && q.size === p.size)?.[1];
       return n ? { ...p, stain: { share: STAIN[n] ?? 0, color } } : p;
+    });
+  }
+  if (soil) {
+    const c = CONTENT.effects['blood']?.colour ?? 0x7a1410;
+    const color = pack((c >> 16) & 255, (c >> 8) & 255, c & 255);
+    parts = parts.map((p) => {
+      const share = STAIN[soil[p.wear ?? ''] ?? 0] ?? 0;
+      return share > (p.stain?.share ?? 0) ? { ...p, stain: { share, color } } : p;
     });
   }
   const extra: ArtPart[] = [];

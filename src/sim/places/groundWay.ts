@@ -8,6 +8,7 @@ import { drawCrowd, hears, spotsRound, stageOf } from '../stage';
 import { addItem, bagOf } from '../../types';
 import { dayPart, isCreature, thingDef } from '../../content';
 import { boundFor } from '../bound';
+import { bearTales } from '../tales';
 
 /** At its camp (a journey that stays home, or makes camp where it stops): its camp's things are set out round its middle. */
 function atCamp(ctx: SimContext, b: Group): boolean {
@@ -109,6 +110,7 @@ function make(ctx: SimContext, b: Group): boolean {
   if (writ && first) addItem(bagOf(first), `${writ}#${b.id}`, 1);
   for (const e of def.carries ? members(ctx, b) : []) addItem(bagOf(e), def.carries ?? '', 1);
   if (def.light && first) addItem(bagOf(first), def.light, 2);
+  bearTales(ctx, b, members(ctx, b));
   handOut(b, members(ctx, b));
   if (b.stage === 'there' && b.target !== undefined) dealAt(ctx, b, members(ctx, b), b.target, middle);
   return true;

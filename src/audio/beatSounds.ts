@@ -7,7 +7,7 @@ import type { GameAudio } from './gameAudio';
 import { asStuff } from './struck';
 
 /** Acts heard as chewing. */
-const MEALS: ReadonlySet<string> = new Set(['eat', 'supper']);
+export const MEALS: ReadonlySet<string> = new Set(['eat', 'supper']);
 
 const FAR = 34;
 

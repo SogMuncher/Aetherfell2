@@ -94,7 +94,7 @@ for (const raised of [false, true]) {
   check('making: picked skills grow health and stamina as levelling does', e.maxHp > plain.maxHp && e.hp === e.maxHp && sheetOf(e).maxStamina > sheetOf(plain).maxStamina, `${e.maxHp}/${plain.maxHp}`);
   check('making: chosen weapon in hand', e.actor?.weapon === mk.weapons[1], e.actor?.weapon ?? '');
   const worn = Object.values(e.worn ?? {});
-  check('making: the armour class is worn, every piece crude, glider kept', (mk.armours[armour]?.worn ?? []).every((id) => worn.includes(id) && id.endsWith(':crude')) && worn.includes('burlapGlider'), worn.join(' '));
+  check('making: the armour class is worn, every piece crude, glider kept', (mk.armours[armour]?.worn ?? []).every((id) => worn.some((w) => w.split('~')[0] === id) && id.endsWith(':crude')) && worn.includes('burlapGlider'), worn.join(' '));
   // Where you come from leans the body and fills the bag differently: two friends from two homes set out unlike each other.
   const [o1, o2] = Object.keys(mk.origins).filter((k) => Object.keys(mk.origins[k]?.stats ?? {}).length > 0);
   const from = (origin: string | undefined): Entity => previewTraveller(CONTENT, { origin, skills: [], weapon: mk.weapons[0] ?? '', armour, look });

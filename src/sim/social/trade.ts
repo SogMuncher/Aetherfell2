@@ -3,8 +3,10 @@ import type { Entity, ItemId, ItemStack, SimContext, TradeView } from '../../typ
 import { addItem, bagOf, countItem, countKind, removeItem, unbound } from '../../types';
 import { itemDef, sway } from '../../content';
 import { regard } from './answers';
+import { asksFor } from '../looks';
 import { giveThanks } from '../rescue';
 import { dearAt, isFood } from '../stores';
+import { tradedBack } from './keepsakes';
 
 /** How they take you, held to -1..1 (feeling + charisma - reserve). */
 function warmth(ctx: SimContext, npc: Entity, pl: Entity): number {
@@ -15,7 +17,7 @@ function warmth(ctx: SimContext, npc: Entity, pl: Entity): number {
 export function askFor(ctx: SimContext, npc: Entity, pl: Entity, value: number): number {
   const S = ctx.content.talk.trade.sell;
   const want = npc.actor?.sheet.needs?.coin ?? 0;
-  return Math.max(1, Math.round(value * (Math.max(1, 1 + S.ask - S.regard * warmth(ctx, npc, pl) - S.need * want))));
+  return Math.max(1, Math.round(value * (Math.max(1, 1 + S.ask + asksFor(ctx, pl) - S.regard * warmth(ctx, npc, pl) - S.need * want))));
 }
 
 /** How much one of this would ease their most pressing need it sates (0..1). */
@@ -135,7 +137,7 @@ export function barter(ctx: SimContext, npc: Entity, pl: Entity, giveWanted: rea
   }
   if (pl.actor) pl.actor.sheet.skills.charisma.xp += T.xp * Math.min(1, Math.min(asked || offered, offered || asked) / T.lesson);
   ctx.emit({ type: 'dealt', a: npc.id, b: pl.id, coin: [...give, ...take].some((s) => s.id === coin), x: npc.pos.x, y: npc.pos.y, z: npc.z });
-  return said;
+  return tradedBack(ctx, npc, pl, give, take.length > 0) ?? said;
 }
 
 /** What `buyer` would buy from `seller` for a pressing need: the thing that eases it most that the seller can spare and the buyer can pay for. */

@@ -28,7 +28,7 @@ export function gearId(c: GearChoice): ItemId {
 /** The choice an id stands for, if it is a well-formed gear id of things that exist (without any `@wear`). */
 export function parseGear(t: GearTables, id: ItemId): GearChoice | null {
   if (!id.startsWith(PREFIX)) return null;
-  const [core = '', mk, more] = id.slice(PREFIX.length).split('~');
+  const [core = '', mk, more] = id.slice(PREFIX.length).replace(/#\d+$/, '').split('~');
   if (more !== undefined || (mk !== undefined && !/^[1-9]\d{0,5}$/.test(mk))) return null;
   const make = mk ? Number(mk) : 0;
   const [form, material, quality, bound, extra] = core.split(':');
@@ -117,6 +117,7 @@ export function gearItem(t: GearTables, id: ItemId): ItemDef | null {
       value: Math.max(1, Math.round(f.value * mat.value * q.value * (en?.value ?? 1) * k('value'))),
       tint: mat.tint,
       material: mat.material,
+      ...(mat.side && armour ? { side: mat.side } : {}),
       durability: durabilityOf(f, mat, q, en, made),
       look: { parts: made.parts, features: made.features, grow: made.grow, shell: mat.tint, glow, sparkle: q.sheen > 0.8 || !!en, plate: Math.min(1, (f.plate + mat.plate) / 2 + 0.05), surface: mat.surface, ...(f.grip !== undefined ? { grip: f.grip } : {}) },
       ...(weapon ? { weapon } : {}),

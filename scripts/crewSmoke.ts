@@ -6,7 +6,7 @@ import { atPost } from '../src/sim/ai/crewing';
 import { toWorld } from '../src/sim/ai/deckWay';
 import { bodyCues, postureFor } from '../src/render/entities/bodyCues';
 import { assemble } from '../src/render/entities/assembler';
-import { CONTENT, thingDef, ticksPerHour } from '../src/content';
+import { CONTENT, learnRecipe, thingDef, ticksPerHour } from '../src/content';
 import { feltCold } from '../src/sim/world/feltCold';
 import { isFood } from '../src/sim/stores';
 import { addItem, ungraded, type Entity, type SimContext } from '../src/types';
@@ -287,6 +287,7 @@ for (const [name, group] of Object.entries(CONTENT.groups)) {
   const stove = of('galleyStove');
   const [rid, r] = Object.entries(CONTENT.recipes).find(([, q]) => q.heat && !q.at && !q.tool && q.makes.item && isFood(CONTENT, q.makes.item)) ?? [];
   for (const t of r?.takes ?? []) addItem(me.actor!.inventory, t.item ?? Object.keys(CONTENT.items).find((id) => CONTENT.items[id]?.tags?.includes(t.tag ?? '')) ?? '', t.count);
+  if (rid) learnRecipe(CONTENT, (sheet.known ??= []), rid);
   aboard(me, stove);
   step(sim, 1, () => ({ craft: rid ?? null }));
   for (let i = 0; i < 20 * 30 && !me.actor!.inventory.some((q) => ungraded(q.id) === r?.makes.item); i++) step(sim, 1);

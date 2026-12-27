@@ -28,6 +28,11 @@ export const FAMILY_TALK: BarkSet = {
 };
 
 export const CHILD_TALK: BarkSet = {
+  'look.colours': ['A raider! Mama!', 'Go away! Go AWAY!'],
+  'look.bloodied': ['Is that... is that blood?', 'Mama, that one is all red!'],
+  'look.maimed': ['What happened to your arm? ... Or was it your leg?', 'Where did the rest of you go?', 'Did a wolf eat it?'],
+  'look.steel': ['You are a real knight!', 'Can I knock on it?'],
+  'look.better': ['You are not scary now.'],
   greet: ['Are you a hero?', 'Is that a real sword?', 'Hello! Hello!', 'You are very tall.', 'Did you come from far away?', 'Have you seen a wolf?'],
   greetNight: ['I am not meant to be up.', 'Did you see the owl?'],
   idle: ['One, two, three, four, seven...', 'I am a dragon!', 'You cannot catch me!', 'I found a beetle.', 'La la la!', 'When I am big I will have a horse.'],
