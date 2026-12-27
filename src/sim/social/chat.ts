@@ -54,7 +54,15 @@ function free(ctx: SimContext, e: Entity): boolean {
 
 /** Doing nothing that a talk would keep it from. Talkers keep their eyes and ears open: whatever makes one do something else ends the talk. */
 function atEase(ctx: SimContext, e: Entity): boolean {
+  if (underWay(ctx, e)) return false;
   return ctx.content.talk.together.while.includes(e.ai?.doing ?? '') || (e.ai?.doing === 'follow' && !isFollower(ctx.content, e));
+}
+
+/** One of a crew walking to their next post (they go whatever their mode says). */
+function underWay(ctx: SimContext, e: Entity): boolean {
+  if (!e.crew) return false;
+  const v = ctx.state.entities.get(e.aboard ?? -1)?.vel;
+  return Math.hypot(e.vel.x - (v?.x ?? 0), e.vel.y - (v?.y ?? 0)) > 0.8;
 }
 
 function begin(ctx: SimContext, e: Entity, o: Entity): void {
