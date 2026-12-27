@@ -29,7 +29,7 @@ try {
   p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('favicon.ico')) console.log('console', m.text().slice(0, 600)); });
   await p.addInitScript((settings) => {
     localStorage.setItem('no-grave-but-the-road.settings', settings);
-    let s = 4242;
+    let s = 4242; window.seed = () => { s = 777; };
     Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const G = WebGL2RenderingContext.prototype;
     window.stub = false;
@@ -49,9 +49,10 @@ try {
     const sim = window.noGrave.sim();
     const me = sim.state.entities.get(sim.state.players.local);
     const step = sim.step.bind(sim);
-    window.at = null;
+    window.at = null; window.stopAt = 80;
     sim.step = (...a) => {
       const s = window.at;
+      if (sim.state.tick >= window.stopAt) return [];
       if (!s) return step(...a);
       if (window.still) return [];
       me.pos.x = s[0]; me.pos.y = s[1];
@@ -94,17 +95,41 @@ try {
         return r;
       };
     };
-    for (const [n, k] of [['sky', 'draw'], ['terrain', 'update'], ['terrain', 'draw'], ['blocks', 'draw'], ['structures', 'draw'], ['farBuildings', 'draw'], ['hiz', 'capture'], ['sprites', 'draw'], ['light', 'draw'], ['solid', 'update'], ['clouds', 'prepare'], ['clouds', 'draw'], ['farLights', 'draw'], ['reflect', 'draw'], ['air', 'draw'], ['motes', 'drawLit'], ['motes', 'drawShine'], ['fx', 'drawRain'], ['overlay', 'draw'], ['post', 'finish'], ['casters', 'update']]) wrap(g[n], k, `${n}.${k}`);
+    for (const [n, k] of [['sky', 'draw'], ['terrain', 'update'], ['terrain', 'draw'], ['terrain', 'lay'], ['terrain', 'shade'], ['blocks', 'draw'], ['structures', 'draw'], ['farBuildings', 'draw'], ['hiz', 'capture'], ['sprites', 'draw'], ['light', 'draw'], ['solid', 'update'], ['clouds', 'prepare'], ['clouds', 'draw'], ['farLights', 'draw'], ['reflect', 'draw'], ['air', 'draw'], ['motes', 'drawLit'], ['motes', 'drawShine'], ['fx', 'drawRain'], ['overlay', 'draw'], ['post', 'finish'], ['casters', 'update']]) wrap(g[n], k, `${n}.${k}`);
     for (const [n, k] of [['rays', 'draw'], ['bloom', 'run'], ['surfaceFog', 'step'], ['surfaceFog', 'draw']]) {
       const o = g[n];
       if (o?.pass) wrap(o.pass, k, `${n}.${k}`);
     }
     wrap(g, 'draw', 'ALL');
+    if (g.terrain.lay) {
+      const args = {}, T = g.terrain, real = {};
+      for (const [o, k] of [[g.sky, 'draw'], [T, 'lay'], [g.blocks, 'draw'], [g.structures, 'draw'], [g.farBuildings, 'draw'], [T, 'shade']]) { const f = o[k].bind(o); const id = `${o.constructor.name}.${k}`; real[id] = f; o[k] = (...a) => { args[id] = [f, a]; return f(...a); }; }
+      const cap = g.hiz.capture.bind(g.hiz);
+      const grab = () => [0, 1, 2].map((i) => { const w = g.canvas.width, h = g.canvas.height, q = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, g.post.sceneTarget); gl.readBuffer(gl.COLOR_ATTACHMENT0 + i); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, q); return q; });
+      const again = (old) => {
+        g.post.begin(g.canvas.width, g.canvas.height);
+        for (const [id, [f, a]] of Object.entries(args)) {
+          if (id.endsWith('.shade')) { if (!old) f(...a); continue; }
+          if (id.endsWith('.lay') && old) { const keep = [T.layer, gl.colorMask]; T.layer = T.prog; gl.colorMask = () => {}; f(...a); T.layer = keep[0]; delete gl.colorMask; continue; }
+          f(...a);
+          if (id.endsWith('.draw') && a[0] && f === real['GpuSky.draw']) g.post.surfaces(true);
+        }
+        return grab();
+      };
+      const diff = (a, b) => a.map((x, i) => { let n = 0; for (let k = 0; k < x.length; k++) if (x[k] !== b[i][k]) n++; return n; }).join(' ');
+      g.hiz.capture = (...a) => {
+        if (window.still && window.count === 70) {
+          const now = grab(), old = again(true), fresh = again(false);
+          console.error(`LAND bytes off, new against old: ${diff(fresh, old)} | same way twice: ${diff(fresh, now)} | order ${Object.keys(args)} | err ${gl.getError()}`);
+        }
+        return cap(...a);
+      };
+    }
     const render = v.render.bind(v);
     v.render = (f) => {
       if (!window.still) return render(f);
       v.time = 500 + (window.count ?? 0) * 0.05;
-      window.count = (window.count ?? 0) + 1;
+      window.count = (window.count ?? 0) + 1; window.stub = window.count <= 60;
       if (window.count > window.until) return;
       window.timing = window.count > window.until - window.frames;
       render({ ...f, dt: 0.05, alpha: 1, selfAlpha: 1, yaw: window.at[4], pitch: window.at[5] });
@@ -114,9 +139,11 @@ try {
   const sum = {};
   for (const name of pick) {
     const s = SCENES[name];
-    await p.evaluate((s) => { window.still = false; window.stub = true; window.at = s; }, s);
+    await p.waitForFunction(() => window.noGrave.sim().state.tick >= window.stopAt, null, { polling: 100 });
+    await p.evaluate((s) => { window.still = false; window.stub = true; window.at = s; window.stopAt += 100; }, s);
+    await p.waitForFunction(() => window.noGrave.sim().state.tick >= window.stopAt, null, { polling: 100 });
     await p.waitForTimeout(9000);
-    await p.evaluate((n) => { window.shot = null; window.cost = {}; window.count = 0; window.frames = n; window.until = n + 24; window.stub = false; window.still = true; }, FRAMES);
+    await p.evaluate((n) => { window.shot = null; window.cost = {}; window.count = 0; window.frames = n; window.until = n + 84; window.seed(); const g = window.noGrave.view().gpu; g.frames = 0; g.clouds.frame = 0; window.still = true; }, FRAMES);
     await p.waitForFunction(() => window.shot, null, { polling: 200 });
     const r = await p.evaluate(() => ({ cost: window.cost, shot: window.shot, size: [window.noGrave.view().gpu.canvas.width, window.noGrave.view().gpu.canvas.height] }));
     writeFileSync(`${dir}/${name}.png`, Buffer.from(r.shot.split(',')[1], 'base64'));
