@@ -16,3 +16,16 @@ for (const f of slow) { t += f.ms; for (const [k, v] of Object.entries(f.by)) if
 const top = (o, n, min) => Object.entries(o).filter(([k]) => !dull.has(k) && !/^anon/.test(k)).sort((x, y) => y[1] - x[1]).slice(0, n).filter((e) => e[1] >= min).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ');
 console.log(`SLOW ${slow.length} of ${frames.length} frames over 20 ms, ${t.toFixed(0)} ms in all: ${top(sum, 50, 1)}`);
 for (const f of slow.slice(0, 14)) console.log(`  ONE ${f.ms.toFixed(0)}: ${top(f.by, 16, 2)}`);
+
+// The hottest lines of the built game, and the hottest functions told apart by where they stand.
+import { existsSync, readdirSync } from 'node:fs';
+const dir = process.argv[3];
+if (dir && existsSync(dir)) {
+  const files = {}; const load = (d) => { for (const f of readdirSync(d, { withFileTypes: true })) f.isDirectory() ? load(`${d}/${f.name}`) : /\.(js|html)$/.test(f.name) && (files[f.name] = readFileSync(`${d}/${f.name}`, 'utf8').split('\n')); }; load(dir);
+  const of = (u) => files[u.split('/').pop().split('?')[0]] ?? files['play.html'] ?? files['index.html'];
+  const lines = {}, fns = {}; let hits = 0;
+  for (const n of p.nodes) { if (!n.callFrame.url) continue; const l = of(n.callFrame.url); const k = `${name(n)}@${n.callFrame.lineNumber + 1}`; fns[k] = (fns[k] ?? 0) + (n.hitCount ?? 0); hits += n.hitCount ?? 0; for (const t of n.positionTicks ?? []) { const key = `${t.line} ${name(n)}: ${(l?.[t.line - 1] ?? '').trim().slice(0, 110)}`; lines[key] = (lines[key] ?? 0) + t.ticks; } }
+  const pick = (o, n) => Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, n).map(([k, v]) => [k, (100 * v / hits).toFixed(2)]);
+  console.log('FNS', pick(fns, 45).map(([k, v]) => `${k} ${v}`).join(', '));
+  for (const [k, v] of pick(lines, 45)) console.log('LINE', v, k);
+}

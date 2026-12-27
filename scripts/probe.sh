@@ -6,7 +6,7 @@ build $A a; build $B b
 if [ $S = walk ] || [ $S = fly ]; then
   if [ $S = walk ]; then ARGS="7 50 0"; export FROM=-160,441; else ARGS="45 45 60"; fi
   for i in a b a b; do echo "RUN $i"; OUT=/tmp/out$i node scripts/flyBench.mjs $ARGS /tmp/$i.prof | sed 's/^/OUT /'; done
-  for i in a b; do echo "PROF $i"; node scripts/probeProf.mjs /tmp/$i.prof; done
+  for i in a b; do echo "PROF $i"; node scripts/probeProf.mjs /tmp/$i.prof /tmp/out$i; done
 else
   for i in a b c; do o=$i; [ $i = c ] && o=a; echo "RUN $i"; OUT=/tmp/out$o node scripts/passBench.mjs /tmp/pic$i $S | sed 's/^/OUT /'; done
   echo "NOISE"; python3 scripts/probeCmp.py /tmp/pica /tmp/picc; echo "CHANGE"; python3 scripts/probeCmp.py /tmp/pica /tmp/picb
