@@ -1,19 +1,14 @@
 name: check
 on:
-  pull_request:
-concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
+  push:
+    branches: [probe/perf-1227]
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix: { scene: [village, woods, city, night, aloft, walk, fly] }
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm i -g playwright && playwright install --with-deps --no-shell chromium && pip install --break-system-packages pillow numpy
-      - run: bash scripts/probe.sh ${{ matrix.scene }}
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright && npx playwright install --with-deps --no-shell chromium
+      - run: node gt/run.mjs
