@@ -62,28 +62,15 @@ interface Level {
   recolour: boolean;
 }
 
-/** What a frame's land is drawn from. */
-export interface LandView {
-  readonly vp: Float32Array;
-  readonly eye: { readonly x: number; readonly y: number; readonly z: number };
-  readonly env: Env;
-  readonly time: number;
-  readonly ripples: Ripples;
-  readonly sway: WindSway;
-  readonly moss: MossRings;
-  readonly hearts: HeartView | undefined;
-}
-
 const NO_HEARTS = new Float32Array(HEARTS_DRAWN * 3);
 
 export class GpuTerrain {
   private readonly prog: WebGLProgram;
-  /** Lays the land's depth, so only ground nothing stands before is ever shaded. */
-  private readonly layer: WebGLProgram;
   private readonly trees: FarTrees;
   /** The view's sides and the runs of squares drawn this level (gpuTerrainTiles.ts). */
   private readonly sides = new Float32Array(16);
-  private readonly shown = LEVEL_CELL.map(() => ({ hole: new Float32Array(4), runs: [] as number[] }));
+  private readonly runs: number[] = [];
+  private readonly hole = new Float32Array(4);
   private readonly vao: WebGLVertexArrayObject;
   private readonly levels: Level[] = [];
   private frame = 0;
@@ -94,7 +81,6 @@ export class GpuTerrain {
 
   constructor(private readonly gl: WebGL2RenderingContext, private readonly lod: TerrainLod, private readonly tiles: ReadonlyTiles, private readonly surf: WebGLTexture, private readonly year: GpuYear) {
     const sh = terrainShaders(V);
-    this.layer = compile(gl, sh.vs, sh.lay);
     this.prog = compile(gl, sh.vs, sh.fs);
     this.trees = new FarTrees(gl, N, year);
     const idx = tiledIndices(N);
@@ -214,45 +200,9 @@ export class GpuTerrain {
     l.recolour = false;
   }
 
-  /** Lays the land's depth and draws the far trees. `shade` colours what still shows once everything solid is in. */
-  lay(v: LandView): void {
+  draw(vp: Float32Array, eye: { x: number; y: number; z: number }, env: Env, time: number, ripples: Ripples, sway: WindSway, moss: MossRings, hearts: HeartView | undefined): void {
     const gl = this.gl;
-    viewSides(v.vp, this.sides);
-    for (let L = 0; L < this.levels.length; L++) {
-      const l = this.levels[L];
-      const s = this.shown[L];
-      if (!l || !s) continue;
-      s.runs.length = 0;
-      if (L > this.lod.reach || !l.valid) continue;
-      const inner = this.levels[L - 1];
-      const hole = s.hole.fill(0);
-      if (inner && inner.valid) {
-        const m = 2 * inner.cs;
-        hole[0] = inner.ox + m;
-        hole[1] = inner.oy + m;
-        hole[2] = inner.ox + N * inner.cs - m;
-        hole[3] = inner.oy + N * inner.cs - m;
-      }
-      tilesSeen(l, N, this.sides, hole, s.runs);
-    }
-    gl.colorMask(false, false, false, false);
-    this.pass(this.layer, v);
-    gl.colorMask(true, true, true, true);
-    this.trees.draw(v.vp, v.eye, v.env, this.levels, this.lod.reach, this.sides);
-  }
-
-  /** Colours the ground, each pixel once: only where the depth laid first still stands. */
-  shade(v: LandView): void {
-    const gl = this.gl;
-    gl.depthFunc(gl.EQUAL);
-    gl.depthMask(false);
-    this.pass(this.prog, v);
-    gl.depthMask(true);
-    gl.depthFunc(gl.LESS);
-  }
-
-  private pass(p: WebGLProgram, { vp, eye, env, time, ripples, sway, moss, hearts }: LandView): void {
-    const gl = this.gl;
+    const p = this.prog;
     gl.useProgram(p);
     gl.bindVertexArray(this.vao);
     gl.uniformMatrix4fv(loc(gl, p, 'uVP'), false, vp);
@@ -283,11 +233,22 @@ export class GpuTerrain {
     moss.bind(gl, p, time);
     // Far land has no surface per spot: its films shine like `farSoak` ground, its water like the liquid tiles' surfaces.
     gl.uniform2f(loc(gl, p, 'uFarFilm'), 1 - GPU_TERRAIN.farSoak, LIQUID_SHINE);
+    viewSides(vp, this.sides);
     for (let L = 0; L < this.levels.length; L++) {
       const l = this.levels[L];
-      const s = this.shown[L];
-      if (!l || !s || s.runs.length === 0) continue;
-      const { hole, runs } = s;
+      if (L > this.lod.reach) break;
+      if (!l || !l.valid) continue;
+      const inner = this.levels[L - 1];
+      const hole = this.hole.fill(0);
+      if (inner && inner.valid) {
+        const m = 2 * inner.cs;
+        hole[0] = inner.ox + m;
+        hole[1] = inner.oy + m;
+        hole[2] = inner.ox + N * inner.cs - m;
+        hole[3] = inner.oy + N * inner.cs - m;
+      }
+      const runs = tilesSeen(l, N, this.sides, hole, this.runs);
+      if (runs.length === 0) continue;
       gl.uniform4fv(loc(gl, p, 'uHole'), hole);
       gl.uniform2f(loc(gl, p, 'uOrigin'), l.ox, l.oy);
       gl.uniform1f(loc(gl, p, 'uCell'), l.cs);
@@ -299,5 +260,6 @@ export class GpuTerrain {
       gl.uniform1f(loc(gl, p, 'uTexOn'), L < GPU_TERRAIN.texLevels ? 1 : 0);
       for (let r = 0; r < runs.length; r += 2) gl.drawElements(gl.TRIANGLES, (runs[r + 1] as number) * PER, gl.UNSIGNED_INT, (runs[r] as number) * PER * 4);
     }
+    this.trees.draw(vp, eye, env, this.levels, this.lod.reach, this.sides);
   }
 }

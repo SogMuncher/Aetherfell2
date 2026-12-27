@@ -137,6 +137,8 @@ class Follower<T> {
 export class GpuRenderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly host: HTMLCanvasElement;
+  /** The size the canvas was last laid over the host at ('' = place it again). */
+  private placed = '';
   private readonly gl: WebGL2RenderingContext;
   private readonly terrain: GpuTerrain;
   private readonly year: GpuYear;
@@ -179,6 +181,7 @@ export class GpuRenderer {
     const gl = (this.gl = card.open());
     this.canvas = card.canvas;
     this.host = card.host;
+    window.addEventListener('resize', () => (this.placed = ''));
     const later = <T>(make: () => T): Follower<T> => new Follower(gl, make);
     const surf = makeSurfaceAtlas(gl);
     this.year = new GpuYear(gl);
@@ -257,6 +260,10 @@ export class GpuRenderer {
       this.canvas.width = width;
       this.canvas.height = height;
     }
+    // Asking the page where the frame lies makes it lay everything out on the spot: only when it can have moved, and now and then.
+    const size = `${style.width} ${style.height}`;
+    if (size === this.placed && this.frames % 60 !== 0) return;
+    this.placed = size;
     this.canvas.style.width = style.width;
     this.canvas.style.height = style.height;
     this.canvas.style.left = `${this.host.offsetLeft}px`;
@@ -291,13 +298,11 @@ export class GpuRenderer {
     this.sky.draw(cam, f.eye, f.env, f.time);
     this.post.surfaces(true);
     this.sway.update(f.env.open ? f.weather.wind : STILL, f.time);
-    const land = { vp, eye: f.eye, env: f.env, time: f.time, ripples: f.ripples, sway: this.sway, moss: f.moss, hearts: f.hearts };
-    this.terrain.lay(land);
+    this.terrain.draw(vp, f.eye, f.env, f.time, f.ripples, this.sway, f.moss, f.hearts);
     this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time, f.moss, f.doors);
     this.structures.scene = this.post.sceneTarget;
     this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames ?? [], f.moss, f.doors);
     this.farBuildings.draw(vp, cam, f.eye, f.env, f.volume, f.hearts?.spent ?? NONE);
-    this.terrain.shade(land);
     this.hiz.capture(this.post.depthTexture, w, h, vp, f.eye, NEAR, FAR, this.post.sceneTarget);
     this.sprites.draw(vp, cam, f.eye, f.env, f.billboards, this.sway);
     this.motes.drawLit(vp, cam, f.env, h, f.motes);
