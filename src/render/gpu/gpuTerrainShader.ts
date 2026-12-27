@@ -17,13 +17,14 @@ const SHEDS = TURN_IDS.reduce((n, id) => n | (TURNS[id]?.some((k) => k.keep === 
 /** Share of the ground's texels fallen leaves cover where they lie thickest. */
 const LITTER = 0.6;
 
-/** Vertex and fragment shaders for a grid of `v` x `v` vertices. */
-export const terrainShaders = (v: number): { vs: string; fs: string } => ({ vs: VS(v), fs: FS });
+/** Vertex and fragment shaders for a grid of `v` x `v` vertices; `lay`: the fragment shader that only lays its depth. */
+export const terrainShaders = (v: number): { vs: string; fs: string; lay: string } => ({ vs: VS(v), fs: FS, lay: LAY });
 
 const VS = (V: number): string => `#version 300 es
 uniform mat4 uVP; uniform sampler2D uH; uniform sampler2D uC; uniform vec3 uEye; uniform vec2 uCanopy; uniform vec2 uLift; uniform vec2 uOrigin; uniform float uCell; uniform float uSink;
 ${YEAR_SHADER}
 ${WATER_SHADER}
+invariant gl_Position; // laid first, then shaded where the very same depth still shows
 out float vLand; out float vWood; out vec3 vPos; out vec3 vCol; out float vCov; out vec2 vFlow; out float vRush; out float vHold; out float vSwell; flat out ivec2 vCell;
 void main(){
   int i = gl_VertexID % ${V}; int j = gl_VertexID / ${V};
@@ -58,6 +59,19 @@ void main(){
   if (inner) h += waterLift(xy, vFlow, dd) * (1.0 - froze); // rivers run downhill, steep water rushes; waves (gpuWater)
   vec3 p = vec3(xy, h);
   vPos = p; gl_Position = uVP * vec4(p, 1.0);
+}`;
+/** Where the ground is, and nothing more: the same holes as FS. */
+const LAY = `#version 300 es
+precision highp float; precision highp usampler2D;
+${SURFACE_OUT}
+${WATER_SHADER}
+uniform vec4 uHole; uniform sampler2D uC;
+in vec3 vPos; flat in ivec2 vCell; layout(location = 0) out vec4 o;
+void main(){
+  if (vPos.x > uHole.x && vPos.x < uHole.z && vPos.y > uHole.y && vPos.y < uHole.w) discard;
+  if (texelFetch(uC, vCell, 0).a > 0.99 && keptOut(vPos)) discard;
+  surfaceOut(vec3(0.0), vec3(0.0, 0.0, 1.0), 1.0, 0.0);
+  o = vec4(0.0);
 }`;
 const FS = `#version 300 es
 precision highp float; precision highp usampler2D;

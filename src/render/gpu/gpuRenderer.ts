@@ -291,11 +291,13 @@ export class GpuRenderer {
     this.sky.draw(cam, f.eye, f.env, f.time);
     this.post.surfaces(true);
     this.sway.update(f.env.open ? f.weather.wind : STILL, f.time);
-    this.terrain.draw(vp, f.eye, f.env, f.time, f.ripples, this.sway, f.moss, f.hearts);
+    const land = { vp, eye: f.eye, env: f.env, time: f.time, ripples: f.ripples, sway: this.sway, moss: f.moss, hearts: f.hearts };
+    this.terrain.lay(land);
     this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time, f.moss, f.doors);
     this.structures.scene = this.post.sceneTarget;
     this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames ?? [], f.moss, f.doors);
     this.farBuildings.draw(vp, cam, f.eye, f.env, f.volume, f.hearts?.spent ?? NONE);
+    this.terrain.shade(land);
     this.hiz.capture(this.post.depthTexture, w, h, vp, f.eye, NEAR, FAR, this.post.sceneTarget);
     this.sprites.draw(vp, cam, f.eye, f.env, f.billboards, this.sway);
     this.motes.drawLit(vp, cam, f.env, h, f.motes);
