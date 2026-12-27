@@ -137,8 +137,9 @@ class Follower<T> {
 export class GpuRenderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly host: HTMLCanvasElement;
-  /** The size the canvas was last laid over the host at ('' = place it again). */
-  private placed = '';
+  /** Where the page laid the host out, read just after it did (never in the middle of a frame, when it would have to lay out on the spot). */
+  private spot = { left: 0, top: 0 };
+  private readonly laid: ResizeObserver;
   private readonly gl: WebGL2RenderingContext;
   private readonly terrain: GpuTerrain;
   private readonly year: GpuYear;
@@ -181,7 +182,11 @@ export class GpuRenderer {
     const gl = (this.gl = card.open());
     this.canvas = card.canvas;
     this.host = card.host;
-    window.addEventListener('resize', () => (this.placed = ''));
+    const look = (): void => void (this.spot = { left: this.host.offsetLeft, top: this.host.offsetTop });
+    look();
+    this.laid = new ResizeObserver(look);
+    this.laid.observe(this.host);
+    if (this.host.parentElement) this.laid.observe(this.host.parentElement);
     const later = <T>(make: () => T): Follower<T> => new Follower(gl, make);
     const surf = makeSurfaceAtlas(gl);
     this.year = new GpuYear(gl);
@@ -251,6 +256,7 @@ export class GpuRenderer {
   }
 
   dispose(): void {
+    this.laid.disconnect();
     this.card.clear();
   }
 
@@ -260,14 +266,12 @@ export class GpuRenderer {
       this.canvas.width = width;
       this.canvas.height = height;
     }
-    // Asking the page where the frame lies makes it lay everything out on the spot: only when it can have moved, and now and then.
-    const size = `${style.width} ${style.height}`;
-    if (size === this.placed && this.frames % 60 !== 0) return;
-    this.placed = size;
-    this.canvas.style.width = style.width;
-    this.canvas.style.height = style.height;
-    this.canvas.style.left = `${this.host.offsetLeft}px`;
-    this.canvas.style.top = `${this.host.offsetTop}px`;
+    const own = this.canvas.style;
+    const [left, top] = [`${this.spot.left}px`, `${this.spot.top}px`];
+    if (own.width !== style.width) own.width = style.width;
+    if (own.height !== style.height) own.height = style.height;
+    if (own.left !== left) own.left = left;
+    if (own.top !== top) own.top = top;
   }
 
   draw(f: GpuFrame): void {
