@@ -86,7 +86,7 @@ What drawing and sounds want to know of what is about the eye comes from `src/ne
 `shipsAbout`: one look a step for all of them); never loop over `state.entities` in a frame.
 
 ```
-commands → weather → world (places) → player → cheats → ai → melee → magic
+commands → weather → world (places) → ai (thinks) → keys → player → cheats → turning → melee → magic
 → physics → interaction → statuses → effects (applies everything) → ecology (reads this tick's kills) → rpg → craft (airships, boats) → social → barks
 → cleanup (remove dead, publish tile/cell changes)
 ```
