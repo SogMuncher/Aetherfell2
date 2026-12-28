@@ -22,6 +22,7 @@ import type { MiniLabel, MiniMapFrame } from '../miniMap';
 import { GpuClouds } from './gpuClouds';
 import { GpuGodRays, sunOnScreen } from './gpuGodRays';
 import { GpuBloom } from './gpuBloom';
+import { GpuEyes } from './gpuEyes';
 import { GpuOverlay } from './gpuOverlay';
 import { GpuRain } from './gpuRain';
 import { GpuMotes, type MoteData } from './gpuMotes';
@@ -178,6 +179,8 @@ export class GpuRenderer {
   private readonly miniMap: Follower<GpuMiniMap>;
   private readonly post: GpuPost;
   private readonly bloom: Follower<GpuBloom>;
+  /** Null: the card cannot keep their state (no float targets). */
+  private readonly eyes: Follower<GpuEyes> | null;
   private reflectSince: number | null = null;
   private readonly timer: TimerExt | null;
   private query: WebGLQuery | null = null;
@@ -228,6 +231,7 @@ export class GpuRenderer {
     this.air = new GpuAir(gl);
     this.post = new GpuPost(gl);
     this.bloom = later(() => new GpuBloom(gl));
+    this.eyes = gl.getExtension('EXT_color_buffer_float') ? later(() => new GpuEyes(gl)) : null;
     this.light.program(quality);
     if (quality.reflections !== 'off') following(gl, () => this.reflect.warm(quality.reflections === 'traced'));
     this.waterField = later(() => new GpuWaterField(gl));
@@ -319,10 +323,10 @@ export class GpuRenderer {
     this.sky.draw(cam, f.eye, f.env, f.time);
     this.post.surfaces(true);
     this.sway.update(f.env.open ? f.weather.wind : STILL, f.time);
-    this.terrain.draw(vp, f.eye, f.env, f.time, f.ripples, this.sway, f.moss, f.hearts);
+    // Walls near the eye first, then the land, then what lies farther: little is painted that something nearer hides.
     this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time, f.moss, f.doors);
     this.structures.scene = this.post.sceneTarget;
-    this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames ?? [], f.moss, f.doors);
+    this.structures.draw(vp, cam, w, h, f.time, f.eye, f.env, f.volume, NEAR, FAR, f.frames ?? [], f.moss, f.doors, () => this.terrain.draw(vp, f.eye, f.env, f.time, f.ripples, this.sway, f.moss, f.hearts));
     if (this.hullWater.grown(f.time) > 0) this.hullWater.pass.draw(vp, f.eye, f.env, f.time, f.ripples);
     this.farBuildings.draw(vp, cam, f.eye, f.env, f.volume, f.hearts?.spent ?? NONE);
     this.hiz.capture(this.post.depthTexture, w, h, vp, f.eye, NEAR, FAR, this.post.sceneTarget);
@@ -357,6 +361,11 @@ export class GpuRenderer {
     if (this.miniMap.grown(f.time) > 0) this.miniMap.pass.draw(vp0, f.eye, f.env, f.miniMap, f.time);
     this.motes.drawShine(vp, cam, f.env, h, f.motes);
     this.fx.drawRain(f.env, w, h, f.windSide, f.time);
+    // Before the hand: a torch held up close is not what you look at.
+    const open = f.post.fx.eyes ? (this.eyes?.grown(f.time) ?? 0) : 0;
+    const eyes = open > 0 && this.eyes ? { state: this.eyes.pass.look(this.post.colourTexture, w, h, f.time, f.env.flash > 0, f.post.asleep ?? false), k: open } : null;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.post.sceneTarget);
+    gl.viewport(0, 0, w, h);
     const hand = this.overlay.begin(w, h);
     if (f.paintHand) {
       f.paintHand(hand);
@@ -364,12 +373,12 @@ export class GpuRenderer {
     }
     // Screen effects: the glow of the brightest pixels, and the sun's place for the lens flare.
     const glow = f.post.fx.bloom > 0 ? this.bloom.grown(f.time) : 0;
-    const bloom = glow > 0 ? this.bloom.pass.run(this.post.colourTexture, w, h, f.post.fx.tonemap === 'off' ? 1 : 8) : null;
+    const bloom = glow > 0 ? this.bloom.pass.run(this.post.colourTexture, w, h, f.post.fx.tonemap === 'off' ? 1 : 8, eyes) : null;
     const sun = sunOnScreen(cam, f.env);
     const edge = 1 - Math.max(0, Math.min(1, (Math.max(Math.abs(sun.sx), Math.abs(sun.sy)) - 1) / 0.3));
     const e = f.env;
     const look = glow > 0 && glow < 1 ? { ...f.post, fx: { ...f.post.fx, bloom: f.post.fx.bloom * glow } } : f.post;
-    this.post.finish(look, { bloom, clouds: this.clouds.cover, sun: [sun.sx * 0.5 + 0.5, sun.sy * 0.5 + 0.5, sun.seen * edge], sunCol: [e.sunR, e.sunG, e.sunB], time: f.time, warps: f.airWarps, vp });
+    this.post.finish(look, { bloom, eyes, clouds: this.clouds.cover, sun: [sun.sx * 0.5 + 0.5, sun.sy * 0.5 + 0.5, sun.seen * edge], sunCol: [e.sunR, e.sunG, e.sunB], time: f.time, warps: f.airWarps, vp });
     if (timing && this.timer && this.query) gl.endQuery(this.timer.TIME_ELAPSED_EXT);
   }
 

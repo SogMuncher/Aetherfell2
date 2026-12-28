@@ -11,7 +11,7 @@ import type { GuildDef, QuestDef } from './defs/quests';
 import type { GroupDef, JourneyDef } from './groups';
 import type { BrainDef, HabitatDef, LootDef } from './defs/brains';
 import type { BrainId, FactionId, ItemId, LootId, MaterialId, RealmId, RoleId, RuneId, SiteId, StatusId, ThingId } from './defs/ids';
-import type { BurstDef, ParticleDef, ParticleKind, ScreenFeelDef, ViewFeelDef } from './vfx';
+import type { BurstDef, ParticleDef, ParticleKind, EyesDef, ScreenFeelDef, ViewFeelDef } from './vfx';
 import type { ViewmodelDef } from './viewmodel';
 import type { FactionDef, RoleDef, TalkDef } from './defs/social';
 import type { MakingRules } from './player';
@@ -37,6 +37,7 @@ export type { MaterialId, ThingId, ItemId, SpellId, RuneId, StatusId, BrainId, L
 export type { SoundClass, MaterialDef, LightDef, HeldLightDef, WeaponStats, ShootDef, FlightDef, Burst, RealmDef, ThingDef, FlyDef, SwimDef, MotionDef, MountDef } from './defs/things';
 export type { BreakDef, ItemCategory, ItemForm, VesselBody, ItemLook, ItemDef, GlideDef } from './defs/items';
 export type { Delivery, DeliveryType, SpellDef, MoteLook, SpellLook, SpellPart, EssenceLook, LookTweak, EssencePart, FormPart, AugmentPart, RuneDef, RuneRingRules, StatusDef } from './defs/magic';
+export type { CastBeat, CastGather, CastGesture, CastKey, CastWay, HandManner, RuneManner, VoiceManner } from './defs/casting';
 export type { BehaviourDef, BehaviourKind, BrainDef, SenseDef, FightStyle, PersonMind, SpellHabit, LootEntry, LootDef, HabitatDef, Placement, PopulationEntry } from './defs/brains';
 export type { RaidDef } from './defs/raids';
 export type { HeartDef } from './defs/hearts';
@@ -150,6 +151,8 @@ export interface Content {
   viewFeel: ViewFeelDef;
   /** How your whole view feels when badly hurt or freezing (content/screenFeel.ts). */
   screenFeel: ScreenFeelDef;
+  /** How your eyes get used to light and dark (content/eyes.ts). */
+  eyes: EyesDef;
   /** The map (M): the knee-high miniature of the land round you (content/miniMap.ts). */
   miniMap: MiniMapDef;
   /** How bodies move their joints through each swing and the throw, seen from outside (content/moves.ts). */
