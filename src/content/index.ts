@@ -75,6 +75,7 @@ import { pieceItems } from './pieces';
 import { TILES, TILE_IDS } from './tiles';
 import { VIEWMODEL } from './viewmodel';
 import { VIEW_FEEL } from './viewFeel';
+import { EYES } from './eyes';
 import { SCREEN_FEEL } from './screenFeel';
 import { MINI_MAP } from './miniMap';
 import { MOVES } from './moves';
@@ -108,6 +109,7 @@ export { fromAfar, paysIn, rackOf, waysBy, waysOf, worthIn, yieldsOf } from './f
 export { bodyHeight, bodyOf, grownBy, isYoung, errandRealm, growNeeds, lasting, needSpot, pickErrand, pressing, ticksPerHour, tooFull, wantOf } from './needs';
 
 export { composeSpell, spellFor, spellKey } from './spellcraft';
+export { castBeats, castManner, castPose, castProgress, gestureOf, looseTime } from './casting';
 export { runeRing } from './runeRing';
 export { describeSpell, effectWords } from './spellText';
 export { composeLook, essenceLook } from './spellLook';
@@ -189,6 +191,7 @@ export const CONTENT: Content = {
   viewmodel: VIEWMODEL,
   viewFeel: VIEW_FEEL,
   screenFeel: SCREEN_FEEL,
+  eyes: EYES,
   miniMap: MINI_MAP,
   moves: MOVES,
   postures: POSTURES,

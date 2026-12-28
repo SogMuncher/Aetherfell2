@@ -1,6 +1,6 @@
 import type { Entity, ReadonlyTiles, SimState } from '../types';
 import { unpackKey, unpackSpot } from '../types';
-import type { LightDef } from '../types';
+import type { LightDef, SpellDef } from '../types';
 import { CONTENT, heldLight, thingDef, spellFor } from '../content';
 
 export { computeEnv } from './env';
@@ -42,6 +42,8 @@ export class LightMap {
   private tiles: ReadonlyTiles | null = null;
 
   private givers: { e: Entity; L: LightDef | undefined; fixed: boolean }[] = [];
+  /** Spells gathering in a hand light the caster and what stands by, brighter as they ready. */
+  private casters: { e: Entity; ch: { t: number }; spell: SpellDef }[] = [];
   private readonly asOf: { of: unknown; tick: number; size: number } = { of: null, tick: -1, size: -1 };
 
   /** All that gives light (its own, a bolt's, what it holds, or by burning): it changes only as the world steps, so it is found once a step, not every frame. */
@@ -52,8 +54,12 @@ export class LightMap {
     was.tick = state.tick;
     was.size = state.entities.size;
     this.givers = [];
+    this.casters = [];
     const fire = CONTENT.matterStates.fire.light;
     for (const e of state.entities.values()) {
+      const ch = e.actor?.sheet.channel;
+      const spell = ch ? spellFor(CONTENT, ch.spell) : null;
+      if (ch && spell) this.casters.push({ e, ch, spell });
       const d = thingDef(CONTENT, e.def);
       const held = e.projectile || d.light ? undefined : heldLight(CONTENT, e);
       const L = e.projectile ? spellFor(CONTENT, e.projectile.spell)?.light : d.light ?? held;
@@ -66,6 +72,7 @@ export class LightMap {
   build(state: SimState, tiles: ReadonlyTiles, camX: number, camY: number, time: number, alphaOf: (e: Entity) => number, env?: Env): void {
     this.tiles = tiles;
     const lights = this.lights;
+    const givers = this.giving(state);
     lights.length = 0;
     this.farCount = 0;
     const fire = CONTENT.matterStates.fire.light;
@@ -74,7 +81,10 @@ export class LightMap {
       const fl = k * (1 - L.flicker * 0.5 + Math.sin(time * 17 + seed * 3.1) * L.flicker * 0.25 + Math.sin(time * 29 + seed) * L.flicker * 0.25);
       lights.push({ x, y, z, r: L.r * fl, g: L.g * fl, b: L.b * fl, radius: L.radius, shadow });
     };
-    for (const { e, L, fixed } of this.giving(state)) {
+    for (const { e, ch, spell } of this.casters) {
+      if (near(e.pos.x, e.pos.y, 10)) add(spell.light, 0.25 + 0.6 * Math.min(1, ch.t / spell.channel), e.pos.x + Math.cos(e.angle) * 0.6, e.pos.y + Math.sin(e.angle) * 0.6, e.z + 1.3, e.id, false);
+    }
+    for (const { e, L, fixed } of givers) {
       const alpha = alphaOf(e);
       const x = lerp(e.prev.x, e.pos.x, alpha);
       const y = lerp(e.prev.y, e.pos.y, alpha);
