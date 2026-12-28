@@ -12,6 +12,8 @@ interface Look {
   of: SimState['entities'];
   tick: number;
   size: number;
+  /** The next number to be given out: one gone and another come in the same step shows here. */
+  next: number;
   x: number;
   y: number;
   things: Entity[][];
@@ -23,7 +25,7 @@ let last: Look | null = null;
 
 function look(state: SimState, x: number, y: number): Look {
   const all = state.entities;
-  if (last && last.of === all && last.tick === state.tick && last.size === all.size && Math.abs(x - last.x) < MOVED && Math.abs(y - last.y) < MOVED) return last;
+  if (last && last.of === all && last.tick === state.tick && last.size === all.size && last.next === state.nextEntityId && Math.abs(x - last.x) < MOVED && Math.abs(y - last.y) < MOVED) return last;
   const things: Entity[][] = REACH.map(() => []);
   const bodies: Entity[][] = REACH.map(() => []);
   const ships: Entity[] = [];
@@ -35,7 +37,7 @@ function look(state: SimState, x: number, y: number): Look {
       if (e.actor) bodies[i]?.push(e);
     }
   }
-  last = { of: all, tick: state.tick, size: all.size, x, y, things, bodies, ships };
+  last = { of: all, tick: state.tick, size: all.size, next: state.nextEntityId, x, y, things, bodies, ships };
   return last;
 }
 
