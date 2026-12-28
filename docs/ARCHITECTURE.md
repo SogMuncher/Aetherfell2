@@ -76,7 +76,7 @@ network messages: never rename a released id; add new, retire old.
 
 ## One 20 Hz tick
 
-A step is worked out over the frames before it is due (`sim/ahead.ts`; `clock/spread.ts` shares it out by time): who came
+A step is worked out over the frames before it is due (`sim/ahead.ts`; `clock/spread.ts` shares it out by time, just after each picture is handed over): who came
 and went, weather, the world system, then each creature's thinking, one piece at a time. `step()` does what is left, then
 keys, players, bodies, blows and the rest. However it is cut the result is the same to the byte (`aheadSmoke`), so: a
 system that takes long is written as a generator and yields at whole pieces, and anything that changes the world from
