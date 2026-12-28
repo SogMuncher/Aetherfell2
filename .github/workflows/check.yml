@@ -10,5 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i --no-save playwright && npx playwright install --with-deps --no-shell chromium
-      - run: node gt/run.mjs
+      - run: git fetch origin main --depth 1 && git worktree add ../base FETCH_HEAD && cd ../base && npm ci --silent && npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: ln -s $PWD/../base/node_modules ../node_modules && ln -sfn $PWD/../base/node_modules node_modules
+      - run: bash gt/snd/ci.sh
+        env: { TREES: "../base:base", JOBS: "city:all fight:all cityfight:all cityfight:sfx cityfight:music", SECS: "30" }

@@ -1,0 +1,25 @@
+<script>
+async function play(name){
+  const T=await (await fetch(name+'.json')).json(), bin=await (await fetch(name+'.json.bin')).arrayBuffer(), SR=48000;
+  const ctx=new OfflineAudioContext(2,SR*T.secs,SR); const N=[],B={};
+  for(const [id,n,r,ch] of T.bufs){const b=ctx.createBuffer(ch.length,n,r);ch.forEach((o,i)=>b.copyToChannel(new Float32Array(bin,o,n),i));B[id]=b;}
+  let bad=0,comp=null; const comps=[]; const fail={};
+  const P=(d)=>Array.isArray(d)?N[d[0]][d[1]]:N[d];
+  const act=(o)=>{try{const [,k,id]=o; if(k==='n'){const K=o[3];N[id]=K==='Destination'?ctx.destination:o.length>4?ctx['create'+K](o[4]):ctx['create'+K](); if(K==='DynamicsCompressor')comps.push(N[id]);}
+    else if(k==='c'){const d=o[3];if(Array.isArray(d))N[id].connect(P(d),o[4]);else N[id].connect(N[d],o[4],o[5]);} else if(k==='d'){o[3]==null?N[id].disconnect():N[id].disconnect(P(o[3]));}
+    else if(k==='s'){N[id][o[3]]=o[3]==='buffer'?B[o[4].b]:o[3]==='curve'?new Float32Array(o[4]):o[4];} else if(k==='pv')N[id][o[3]].value=o[4]; else if(k==='rate')N[id][o[3]].automationRate=o[4];
+    else if(k==='p'){const a=o.slice(5);if(Array.isArray(a[0]))a[0]=new Float32Array(a[0]);N[id][o[3]][o[4]](...a);} else if(k==='start')N[id].start(...o.slice(3)); else if(k==='stop')N[id].stop(...o.slice(3)); else if(k==='wave')N[id].setPeriodicWave(ctx.createPeriodicWave(new Float32Array(o[3]),new Float32Array(o[4])));}
+    catch(e){bad++;const m=o[1]+' '+(o[3]??'')+' '+(o[4]??'')+': '+e.message.slice(0,80);fail[m]=(fail[m]??0)+1;}};
+  const Q=128/SR, groups=new Map(); for(const o of T.ops){const q=Math.round(o[0]*60);if(!groups.has(q))groups.set(q,[]);groups.get(q).push(o);}
+  for(const o of groups.get(0)??[])act(o);
+  const walls=[],red=[]; let last=performance.now();
+  for(let f=1;f<T.secs*60;f++){const t=Math.ceil(f/60/Q)*Q;ctx.suspend(t).then(()=>{const w=performance.now();walls.push(w-last);if(f%6===0)red.push(comps.map(c=>c.reduction));for(const o of groups.get(f)??[])act(o);
+     last=performance.now();ctx.resume();});}
+  const buf=await ctx.startRendering(); walls.shift();
+  const s=[...walls].sort((a,b)=>a-b),q=p=>(s[Math.floor(p*(s.length-1))]/16.667*100).toFixed(0)+'%';
+  // clicks and level: biggest jump between neighbour samples against the loudness round it, and the loudness curve
+  const L=buf.getChannelData(0); let peak=0; for(const v of L)peak=Math.max(peak,Math.abs(v));
+  return {name,load:{avg:(walls.reduce((a,b)=>a+b,0)/walls.length/16.667*100).toFixed(0)+'%',p50:q(.5),p95:q(.95),p99:q(.99),max:q(1)},over100:walls.filter(w=>w>16.67).length,bad,fail:Object.entries(fail).slice(0,5),peak:peak.toFixed(2),
+    squash:comps.map((c,i)=>{const r=red.map(x=>x[i]).sort((a,b)=>a-b);return [r[0],r[Math.floor(r.length*.05)],r[Math.floor(r.length*.5)]].map(v=>v?.toFixed(1)).join('/')})};
+}
+</script>
