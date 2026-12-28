@@ -27,6 +27,8 @@ function walkIn(pieces: (i: number) => number, peek: (sim: Simulation) => void =
   return sim;
 }
 
+// Town plans are kept for the session, so whoever walks first loads ground a little later: both walks here come after one.
+walkIn(() => 0);
 const whole = walkIn(() => 0);
 let half: Uint8Array | null = null;
 const cut = walkIn(

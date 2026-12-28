@@ -9,8 +9,6 @@ const ctx = (sim as unknown as { ctx: SimContext }).ctx;
 const v = find(sim, 'village');
 check('a village to raid', !!v);
 if (v) {
-  // A moment in, so the day's dice give a raid where someone is caught (most do; the count is small).
-  run(sim, 7);
   visit(sim, me, v);
   const loc = () => sim.state.locations.find((l) => l.name === v.name);
   for (let t = 0; t < 20 * 60 && !loc()?.populated; t++) run(sim, 1);
