@@ -74,14 +74,14 @@ export interface HandShape {
   spread: number;
   thumb: number;
 }
-export type HandShapeId = 'fist' | 'grip' | 'open' | 'rest' | 'claw' | 'cup' | 'hook';
+export type HandShapeId = 'fist' | 'grip' | 'open' | 'rest' | 'claw' | 'cup' | 'hook' | 'point';
 /** A free hand's way of being held: `fingers` the way the knuckles point from the wrist, `back` the way the back of the hand faces (the right hand's, mirrored for the left), and its shape. */
 export interface HandGestureDef {
   fingers: { x: number; y: number; z: number };
   back: { x: number; y: number; z: number };
   shape: HandShapeId;
 }
-export type HandGesture = 'rest' | 'guard' | 'cast' | 'release' | 'fizzle' | 'work' | 'reach' | 'hold';
+export type HandGesture = 'rest' | 'guard' | 'cast' | 'release' | 'fizzle' | 'work' | 'reach' | 'hold' | 'draw';
 /** How a hand closes round a thing held: square across the palm, or diagonally (at most `slant` rad) when it points on along the forearm; the wrist bends at most `bend` rad toward the palm or the back of the hand; closed as `shape`. */
 export interface HandGripDef {
   slant: number;
@@ -177,10 +177,10 @@ export interface ViewmodelDef {
      * left mirrored) the `upper` arm and the `fore`arm (m), the elbow bending toward `bend`, `wrist`/`elbow` m thick at each
      * end of the forearm (whose line starts `inHand` of its length inside the hand), cut where nearer the eye than `near` m; a hand holding something runs its forearm back toward `elbowAt` instead. The wrist tips the hand at most `ulnar` rad toward the little finger and `radial` toward the thumb; the forearm thins away from `fade.from` to `fade.to` of its length (`held` with something in it, the wrist then bent less, so it never looks broken, and the forearm coming from at least `level` below level: never down across the view). Only hand and forearm show:
      * past the elbow the forearm runs straight on `past` m, out of view. The hand is gloved: a plain `glove` (colour 0xRRGGBB, texture) whose cuff covers `cuff` of the forearm
-     * below your `sleeve` colour slot, all painted on a grid `texels` cells from the hand's middle to its knuckles in flat bands of brightness `tones`; what you wear on `region` covers
+     * below your `sleeve` colour slot, all painted as pictures with pixels `pixel` times the held item's in flat bands of brightness `tones`, one for each way it is seen or its wrist bends (`steps` to a full turn) and each `curls`th its fingers close; what you wear on `region` covers
      * arm and hand instead, its own parts (bands, plates, studs) laid on as on your body.
      */
-    arm: { shoulder: { x: number; y: number; z: number }; upper: number; fore: number; elbowAt: { x: number; y: number; z: number }; past: number; bend: { x: number; y: number; z: number }; wrist: number; elbow: number; inHand: number; near: number; ulnar: number; radial: number; fade: { from: number; to: number }; held: { from: number; to: number; ulnar: number; radial: number; level: number }; sleeve: string; glove: { rgb: number; surface: Surface }; cuff: number; texels: number; tones: readonly number[]; region: string };
+    arm: { shoulder: { x: number; y: number; z: number }; upper: number; fore: number; elbowAt: { x: number; y: number; z: number }; past: number; bend: { x: number; y: number; z: number }; wrist: number; elbow: number; inHand: number; near: number; ulnar: number; radial: number; fade: { from: number; to: number }; held: { from: number; to: number; ulnar: number; radial: number; level: number }; sleeve: string; glove: { rgb: number; surface: Surface }; cuff: number; steps: number; curls: number; pixel: number; tones: readonly number[]; region: string };
     work: { x: number; y: number; z: number };
     cast: { x: number; y: number; z: number };
     away: { x: number; y: number; z: number };
@@ -202,8 +202,8 @@ export interface ViewmodelDef {
      */
     eat: BringDef;
     take: BringDef;
-    /** The runebook raised (render/entities/viewRunes.ts): `time` x `rise` s to come up or go down, tipped `tip` rad open toward you. */
-    book: BringDef;
+    /** The runebook raised (render/entities/viewRunes.ts), thrust from `from` to `to`, `size` m a picture width, leaning `lean` rad and `tip` more when up; its timing is content/runeShow.ts. */
+    book: Omit<BringDef, 'time' | 'rise' | 'fall'>;
     follow: number;
     glow: number;
     shiver: number;
