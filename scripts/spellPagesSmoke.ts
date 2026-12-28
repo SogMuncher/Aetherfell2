@@ -187,9 +187,9 @@ for (const id of shown) {
   const vp = { width: w, height: h, pixels: new Uint32Array(w * h), clear: true };
   const p = pageRow(1, rows.length);
   const v: SpellPagesView = { rows, known: CONTENT.runeOrder, pen: p, over: 1, shown: 1, since: 0.6, picked: false };
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 20; i++) {
     vp.pixels.fill(0);
-    vm.draw(vp, me, computeEnv(sim.state, 0, me.pos.x, me.pos.y), lm, { yaw: 0, pitch: 0, bob: 0, bobAmp: 0, eye: { x: 0, y: 0, z: 0 }, alpha: 0, dt: 1 / 60, time: i / 60, wind: { x: 0, y: 0 }, runes: { view: null, pages: { ...v, since: i / 60 }, fov: 60, aspect: 16 / 9 } });
+    vm.draw(vp, me, computeEnv(sim.state, 0, me.pos.x, me.pos.y), lm, { yaw: 0, pitch: 0, bob: 0, bobAmp: 0, eye: { x: 0, y: 0, z: 0 }, alpha: 0, dt: 0.05, time: i * 0.05, wind: { x: 0, y: 0 }, runes: { view: null, pages: { ...v, since: i * 0.05 }, fov: 60, aspect: 16 / 9 } });
   }
   const solid = (x: number, y: number): boolean => (vp.pixels[Math.round(h / 2 + y * h) * w + Math.round(w / 2 + x * h)] as number) >>> 24 > 200;
   const l = vm.runeLayout;
@@ -244,9 +244,9 @@ for (const id of shown) {
   const vm = new ViewModel();
   const lm = new LightMap();
   const seen = (pitch: number, yaw: number): NonNullable<NonNullable<typeof vm.runeLayout>['map']> => {
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 24; i++) {
       vp.pixels.fill(0);
-      vm.draw(vp, me, computeEnv(sim.state, 0, me.pos.x, me.pos.y), lm, { yaw, pitch, bob: 0, bobAmp: 0, eye: { x: 0, y: 0, z: 0 }, alpha: 0, dt: 1 / 60, time: i / 60, wind: { x: 0, y: 0 }, runes: { view: null, map: true, fov: 60, aspect: w / h } });
+      vm.draw(vp, me, computeEnv(sim.state, 0, me.pos.x, me.pos.y), lm, { yaw, pitch, bob: 0, bobAmp: 0, eye: { x: 0, y: 0, z: 0 }, alpha: 0, dt: 0.05, time: i * 0.05, wind: { x: 0, y: 0 }, runes: { view: null, map: true, fov: 60, aspect: w / h } });
     }
     const m = vm.runeLayout?.map;
     if (!m) throw new Error('no map over the book');

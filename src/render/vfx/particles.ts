@@ -12,6 +12,7 @@ import { footfall } from './footfalls';
 import { eventPuffs } from './eventPuffs';
 import { emitRapids, emitSplash } from './splashEmitter';
 import { dropLeaves, shakeLeaves } from './leafFall';
+import { mown } from './mown';
 import { spellBeam, spellBurst, spellGlow, spellGather, spellHand, spellOut, spellTrail, type SpellSink } from './spellEmitters';
 import { type KindMote, fx } from './particleKinds';
 import { Motes, addSpellMote, wholePixels } from './motes';
@@ -113,6 +114,9 @@ export class Particles implements FireSink, MoteSink, SpellSink {
     this.work.onEvent(this, e, state, localId);
     eventPuffs(this, e, state, this.tiles, this.camX, this.camY);
     switch (e.type) {
+      case 'tileBroken':
+        if (this.tiles) mown(e, state, this.tiles, this);
+        break;
       case 'hit': {
         if (e.parried) this.play(fx('parry'), e.x, e.y, e.z);
         else if (e.blocked) this.play(fx('block'), e.x, e.y, e.z);

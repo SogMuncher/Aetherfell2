@@ -1,4 +1,5 @@
 export type { SurfaceLayer, SurfaceDef, BiomeWhen, BiomeDef, BiomeWeights, LandLayer, LandMask, CountryId, CountriesDef, WayGradeDef, DeckLook, ShoreRule, SurfaceRelief, WaterGenDef, WorldGenDef } from './worldgen';
+import type { Location } from './world';
 import type { ShownState } from './matter';
 import type { YieldDef } from './defs/recipes';
 /**
@@ -89,6 +90,8 @@ export interface TileInfo {
   readonly leafy?: number;
   /** Share of its height its top bends in a full wind (content/sway.ts); trees a little, ferns and reeds a lot. None: stands still. */
   readonly sway?: number;
+  /** Kind of grass standing on it as single blades (content/tallGrass.ts). */
+  readonly blades?: string;
   /** Damage it takes before it breaks when struck (after the material's resistance). None = it cannot be broken by blows. */
   readonly durability?: number;
   /** What it becomes when it breaks (a door becomes a plank floor). */
@@ -176,6 +179,8 @@ export interface GroundMaker {
   want(cx: number, cy: number, far: number): void;
   /** Hands a finished chunk over (once). */
   take(cx: number, cy: number): Chunk | undefined;
+  /** Where a place is come at from the sea (`known`: its harbour may be laid out by now); undefined until that is worked out. */
+  falls(place: Location, known: boolean): Location['falls'];
 }
 
 /** Plain snapshot of one tile, used in tileChanged events and network sync. */

@@ -1,9 +1,11 @@
 import { CONTENT, overcastAt, rainAt, sunHeight } from '../../content';
 import { flamesNear } from '../flames';
 import { type SignalName, type SignalProbe, isSignal } from './signals';
+import { selfProbe, townProbe, worldProbe } from './signalProbesYou';
 import { TILES } from '../../content/tiles';
 import { groundTile } from '../../content/matterStates';
 import { unpackKey, unpackSpot } from '../../types';
+import { bodiesNear } from '../../nearby';
 
 
 /** How fast each signal follows its target, in seconds (rise, fall). Danger arrives fast and leaves slowly. */
@@ -20,11 +22,18 @@ export const SMOOTH: Partial<Record<SignalName, [number, number]>> = {
   voyage: [3, 6],
   depth: [1.5, 3],
   ruin: [2, 4],
+  sneaking: [0.8, 2.5],
+  still: [9, 1.5],
+  repose: [2, 3],
+  foe: [0.8, 8],
+  welcome: [3, 6],
+  home: [3, 8],
+  away: [20, 6],
 };
 export const DEFAULT_SMOOTH: [number, number] = [4, 5];
 
 /** Impulses decay towards zero with this half-life in seconds. */
-export const IMPULSE_DECAY: Partial<Record<SignalName, number>> = { combat: 5, wonder: 18, triumph: 10, danger: 4 };
+export const IMPULSE_DECAY: Partial<Record<SignalName, number>> = { combat: 5, wonder: 18, triumph: 10, danger: 4, grief: 30, home: 25, sneaking: 12, welcome: 20, heart: 15, threat: 10, vista: 20, company: 15 };
 
 export const clamp01 = (v: number): number => (v > 1 ? 1 : v > 0 ? v : 0);
 
@@ -168,7 +177,7 @@ export const creaturesProbe: SignalProbe = ({ state, me }, o) => {
   let friends = 0;
   let people = 0;
   let show = 0;
-  for (const e of state.entities.values()) {
+  for (const e of bodiesNear(state, me.pos.x, me.pos.y, 70)) {
     if (e.id === me.id || e.dead) continue;
     const d = Math.hypot(e.pos.x - me.pos.x, e.pos.y - me.pos.y);
     if (e.actor?.playing && d < 35) show = Math.max(show, 1 - Math.max(0, d - 12) / 23);
@@ -217,5 +226,8 @@ export const PROBES: readonly { name: string; probe: SignalProbe }[] = [
   { name: 'places', probe: placesProbe },
   { name: 'creatures', probe: creaturesProbe },
   { name: 'player', probe: playerProbe },
+  { name: 'self', probe: selfProbe },
+  { name: 'town', probe: townProbe },
+  { name: 'world', probe: worldProbe },
   { name: 'feelings', probe: feelingsProbe },
 ];
