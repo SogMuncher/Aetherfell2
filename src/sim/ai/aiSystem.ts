@@ -163,7 +163,9 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
     }
     // Busy with its hands: it sees that through where it stands, unless it must run or fight.
     if (a.act) {
-      if (ai.mode !== 'idle' && ai.mode !== 'goto' && ai.mode !== 'wander' && ai.mode !== 'graze') delete a.act;
+      const busy = ai.mode === 'idle' || ai.mode === 'goto' || ai.mode === 'wander' || ai.mode === 'graze';
+      // Talk needs no hands: on the road they talk as they walk, or a party leaves its talker behind.
+      if (!busy || (a.act.stance === 'talk' && e.errand && ai.mode === 'goto')) delete a.act;
       else {
         goal = null;
         speed = 0;
