@@ -10,6 +10,7 @@ import { MODES, MusicRng, chordDegrees, euclid } from './theory';
 import type { MoodSignals } from './signals';
 import { harmonyMood, progression } from './harmony';
 import { FAMILY, KEY_MOVES, LIFT_MOVES } from './harmonyData';
+import { callIn, momentMoods } from './casting';
 import { twist } from './twists';
 import { Songbook, pickForm, writeMotif } from './melody';
 import type { MelodyForm } from './melodyData';
@@ -39,6 +40,8 @@ export interface MotifNote {
 export interface Section {
   style: StyleId;
   def: StyleDef;
+  /** The band before any twist: a mid-section turn starts over from it. */
+  core: StyleDef;
   kind: SectionKind;
   /** Tonic as a pitch class 0..11. */
   key: number;
@@ -163,7 +166,9 @@ export interface ComposeOpts {
 }
 
 export function compose(r: MusicRng, o: ComposeOpts): Section {
-  const { def, prev, vibe } = o;
+  const { prev, vibe } = o;
+  const def = callIn(r, o.def, vibe?.def.calls, o.mood);
+  const moment = momentMoods(o.mood);
   const sameStyle = prev !== null && prev.style === o.style;
   const hm = harmonyMood(o.mood);
   // Key: within a style drift gently (stay, a fifth, or a lift); across styles land close by.
@@ -212,7 +217,7 @@ export function compose(r: MusicRng, o: ComposeOpts): Section {
   const motif = recalled ?? writeMotif(r, def, meter, useTheme ? o.theme : null, hm);
   if (!recalled && !useTheme) o.songbook?.keep(o.style, motif);
   const drums = buildDrums(r, def, meter, meterId);
-  return twist(r, { style: o.style, def, kind: o.kind, key, modeId, mode, tempo, pivot, meterId, meter, span: meter.steps, meterAt: time.meterAt, tempoAt: time.tempoAt, drumsFor, bars, chordAt: h.chordAt, chordStarts: h.starts, halfAt: h.halfAt, pedalAt: h.pedalAt, motif, form: pickForm(r), ends: h.ends, ...orchestrate(r, def, o.kind, hm, o.arc ?? 0, vibe?.def.textures), drums, silent, vibe, talk: pickTalk(r, vibe?.def.talk, meter.steps, meter.beats), rhythm: planRhythm(r, { def, meter, bars, drums }, vibe?.def) });
+  return twist(r, { style: o.style, def, core: def, kind: o.kind, key, modeId, mode, tempo, pivot, meterId, meter, span: meter.steps, meterAt: time.meterAt, tempoAt: time.tempoAt, drumsFor, bars, chordAt: h.chordAt, chordStarts: h.starts, halfAt: h.halfAt, pedalAt: h.pedalAt, motif, form: pickForm(r), ends: h.ends, ...orchestrate(r, def, o.kind, hm, o.arc ?? 0, vibe?.def.textures, moment), drums, silent, vibe, talk: pickTalk(r, vibe?.def.talk, meter.steps, meter.beats), rhythm: planRhythm(r, { def, meter, bars, drums }, vibe?.def) }, false, moment);
 }
 
 /** Next section kind inside the same style. */

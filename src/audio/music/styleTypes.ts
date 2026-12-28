@@ -8,7 +8,7 @@
 import type { BassFigureId } from './bassLines';
 import type { MoodSignals } from './signals';
 import type { ChordColor, ModeId } from './theory';
-import type { InstrumentId } from './instruments';
+import type { InstrumentId, Mood } from './instruments';
 import type { HarmonyFlavour } from './harmonyData';
 import type { TimeFlavour } from './timeData';
 import type { VibeId } from './vibesData';
@@ -104,6 +104,8 @@ export interface LayerDef {
 
 export interface StyleDef {
   name: string;
+  /** The place's character: strangers who sit in, double or answer are cast by it (`casting.ts`). */
+  mood: readonly Mood[];
   /** Beats per minute (quarter notes), picked per section. */
   tempo: readonly [number, number];
   meters: readonly MeterId[];

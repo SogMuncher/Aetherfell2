@@ -1,6 +1,12 @@
 // The band: turns one step of the current section into notes for every active layer (read by the conductor).
 import { BassLines } from './bassLines';
 import { VoiceTrims } from './levels';
+import { Players } from './players';
+import type { Articulation } from './articulation';
+import { DRUMS } from './drums';
+import { MODEL } from './models';
+import { TONES } from './tones';
+import type { SoundId } from './soundRender';
 import { INSTRUMENTS } from './instruments';
 import type { InstrumentId } from './instruments';
 import type { Synth } from './synth';
@@ -26,9 +32,14 @@ import { NoteQueue } from './noteQueue';
 import { VIBE } from './vibesData';
 import { INNER, innerLine, opened } from './voicing';
 
+/** Sounds made for a new player before their first section. */
+const READY = 5;
+const heldBy = (id: InstrumentId): id is InstrumentId & SoundId => id in TONES || id in DRUMS || id in MODEL;
+
 export class Band {
   readonly voicings = new Map<number, number[]>();
   private arpIndex = new Map<number, number>();
+  private players = new Players();
   private line = new MelodyLine();
   /** The melody note last sung and which way it moved (the descant answers it). */
   private heard = { midi: 0, dir: 0 };
@@ -52,7 +63,7 @@ export class Band {
   private sw: SwayNow | null = null;
   private role: LayerRole | null = null;
 
-  play(inst: InstrumentId, ch: Channel, t: number, midi: number, dur: number, vel: number, priority: number, bright?: number): void {
+  play(inst: InstrumentId, ch: Channel, t: number, midi: number, dur: number, vel: number, priority: number, bright?: number, art?: Articulation): void {
     // Nothing in the music sounds for sure (theory's chance is capped), so any note may go missing.
     if (!this.rng.chance(1)) return;
     if (this.sw && this.role) {
@@ -62,7 +73,27 @@ export class Band {
     }
     const freq = mtof(midi);
     if (!(freq > 15) || freq > this.synth.ctx.sampleRate * 0.4) return;
-    this.queue.add(INSTRUMENTS[inst].patch, this.trims.into(ch.input, inst), { t, freq, dur, vel: Math.max(0, Math.min(1, vel)), bright }, priority);
+    this.queue.add(INSTRUMENTS[inst].patch, this.trims.into(ch.input, inst), { t, freq, dur, vel: Math.max(0, Math.min(1, vel)), bright, art }, priority);
+    // Its sound is asked for now, not when it is due, so a voice new to the scene still comes in on time.
+    if (this.queue.held && heldBy(inst)) this.synth.bank.prepare(inst, freq, vel > 0.7 ? 1 : 0);
+  }
+
+  /** A bar before a section begins: whoever is new to the band has the sounds of their first chord made. */
+  ready(next: Section, was: Section): void {
+    const chord = next.chordAt[0];
+    if (!chord || !this.queue.held) return;
+    for (const l of next.def.layers) {
+      if (l.enter > 1 || !heldBy(l.instrument) || was.def.layers.some((x) => x.instrument === l.instrument)) continue;
+      const notes = INSTRUMENTS[l.instrument].kind === 'tone' ? this.chordNotes(next, chord, l.lo, l.hi).slice(0, READY) : [60];
+      for (const n of notes) this.synth.bank.prepare(l.instrument, mtof(n), (l.vel ?? 0.8) > 0.7 ? 1 : 0);
+    }
+  }
+
+  /** One note of a player's own line, shaped by where it stands in it. `line` tells their lines apart. */
+  private say(b: Beat, l: LayerDef, line: number, ch: Channel, t: number, midi: number, steps: number, stepDur: number, vel: number, pri: number, bright = l.bright, last = false): void {
+    const dur = steps * stepDur;
+    const art = this.players.shape(l.instrument, line, b.sec, b.step, t, midi, dur, b.plan.energy, this.rng, last);
+    this.play(l.instrument, ch, t, midi, dur * 0.92, vel, pri, bright, art);
   }
 
   chordNotes(sec: Section, chord: Chord, lo: number, hi: number): number[] {
@@ -156,7 +187,7 @@ export class Band {
           const deg = plan.pedal ?? (h.deg === chord.degree ? bassDegree(chord) : h.deg);
           const low = midiOf(sec, deg, l.lo, l.hi);
           const midi = h.up && low + 12 <= l.hi + 5 ? low + 12 : low;
-          this.play(l.instrument, ch, t, midi, stepDur * h.len * 0.92, (l.vel ?? 0.85) * h.vel * human() * lift, pri);
+          this.say(b, l, i, ch, t, midi, h.len, stepDur, (l.vel ?? 0.85) * h.vel * human() * lift, pri);
           break;
         }
         case 'arp':
@@ -187,7 +218,7 @@ export class Band {
             const deg = riff ? riff[turn % riff.length] : ([0, 0, 7, 0, 4, 0, 7, 4] as const)[turn % 8];
             if (deg === null || deg === undefined) return;
             const root = midiOf(sec, chord.degree + (deg % 7), l.lo, l.hi);
-            this.play(l.instrument, ch, t, deg >= 7 && root + 12 <= l.hi ? root + 12 : root, stepDur * rate * 0.8, vel, pri, bright);
+            this.say(b, l, i, ch, t, deg >= 7 && root + 12 <= l.hi ? root + 12 : root, rate * 0.87, stepDur, vel, pri, bright);
             return;
           }
           const notes = this.chordNotes(sec, chord, l.lo, Math.min(l.hi, l.lo + 19));
@@ -216,7 +247,7 @@ export class Band {
           break;
         }
         case 'melody':
-          this.melody(b, l, ch, t, stepDur, lift);
+          this.melody(b, i, l, ch, t, stepDur, lift);
           break;
         case 'counter':
           this.counter(b, i, l, ch, t, stepDur, lift);
@@ -263,23 +294,23 @@ export class Band {
     return true;
   }
 
-  private melody(b: Beat, l: LayerDef, ch: Channel, t: number, stepDur: number, lift: number): void {
+  private melody(b: Beat, i: number, l: LayerDef, ch: Channel, t: number, stepDur: number, lift: number): void {
     const { sec, plan, step, bar } = b;
     // A breathing bar rests, except where a phrase closes on its cadence.
     const cadence = bar % 4 === 3 || bar === sec.bars - 1;
     if (plan.melodyRests && (!cadence || step < sec.meter.steps / 2)) return;
     // Trading phrases: this one belongs to the second voice, when it is there to take it.
     if (secondsTurn(sec.talk, sec, bar) && plan.active.some((a, k) => a && sec.def.layers[k]?.role === 'counter')) return;
-    for (const n of this.line.tune(sec, bar, plan, this.rng)) {
-      if (n.step === step) this.sing(b, l, ch, t, n.deg, stepDur * n.len * 0.92, n.vel * lift);
-    }
+    const tune = this.line.tune(sec, bar, plan, this.rng);
+    for (const n of tune) if (n.step === step) this.sing(b, i, l, ch, t, n.deg, n.len, stepDur, n.vel * lift, cadence && n === tune[tune.length - 1]);
   }
 
   /** One melody note, and now and then a softer second voice a third or sixth below it, in the scale. */
-  private sing(b: Beat, l: LayerDef, ch: Channel, t: number, deg: number, dur: number, vel: number): void {
+  private sing(b: Beat, i: number, l: LayerDef, ch: Channel, t: number, deg: number, steps: number, stepDur: number, vel: number, last: boolean): void {
     const midi = midiOf(b.sec, deg, l.lo, l.hi);
     this.heard = { midi, dir: Math.sign(midi - this.heard.midi) };
-    this.play(l.instrument, ch, t, midi, dur, vel, PRIORITY.melody, l.bright);
+    this.say(b, l, i, ch, t, midi, steps, stepDur, vel, PRIORITY.melody, l.bright, last);
+    const dur = steps * stepDur * 0.92;
     // A second instrument doubles the line an octave up (an octave down if that would be shrill).
     const d = b.sec.double;
     if (d && l === b.sec.def.layers.find((x) => x.role === 'melody')) this.play(d, ch, t, midi + (midi > 79 ? -12 : 12), dur, vel * ORCHESTRA.double, PRIORITY.counter, l.bright);
@@ -296,7 +327,7 @@ export class Band {
     if (plan.melodyRests || !melodyOn) {
       // Take the tune while the melody breathes, an octave apart.
       for (const n of this.line.tune(sec, bar, plan, this.rng)) {
-        if (n.step === step) this.play(l.instrument, ch, t, midiOf(sec, n.deg, l.lo, l.hi), stepDur * n.len * 0.9, 0.75 * n.vel * lift, PRIORITY.counter, l.bright);
+        if (n.step === step) this.say(b, l, i, ch, t, midiOf(sec, n.deg, l.lo, l.hi), n.len, stepDur, 0.75 * n.vel * lift, PRIORITY.counter);
       }
       return;
     }
@@ -305,7 +336,7 @@ export class Band {
     if (talk && talk.id !== 'descant') {
       this.line.tune(sec, bar, plan, this.rng);
       const n = reply(talk, sec, bar, step, this.line, plan);
-      if (n) this.play(l.instrument, ch, t, midiOf(sec, n.deg, l.lo, l.hi), stepDur * n.len * 0.9, n.vel * lift, PRIORITY.counter, l.bright);
+      if (n) this.say(b, l, i, ch, t, midiOf(sec, n.deg, l.lo, l.hi), n.len, stepDur, n.vel * lift, PRIORITY.counter);
       // An echo leaves room before it speaks; the others have the floor.
       if (talk.id !== 'echo' || n || bar % 4 === 3) return;
     }
@@ -315,7 +346,7 @@ export class Band {
       const midi = descant(sec, plan.chord, l.lo, l.hi, this.voicings.get(i)?.[0], this.heard, this.lastPair, this.rng);
       this.lastPair = [midi, this.heard.midi];
       this.voicings.set(i, [midi]);
-      this.play(l.instrument, ch, t, midi, stepDur * (steps / 2) * 0.9, 0.6 * lift, PRIORITY.counter, l.bright);
+      this.say(b, l, i, ch, t, midi, steps / 2, stepDur, 0.6 * lift, PRIORITY.counter);
     }
   }
 }

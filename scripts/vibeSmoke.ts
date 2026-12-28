@@ -15,6 +15,10 @@ import { MusicRng } from '../src/audio/music/theory';
 import type { Synth } from '../src/audio/music/synth';
 import type { NoteQueue } from '../src/audio/music/noteQueue';
 import type { BarPlan } from '../src/audio/music/band';
+import { callIn, momentMoods } from '../src/audio/music/casting';
+import { Players } from '../src/audio/music/players';
+import { INSTRUMENTS } from '../src/audio/music/instruments';
+import type { Instrument, Mood } from '../src/audio/music/instruments';
 
 const IDS = Object.keys(VIBES) as VibeId[];
 const mood = (o: Partial<MoodSignals> = {}): MoodSignals => ({ ...emptySignals(), ...o });
@@ -122,6 +126,38 @@ for (const [name, style, signal, vs] of STEERS) {
   check('second voices talk in all six ways', talks.size === 6, [...talks].join(' '));
   check('cross-rhythms drift against the bar and come together at the phrase end', woven > 100 && drift > 40 && locked > 40, `${woven} ${drift} ${locked}`);
   check('fills mostly mark phrase ends', fills > 200 && stray / fills < 0.35, `${stray}/${fills}`);
+}
+
+// --- Guests and players -----------------------------------------------------------------------------
+{
+  const r = new MusicRng(21);
+  const guests = (style: StyleId, v: VibeId, m: MoodSignals) => callIn(r, STYLES[style], VIBES[v].calls, m).layers.slice(STYLES[style].layers.length);
+  const off = new Set<string>(), who = new Set<string>();
+  for (const style of STYLE_IDS) for (const v of IDS) for (let k = 0; k < 12; k++) for (const g of guests(style, v, mood())) {
+    const i: Instrument = INSTRUMENTS[g.instrument];
+    if (!i.parts.includes(g.role) || (i.kind === 'tone' && (g.lo < i.range[0] - 12 || g.hi > i.range[1] + 12))) off.add(`${style}:${v}:${g.instrument}`);
+    if (style === 'village' && v === 'peak') who.add(g.instrument);
+  }
+  check('guests only take parts they can play', off.size === 0, [...off].slice(0, 5).join(' '));
+  check('one place swells with different people each time', who.size >= 5, [...who].join(' '));
+  const lean = (style: StyleId, x: Mood, m: MoodSignals): number => {
+    let n = 0, all = 0;
+    for (const v of IDS) for (let k = 0; k < 60; k++) for (const g of guests(style, v, m)) { all++; if (INSTRUMENTS[g.instrument].mood.includes(x)) n++; }
+    return n / Math.max(1, all);
+  };
+  const [plain, snowy] = [lean('wander', 'cold', mood()), lean('wander', 'cold', mood({ winter: 1, snow: 1 }))];
+  check('winter brings the cold voices in', snowy > plain * 1.3, `${plain.toFixed(2)} -> ${snowy.toFixed(2)}`);
+  check('a new moment asks for nobody in particular', Object.keys(momentMoods(mood())).length === 0);
+
+  const sec = compose(r, { style: 'forest', def: STYLES.forest, kind: 'main', prev: null, theme: [], mood: mood() });
+  const p = new Players();
+  let touched = 0, joined = 0;
+  for (let k = 0; k < 400; k++) {
+    const a = p.shape('flute', 0, sec, k % 8, k * 0.5 + Math.floor(k / 8) * 1.5, 72 + (k * 5) % 7, 0.5, 0.5, r);
+    if (a && Object.keys(a).length) { touched++; if (k % 8 === 0 && a.legato) joined++; }
+  }
+  check('a line is played, not typed: touches on many notes, never on all', touched > 60 && touched < 400, `${touched}/400`);
+  check('nobody joins notes across a breath', joined === 0, `${joined}`);
 }
 
 // --- The whole thing running ---------------------------------------------------------------------

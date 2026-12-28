@@ -22,7 +22,9 @@ import { Arc, activeLayers, layerLevel } from './orchestra';
 import { CuePlayer } from './cuePlayer';
 import type { GridClock } from './cuePlayer';
 import { reactionFor } from './reactions';
-import { CHAOS, ROGUES, TWISTS } from './chaos';
+import { cast, momentMoods } from './casting';
+import { seatOf } from './levels';
+import { CHAOS, TWISTS } from './chaos';
 import { twist } from './twists';
 import { dials } from './modulators';
 import { Journey, bend, vibeEnergy, vibeSwell } from './vibes';
@@ -184,9 +186,12 @@ export class MusicEngine {
     const sec = this.section;
     if (!sec || this.ahead || this.bar !== sec.bars - 1 || this.step < 1) return;
     this.ahead = this.writeNext(sec);
+    this.band.ready(this.ahead, sec);
     const steps = barSec(sec, this.bar).meter.steps;
     const left = ((steps - this.step) * 15) / this.bpm;
     if (this.lands(this.ahead) && left > 0.5) this.band.play('swell', this.fx, this.nextStepAt, 60, left, 0.5 + this.rng.next() * 0.2, 0.9);
+    // Somewhere too gentle for that, the arrival is only a glitter of small bells.
+    else if (this.ahead.vibe?.def.arrive && this.ahead.vibe.part === 0 && STYLES[this.style].mood.some((m) => m === 'holy' || m === 'bright' || m === 'cold')) this.band.play('bellTree', this.fx, this.nextStepAt + left, 60, 2, 0.35, 0.4);
   }
 
   /** A section that arrives: the climb before it is over, in a place that can be that loud. */
@@ -316,7 +321,7 @@ export class MusicEngine {
       if (this.section.pivot) this.bpm = this.section.tempo * this.tempoDial;
     } else if (this.bar > 1 && sec.kind !== 'rest' && this.rng.chance(TWISTS.turn)) {
       // Mid-section the arrangement turns: fresh twists over the style's own core, marked by a small fill.
-      this.section = twist(this.rng, { ...sec, def: sec.vibe ? bend(STYLES[this.style], sec.vibe.id) : STYLES[this.style] }, true);
+      this.section = twist(this.rng, { ...sec, def: sec.core }, true, momentMoods(this.mood.current));
       this.cue('turn', t);
     }
     sec = barSec(this.section ?? sec, this.bar);
@@ -366,7 +371,10 @@ export class MusicEngine {
     // A little chaos: a stray instrument, a tempo lurch, a bar that comes up short.
     const stepDur = 15 / this.bpm;
     const l0 = def.layers[0];
-    if (l0 && this.rng.chance(CHAOS.rogue)) this.band.rogue(beat, this.rng.pick(ROGUES), this.channelFor(0, l0), t, stepDur);
+    if (l0 && this.rng.chance(CHAOS.rogue)) {
+      const who = cast(this.rng, def.mood, { role: 'counter', lo: 64, hi: 81 }, momentMoods(m), def.layers.map((l) => l.instrument));
+      if (who) this.band.rogue(beat, who, this.channelFor(0, l0), t, stepDur);
+    }
     if (this.rng.chance(CHAOS.tempo)) this.bpm *= 1 + this.rng.range(-CHAOS.tempoBy, CHAOS.tempoBy);
     this.barSteps = sec.meter.steps - (this.rng.chance(CHAOS.shortBar) ? 1 + this.rng.int(2) : 0);
   }
@@ -386,6 +394,6 @@ export class MusicEngine {
   }
 
   private channelFor(i: number, l: LayerDef): Channel {
-    return this.mixer.channel(this.style, i, l.pan ?? 0, (l.echo ?? 0) * STYLES[this.style].mix.echo);
+    return this.mixer.channel(this.style, i, l.pan ?? seatOf(l.instrument), (l.echo ?? 0) * STYLES[this.style].mix.echo);
   }
 }

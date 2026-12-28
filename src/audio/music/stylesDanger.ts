@@ -9,6 +9,7 @@ export const STYLES_DANGER = {
   /** Something hunts nearby: a pulse, held breath, a voice that should not be there. */
   tension: {
     name: 'Something stirs',
+    mood: ['dark', 'eerie'],
     tempo: [62, 76],
     meters: ['four', 'seven', 'five', 'nine'],
     modes: ['phrygian', 'harmonicMinor', 'locrian'],
@@ -32,6 +33,8 @@ export const STYLES_DANGER = {
       { role: 'pad', instrument: 'darkPad', lo: 43, hi: 60, level: 0.4, enter: 0.45, voices: 4, bright: 0.15 },
       { role: 'melody', instrument: 'cello', lo: 45, hi: 62, level: 0.4, enter: 0.65, harmony: 0.3 },
       { role: 'pad', instrument: 'choir', lo: 50, hi: 64, level: 0.22, enter: 0.5, voices: 3, bright: 0.1 },
+      { role: 'pad', instrument: 'tremolo', lo: 55, hi: 74, level: 0.28, enter: 0.6, voices: 2, bright: 0.2 },
+      { role: 'perc', instrument: 'bassDrum', lo: 0, hi: 0, level: 0.4, enter: 0.7, on: 'down', chance: 0.6 },
     ],
     leads: ['strings', 'wraith', 'cello', 'hurdyGurdy', 'gamba'],
     mix: { level: 1, hall: 0.6, cave: 0.25, echo: 0.25, tone: 4200 },
@@ -46,6 +49,7 @@ export const STYLES_DANGER = {
   /** A fight: heavy drums and low bowed strings, slow and dangerous. The leads belong to the reactions. */
   battle: {
     name: 'Battle',
+    mood: ['epic', 'wild', 'dark'],
     tempo: [78, 94],
     meters: ['four', 'four', 'seven', 'twelve', 'five'],
     modes: ['phrygian', 'harmonicMinor', 'aeolian', 'phrygianDominant'],
@@ -76,8 +80,11 @@ export const STYLES_DANGER = {
       { role: 'stab', instrument: 'warHorn', lo: 50, hi: 67, level: 0.6, enter: 1.1, bright: 0.7 },
       { role: 'perc', instrument: 'darbuka', lo: 0, hi: 0, level: 0.35, enter: 0.5, on: 'hands', pan: 0.3 },
       { role: 'pad', instrument: 'choir', lo: 52, hi: 69, level: 0.38, enter: 0.6, voices: 4, bright: 0.75 },
+      { role: 'pad', instrument: 'trombones', lo: 41, hi: 58, level: 0.36, enter: 0.7, voices: 3, bright: 0.55 },
+      { role: 'perc', instrument: 'bassDrum', lo: 0, hi: 0, level: 0.5, enter: 0.7, on: 'down', chance: 0.9 },
+      { role: 'perc', instrument: 'cymbal', lo: 0, hi: 0, level: 0.28, enter: 0.75, on: 'down', chance: 0.35 },
     ],
-    leads: ['warHorn', 'horn', 'strings', 'hurdyGurdy', 'fiddle', 'duduk', 'shawm'],
+    leads: ['warHorn', 'horn', 'strings', 'hurdyGurdy', 'fiddle', 'duduk', 'shawm', 'trumpet'],
     mix: { level: 1, hall: 0.6, cave: 0.15, echo: 0.2, tone: 9000 },
     urgent: true,
     enter: 'clash',
@@ -92,6 +99,7 @@ export const STYLES_DANGER = {
   /** Old ruins and the dark below: dank, creepy, echoing. */
   dungeon: {
     name: 'The dark below',
+    mood: ['dark', 'eerie', 'holy'],
     tempo: [44, 56],
     meters: ['four', 'five', 'seven', 'nine'],
     modes: ['phrygian', 'locrian', 'harmonicMinor', 'aeolian'],
@@ -124,8 +132,9 @@ export const STYLES_DANGER = {
       { role: 'drone', instrument: 'throatSong', lo: 36, hi: 48, level: 0.3, enter: 0.2, chance: 0.35, echo: 0.3 },
       { role: 'texture', instrument: 'tubularBell', lo: 43, hi: 55, level: 0.3, enter: 0.25, chance: 0.006, echo: 0.7 },
       { role: 'counter', instrument: 'choir', lo: 55, hi: 70, level: 0.25, enter: 0.45, chance: 0.6, echo: 0.4 },
+      { role: 'texture', instrument: 'udu', lo: 48, hi: 60, level: 0.3, enter: 0.2, chance: 0.012, echo: 0.7 },
     ],
-    leads: ['choir', 'wraith', 'cello', 'duduk', 'musicBox'],
+    leads: ['choir', 'wraith', 'cello', 'duduk', 'musicBox', 'singer'],
     mix: { level: 0.95, hall: 0.4, cave: 1, echo: 0.5, tone: 3800 },
     enter: 'depths',
     minBars: 8,
@@ -138,6 +147,7 @@ export const STYLES_DANGER = {
   /** Storm overhead: restless low strings and distant thunder drums. */
   tempest: {
     name: 'Tempest',
+    mood: ['epic', 'dark', 'cold'],
     tempo: [66, 80],
     meters: ['four', 'three', 'seven'],
     modes: ['aeolian', 'phrygian', 'harmonicMinor'],
@@ -158,8 +168,11 @@ export const STYLES_DANGER = {
       { role: 'perc', instrument: 'timpani', lo: 0, hi: 0, level: 0.45, enter: 0.3, hits: 2, on: 'euclid' },
       { role: 'melody', instrument: 'cello', lo: 48, hi: 67, level: 0.5, enter: 0.35, harmony: 0.3 },
       { role: 'pad', instrument: 'choir', lo: 50, hi: 69, level: 0.35, enter: 0.55, voices: 4, bright: 0.15 },
+      { role: 'pad', instrument: 'tremolo', lo: 55, hi: 79, level: 0.4, enter: 0.3, voices: 3, bright: 0.4 },
+      { role: 'perc', instrument: 'bassDrum', lo: 0, hi: 0, level: 0.45, enter: 0.45, hits: 2, on: 'euclid' },
+      { role: 'perc', instrument: 'cymbal', lo: 0, hi: 0, level: 0.25, enter: 0.6, on: 'down', chance: 0.35 },
     ],
-    leads: ['cello', 'strings', 'warHorn'],
+    leads: ['cello', 'strings', 'warHorn', 'trumpet'],
     mix: { level: 0.85, hall: 0.7, cave: 0.1, echo: 0.3, tone: 6000 },
     minBars: 8,
     vibes: { gather: 1.8, surge: 2, bare: 1.3, march: 1.3, uneasy: 1.2, lull: 0, dance: 0, drone: 0.4, talk: 0.4 },
@@ -171,6 +184,7 @@ export const STYLES_DANGER = {
   /** Knocked down or close to death: a slow, sad lament. */
   lament: {
     name: 'Lament',
+    mood: ['tender', 'holy', 'dark'],
     tempo: [46, 56],
     meters: ['three', 'four'],
     modes: ['aeolian', 'harmonicMinor'],
@@ -189,8 +203,9 @@ export const STYLES_DANGER = {
       { role: 'melody', instrument: 'duduk', lo: 55, hi: 72, level: 0.65, enter: 0, echo: 0.4, harmony: 0.3 },
       { role: 'pad', instrument: 'choir', lo: 52, hi: 69, level: 0.4, enter: 0.3, voices: 4, bright: 0.15 },
       { role: 'arp', instrument: 'harp', lo: 52, hi: 76, level: 0.4, enter: 0.3, rate: 4, shape: 'up', echo: 0.5 },
+      { role: 'counter', instrument: 'singer', lo: 59, hi: 76, level: 0.38, enter: 0.3, echo: 0.4 },
     ],
-    leads: ['choir', 'duduk', 'cello', 'gamba'],
+    leads: ['choir', 'duduk', 'cello', 'gamba', 'singer', 'nyckelharpa'],
     mix: { level: 1, hall: 0.9, cave: 0.2, echo: 0.5, tone: 4500 },
     enter: 'mourn',
     minBars: 4,

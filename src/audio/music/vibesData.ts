@@ -6,6 +6,7 @@ import type { HarmonyFlavour } from './harmonyData';
 import type { TimeFlavour } from './timeData';
 import type { TextureId } from './orchestraData';
 import type { TalkId } from './talk';
+import type { Call } from './casting';
 
 export interface Vibe {
   /** How often it is chosen, before the mood and the place have their say. */
@@ -53,6 +54,8 @@ export interface Vibe {
   arrive?: boolean;
   /** What it likes to turn into (weights added). */
   next?: Partial<Record<VibeId, number>>;
+  /** Players it sends for beyond the place's own band. */
+  calls?: readonly Call[];
   /** Fits a fight (others never play in an urgent style). */
   urgent?: boolean;
   /** Only ever follows another vibe that names it. */
@@ -70,6 +73,9 @@ export const VIBES: Readonly<Record<VibeId, Vibe>> = {
     voice: 0.3, space: 0.4, chordBars: [4, 2, 4], colors: { sus2: 3, add9: 3, power: 2, quartal: 2, ninth: 1.5 }, harmony: { pedal: 0.9, applied: 0.02, plane: 0.5, mediant: 0.12, sus: 0.1 }, spread: 0.7, inner: 0.6,
     time: { rubato: 0.05, mixed: 0, truncate: 0, accel: 1 }, tempo: 0.88, mix: { hall: 0.15, tone: 0.75 }, textures: ['full'], fills: 0,
     mood: { still: 1.6, night: 0.8, depth: 0.6, murk: 0.7, snow: 0.5, altitude: 0.4, repose: 2, weary: 0.6, speed: -1, revelry: -1, settlement: -0.6 }, next: { alone: 1, wide: 1, gather: 1 },
+    calls: [
+      { role: 'texture', family: ['bell', 'keys'], mood: ['holy', 'eerie'], lo: 60, hi: 84, level: 0.25, enter: 0, chance: 0.015, echo: 0.7, comes: 0.5 },
+    ],
   },
   /** One voice in the open, in its own time. */
   alone: {
@@ -82,12 +88,18 @@ export const VIBES: Readonly<Record<VibeId, Vibe>> = {
     w: 0.9, parts: [1, 1], curve: [0.35, 0.5, 0.65, 0.5], pull: 0.7, mute: ['perc', 'arp', 'ostinato', 'stab'], early: { pad: -0.6, bass: -0.4, counter: -0.4 }, chordBars: [1], colors: { triad: 4, seventh: 2, sixth: 1 },
     harmony: { applied: 0.4, inversion: 0.85, split: 0.7, sus: 0.6, written: 0.2 }, voices: 1, inner: 0.5, time: { rubato: 0.04, rit: 0.8, mixed: 0 }, tempo: 0.94, mix: { hall: 0.08 }, textures: ['full', 'chorale'], fills: 0, talk: { descant: 3, shadow: 3 },
     mood: { wonder: 1.2, repose: 1, home: 0.7, warmth: 0.5, grief: 0.8, ruin: 0.4, heart: 0.8, danger: -1 }, next: { gather: 0.6, after: 0.4 },
+    calls: [
+      { role: 'counter', family: ['voice', 'bowed', 'reed'], mood: ['holy', 'tender'], lo: 55, hi: 76, level: 0.35, enter: 0.35, echo: 0.3, comes: 0.5 },
+    ],
   },
   /** Small patterns turning over each other, never quite together until they lock. */
   pulse: {
     w: 1, parts: [1, 2], curve: [0.35, 0.5, 0.55, 0.65, 0.6], pull: 0.7, mute: ['pad', 'stab'], early: { arp: -0.6, ostinato: -0.6, bass: -0.2, perc: -0.15 }, voice: 0.5, chordBars: [2, 4], colors: { add9: 2, sus2: 2, seventh: 1 },
     harmony: { applied: 0.05, mediant: 0.12, inversion: 0.6 }, weave: 0.85, sparse: true, tempo: 1.05, textures: ['full', 'build'], talk: { canon: 3, echo: 1 },
     mood: { speed: 1, voyage: 0.8, sneaking: 0.8, rain: 0.8, threat: 0.5, depth: 0.3 }, next: { gather: 0.8, march: 0.8 }, urgent: true,
+    calls: [
+      { role: 'arp', family: ['keys', 'plucked', 'hammered', 'wood'], mood: ['bright'], lo: 57, hi: 79, level: 0.32, enter: 0.3, rate: 2, shape: 'updown', echo: 0.4, comes: 0.6 },
+    ],
   },
   /** Two voices passing one tune between them. */
   talk: {
@@ -99,11 +111,20 @@ export const VIBES: Readonly<Record<VibeId, Vibe>> = {
     w: 0.65, parts: [1, 3], curve: [0.1, 0.3, 0.5, 0.68, 0.88], pull: 0.9, early: { pad: -0.3, bass: -0.2 }, chordBars: [2, 1], colors: { seventh: 2, sus4: 1.5 }, harmony: { applied: 0.45, borrow: 0.2, pedal: 0.4, open: 0.9 }, suspense: true, inner: 0.3,
     weave: 0.4, fills: 1.3, talk: { canon: 2, stretto: 3, echo: 1 }, time: { rit: 0, accel: 1.08, mixed: 0.04 }, textures: ['build', 'full'],
     mood: { storm: 1, vista: 0.7, threat: 0.6, soaring: 0.8, wonder: 0.8, speed: 0.5, triumph: 0.5, foe: 0.8, repose: -1, still: -0.4 }, next: { peak: 14, wide: 0.6, drone: 0.4 },
+    calls: [
+      { role: 'pad', family: ['bowed', 'voice'], mood: ['eerie', 'epic'], lo: 55, hi: 76, level: 0.28, enter: 0.45, voices: 3, bright: 0.35, comes: 0.55 },
+      { role: 'perc', family: ['skin'], mood: ['epic'], lo: 0, hi: 0, level: 0.3, enter: 0.55, on: 'down', chance: 0.85, comes: 0.5, big: 0.8 },
+    ],
   },
   /** The arrival: everyone, wide open. */
   peak: {
     w: 0, led: true, parts: [1, 2], curve: [1, 0.95, 1, 0.85], pull: 0.95, early: { pad: -1, bass: -1, counter: -1, stab: -0.4, perc: -0.4, arp: -0.4 }, voices: 1, spread: 0.6, space: -0.3, chordBars: [1, 2], colors: { triad: 3, add9: 1.5, ninth: 1 },
     harmony: { mediant: 0.18, borrow: 0.2, inversion: 0.4 }, lift: true, arrive: true, fills: 1.5, half: 0.4, talk: { shadow: 3, descant: 2, canon: 1 }, mix: { tone: 1.25, hall: 0.05 }, textures: ['tutti', 'full'], time: { mixed: 0.03 }, next: { after: 6, own: 1, dance: 0.5 }, urgent: true,
+    calls: [
+      { role: 'pad', family: ['brass', 'voice'], mood: ['epic'], lo: 41, hi: 60, level: 0.36, enter: 0.6, voices: 3, bright: 0.5, comes: 0.55, big: 0.9 },
+      { role: 'counter', family: ['brass', 'bowed', 'reed', 'wind', 'voice'], mood: ['epic', 'bright'], lo: 57, hi: 79, level: 0.36, enter: 0.5, echo: 0.3, comes: 0.55 },
+      { role: 'perc', family: ['metal'], mood: ['epic', 'bright'], lo: 0, hi: 0, level: 0.24, enter: 0.6, on: 'down', chance: 0.6, comes: 0.5, big: 0.9 },
+    ],
   },
   /** What is left ringing. */
   after: {
@@ -120,23 +141,36 @@ export const VIBES: Readonly<Record<VibeId, Vibe>> = {
     w: 0.5, parts: [1, 2], curve: [0.5, 0.65, 0.75, 0.7], pull: 0.7, early: { perc: -0.35, arp: -0.3, bass: -0.3, counter: -0.2 }, mute: ['drone'], chordBars: [1, 2], colors: { triad: 4, seventh: 1 }, harmony: { applied: 0.3, pedal: 0.05, borrow: 0.05 }, weave: 0.3, fills: 1.3,
     time: { hemiola: 0.6, mixed: 0.15, metric: 0.5, rubato: 0 }, tempo: 1.08, mix: { hall: -0.1, tone: 1.15 }, textures: ['full', 'rhythmic'], talk: { trade: 2, shadow: 2, canon: 1 },
     mood: { revelry: 3, settlement: 1.2, company: 1, triumph: 1.2, welcome: 1, bloom: 0.6, warmth: 0.4, grief: -2, dread: -1, danger: -0.6, night: -0.2 }, next: { talk: 0.5, gather: 0.5 },
+    calls: [
+      { role: 'perc', family: ['wood', 'metal'], mood: ['festive', 'folk'], lo: 0, hi: 0, level: 0.28, enter: 0.4, on: 'hands', comes: 0.7 },
+      { role: 'perc', family: ['wood', 'skin'], mood: ['festive', 'warm'], lo: 0, hi: 0, level: 0.32, enter: 0.55, on: 'beats', chance: 0.9, comes: 0.4 },
+    ],
   },
   /** Something is wrong: chords slide where they should not and stop short. */
   uneasy: {
     w: 0.35, parts: [1, 2], curve: [0.3, 0.45, 0.35, 0.55], pull: 0.7, mute: ['arp', 'stab'], early: { drone: -1, pad: -0.4, texture: -0.5, perc: -0.1 }, voice: 0.5, space: 0.3, chordBars: [2, 1], colors: { seventh: 2, sus4: 1, quartal: 2 }, harmony: { borrow: 0.4, plane: 0.45, mediant: 0.2, applied: 0.1 }, sparse: true,
     weave: 0.4, inner: 0.5, time: { truncate: 0.3, mixed: 0.25, rit: 0.2 }, tempo: 0.95, mix: { tone: 0.6, echo: 0.15 }, textures: ['full', 'thin'], fills: 0.5, talk: { echo: 2, canon: 1, stretto: 1 },
     mood: { threat: 2, dread: 1.6, unwelcome: 1.6, hurt: 1.2, sneaking: 1, murk: 0.5, grief: 0.4, home: -1, triumph: -1, revelry: -1 }, next: { bare: 0.4, gather: 0.7 },
+    calls: [
+      { role: 'texture', mood: ['eerie', 'cold'], lo: 60, hi: 79, level: 0.28, enter: 0.1, chance: 0.02, echo: 0.6, comes: 0.6 },
+    ],
   },
   /** Far horizons: high slow lines over chords that open outward. */
   wide: {
     w: 0.8, parts: [1, 2], curve: [0.35, 0.55, 0.5, 0.65], pull: 0.7, mute: ['perc', 'ostinato', 'stab'], early: { pad: -0.7, melody: -0.4, bass: -0.2 }, chordBars: [2, 4], colors: { add9: 3, ninth: 2, sus2: 1.5, quartal: 1 }, harmony: { mediant: 0.3, plane: 0.2, pedal: 0.35, applied: 0.08 },
     spread: 0.95, voices: 1, inner: 0.4, time: { rubato: 0.03, extend: 0.3 }, tempo: 0.95, mix: { hall: 0.12, tone: 1.2 }, textures: ['full', 'chorale'], fills: 0.3, talk: { canon: 2, descant: 2 },
     mood: { vista: 1.5, wonder: 1.2, soaring: 1, plains: 0.8, aurora: 0.7, altitude: 0.6, bloom: 0.5, heart: 0.8, depth: -0.8, danger: -1 }, next: { gather: 0.8, hymn: 0.5 },
+    calls: [
+      { role: 'counter', family: ['brass', 'voice', 'wind'], mood: ['epic', 'tender'], lo: 55, hi: 76, level: 0.33, enter: 0.4, echo: 0.5, comes: 0.45 },
+    ],
   },
   /** On your way: a steady tread that will not be hurried. */
   march: {
     w: 0.7, parts: [1, 2], curve: [0.5, 0.6, 0.7, 0.75], pull: 0.7, early: { perc: -0.3, bass: -0.4, ostinato: -0.2 }, chordBars: [1, 2], harmony: { pedal: 0.3, applied: 0.2 }, fills: 1, half: 0.25, weave: 0.2, time: { rubato: 0, mixed: 0.12 }, tempo: 1.03, textures: ['full', 'build'],
     mood: { speed: 1.4, voyage: 0.6, storm: 0.6, winter: 0.5, threat: 0.3, away: 0.4, still: -1, repose: -2 }, next: { gather: 1 }, urgent: true,
+    calls: [
+      { role: 'perc', family: ['skin'], mood: ['epic'], lo: 0, hi: 0, level: 0.3, enter: 0.5, on: 'beats', chance: 0.9, comes: 0.5 },
+    ],
   },
   /** Drums and one low voice, nothing else. */
   bare: {
@@ -148,6 +182,9 @@ export const VIBES: Readonly<Record<VibeId, Vibe>> = {
     w: 0.5, parts: [1, 2], curve: [0.3, 0.4, 0.35, 0.25], pull: 0.8, mute: ['perc', 'stab', 'ostinato'], early: { arp: -0.6, melody: -0.4, pad: -0.4 }, voice: 0.7, chordBars: [2, 1], colors: { sixth: 2, triad: 2, add9: 1.5 }, harmony: { applied: 0.2, inversion: 0.7, pedal: 0.3 }, inner: 0.3, time: { rubato: 0.03, mixed: 0 }, tempo: 0.86,
     mix: { hall: -0.05, tone: 0.8 }, textures: ['full', 'thin'], fills: 0, talk: { shadow: 3, echo: 2 },
     mood: { home: 1.8, repose: 2, warmth: 1.2, night: 0.4, weary: 0.6, welcome: 0.4, danger: -1, speed: -0.6, revelry: -0.6 }, next: { drone: 0.8, hymn: 0.4 },
+    calls: [
+      { role: 'arp', family: ['keys', 'plucked'], mood: ['tender', 'warm'], lo: 60, hi: 84, level: 0.3, enter: 0.15, rate: 4, shape: 'random', chance: 0.6, echo: 0.4, comes: 0.55 },
+    ],
   },
 };
 

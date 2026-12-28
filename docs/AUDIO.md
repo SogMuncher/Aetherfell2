@@ -99,6 +99,12 @@
   place without any. `Journey` picks by mood signals, what came before and a memory of recent ones; `gather` leans on
   the dominant and holds its cadence back (`suspense`) until `peak` lands it. `urgent` styles only take urgent vibes and
   keep their drums and loudness. New vibe = one row. Check: `vibeSmoke`.
+- Casting (`casting.ts`): nobody is sent for by name. A vibe's `calls`, the rogue guest and the twists ask for a role, range and
+  character, and `cast` weighs every instrument's traits against the style's `mood` and the moment's (`MOMENT`: signals
+  to characters). A new instrument is in the running as soon as it has traits. `band.ready` asks for a new player's
+  sounds a bar ahead.
+- Players (`players.ts`): each line remembers its last note, so articulation.ts knows what is joined, leaned on or
+  breathed before.
 - Talk (`talk.ts`): how a second voice answers the lead: echo, canon, stretto, trade, descant, shadow.
 - Rhythm (`rhythm.ts`, data `rhythmData.ts`): moving parts and one drum may run in cycles that never fit the bar (3, 5, 7,
   tuplets) and lock together before a cadence; riffs, drum turnarounds, fills passed round the drums, runs.
