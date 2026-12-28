@@ -115,18 +115,18 @@ void main(){
   if (uTexOn > 0.5) base = terrainPicture(base, d);
   // Past the pictures the land keeps its lights and darks for as long as they are bigger than a pixel, so no line shows where they end.
   float broad = vA > 0.01 ? 0.0 : smoothstep(uTexFade.x, uTexFade.y, d) * (1.0 - smoothstep(0.6, 2.2, px));
-  if (broad > 0.0) base *= 1.0 + broad * 0.4 * (0.6 * surfNoise(gPos * 0.42, 34) + 0.4 * surfNoise(gPos * 1.1, 35) - 0.5);
+  if (broad > 0.0) base *= 1.0 + broad * 0.4 * (0.6 * shNoise(gPos * 0.42, 34) + 0.4 * shNoise(gPos * 1.1, 35) - 0.5);
   // How much a film shines on this ground: its own surface's, fading to far land's (no surface known there) with the detail.
   surfGloss = mix(surfGloss < 0.0 ? uFarFilm.x : surfGloss, uFarFilm.x, uTexOn > 0.5 ? smoothstep(uTexFade.x, uTexFade.y, d) : 1.0);
   if (uTexOn > 0.5 && vA <= 0.99) base = reliefColour(base); // dark hollows
   // Soft patches across the land (the near ground never looks flat).
-  base = surfPatches(base, vPos.xy, d);
+  base = landPatches(base, vPos.xy, d);
   // Fallen leaves under the woods that shed them: loose texels near, their mean far off; thinned where feet have pressed them.
   if (vWood > 0.02 && vA < 0.01) {
     vec4 lt = yrTurn(${turnRow('litter')}, vLand); float am = lt.a * smoothstep(0.02, 0.6, vWood) * ${LITTER};
     if (am > 0.0) {
       vec2 tx = floor(gPos * 16.0); float r = h2(tx * 0.37 + 3.1), k = smoothstep(uTexFade.x * 0.6, uTexFade.y, d);
-      float on = r < am * (0.45 + 1.1 * surfNoise(vPos.xy * 0.7, 23)) ? 1.0 : 0.0;
+      float on = r < am * (0.45 + 1.1 * shNoise(vPos.xy * 0.7, 23)) ? 1.0 : 0.0;
       base = mix(base, lt.rgb * mix(0.65 + 0.7 * h2(tx * 0.71), 1.0, k), mix(on, am, k));
     }
   }
@@ -150,6 +150,7 @@ void main(){
     }
     base *= waterTint(vPos.xy, vFlow, px);
     base = mix(base, vec3(0.2, 0.46, 0.44), 0.55 * smoothstep(0.08, 0.7, -rise)); // light through the wave's face
+    base = lapTint(base, vPos.xy, uEye.xy);
     if (uTexOn > 0.5) base = waterStains(base, (vPos.xy + waterSway(vPos.xy) * 6.0 - uOrigin) / uCell); // blood clouding the water
     surfShine = max(surfShine, uFarFilm.y) * (1.0 - foam * 0.85);
     n = normalize(mix(waterNormal(vPos.xy, vFlow, d, uRainWet, px, vSwell), vec3(0.0, 0.0, 1.0), foam * 0.6));
@@ -205,8 +206,8 @@ void main(){
   }
   vec3 emit = base * glow + moss;
   if (vA > 0.99) {
-    float glint = d < 900.0 && h2(floor(vPos.xy * 0.5 + vec2(floor(uTime * 2.0), 0.0))) > 0.992 ? (1.4 * uDay + 0.3) * 0.31 : 0.0;
-    float sky = 0.25 * (1.0 - 0.7 * frozen); base = mix(base * (1.0 - sky) + uHorizon * sky + glint * (1.0 - frozen), vec3(${GPU_WATER.foam.join(', ')}), foam); // a quarter sky, lit like the ground; foam white
+    float glint = d < 900.0 && h2(floor(vPos.xy * exp2(clamp(floor(6.5 - log2(max(d, 4.0))), -1.0, 4.0)) + vec2(floor(uTime * 2.0), 0.0))) > 0.992 ? (1.4 * uDay + 0.3) * 0.31 : 0.0;
+    float sky = 0.25 * (1.0 - 0.7 * frozen); base = mix(base * (1.0 - sky) + uHorizon * sky + glint * (1.0 - frozen), vec3(${GPU_WATER.foam.join(', ')}), foam); // a quarter sky, lit like the ground; glints stay small on screen near by; foam white
   } else {
     float g = texelFetch(uC, sc, 0).a; // a water neighbour lends no glow
     if (g > 0.0 && g <= 0.99) emit += vec3(0.9, 0.38, 0.09) * g * 2.0 * (0.75 + 0.25 * sin(uTime * 9.0 + vPos.x * 0.7 + vPos.y * 0.3));
