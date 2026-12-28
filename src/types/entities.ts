@@ -27,6 +27,8 @@ export interface SwingState {
   struck: boolean;
   /** How wound-up it was when let go, 0 (a tap) .. 1 (fully charged). */
   power: number;
+  /** Creatures: where the blow was aimed as it was let go (`yaw` off the way it faces, `lift` above level); travellers strike where they look. */
+  aim?: { yaw: number; lift: number };
   /** How many blows came before this one in an unbroken chain (none: the first). */
   chain?: number;
 }

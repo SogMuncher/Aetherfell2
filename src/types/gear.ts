@@ -41,6 +41,10 @@ export interface BodyRegionDef {
    * `hides` are the features it covers up (a helm hides a hat).
    */
   fit: { grow: Vec3; shift: Vec3; hides?: readonly string[] };
+  /** A blow here knocks the wind out: stamina lost per point of harm. */
+  winds?: number;
+  /** Where on the body blows find it, when the paperdoll box is only a slot beside the figure; `fore` radii ahead of the middle (behind: negative). */
+  struck?: { at: readonly { x: number; y: number; w: number; h: number }[]; fore: number };
   /** A limb here (or several: both arms) that takes its own share of blows and can be cut off (sim/effects/limbs.ts). */
   limb?: LimbDef;
 }

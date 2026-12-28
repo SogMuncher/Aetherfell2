@@ -35,6 +35,7 @@ export const STATUSES: Record<StatusId, StatusDef> = {
   freezing: status({ name: 'Freezing', tags: ['need', 'cold'], cancels: ['shivering'], rest: 0.4, mend: 0.3, move: 0.75, tint: { r: 185, g: 210, b: 240 }, motes: { fx: 'chilledBody', rate: 6, rise: -0.3 }, every: [{ ticks: 60, effects: [{ type: 'damage', amount: 1, kind: 'want' }], at: 'self' }], lasting: true }),
   heartened: status({ name: 'Heartened', tags: ['cheer'], rest: 1.25, mend: 1.25, motes: { fx: 'cheer', rate: 1.5, rise: 0.4 } }),
   warmed: status({ name: 'Warmed', tags: ['warm'], cancels: ['chilled'], blockedBy: ['wet'], tint: { r: 255, g: 200, b: 150 }, motes: { fx: 'warmth', rate: 1.5, rise: 0.5 } }),
+  winded: status({ name: 'Out of breath', tags: ['breath'] }),
   staggered: status({ name: 'Staggered', tags: ['stun'], move: 0.2, disables: true, motes: { fx: 'dizzy', rate: 14, rise: 0.2, top: true } }),
   quickened: status({ name: 'Quickened', tags: ['haste'], move: 1.35, tint: { r: 225, g: 220, b: 255 }, motes: { fx: 'haste', rate: 9, rise: 0.1 } }),
   // Sound held in: little of what the body does is heard, and it hears less itself.

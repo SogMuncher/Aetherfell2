@@ -62,6 +62,11 @@
   charge time, charge damage, stamina, hitstop, hitstun and thrown damage. Worked out from `rules.combat.handling` (profile per
   damage kind, then weight and push), then the weapon's own `handling` overrides (gear forms). Melee, effects and thrown
   impacts read it via `actorHandling` / `thrownDamage`; creatures use the same.
+- Aim (`sim/bodyParts.ts`, check `aimSmoke`): a blow is the blade's path from the eye through the look (`lookOf`), coming the way of its angle (`combat.swings` `path`).
+  It strikes the first part it meets of the bodies in reach (`partsOf`: the paperdoll boxes set in the world, shorter crouched or floored), square on before a graze: a chop meets
+  the head first however low you look, a sweep the arm on its side, a thrust what you look at; over or under a body it misses. Brains aim as the blow is let go (`aimBlow`, `SwingState.aim`),
+  so ducking or stepping aside still works. Walls: the spot looked at first, then chest and knee. `InputSnapshot.tilt` is the true look angle at any field of view.
+- Wind: all bodies pay the same for swings, wind-ups and blocks. A region's `winds` takes stamina per point of harm. Under `rules.wind.from` a body is `winded` (posture, gasps) until `until`; fighters then stand off (`tactics.ts`).
 - Limbs (`sim/limbs.ts`, data: `limb` on each body part in `content/gear.ts`, numbers in `combat.sever`): the part a blow
   lands on (`pickRegion`, armour or not) takes the harm on its limb (up to `share` of full health). Harm past that is overkill;
   chance to sever = `chance` x (overkill / the blow's `full` strength: the weapon's full charge on that swing) ^ `curve` x kind.
@@ -130,4 +135,4 @@
 - The first-person weapon picture is render-side (see RENDER.md); combat never reads it.
 
 ## Checks
-`scripts/mechanicsSmoke.ts`, `runebookSmoke.ts`, `spellFormsSmoke.ts`, `fireSmoke.ts`, `gearSmoke.ts`, `outfitSmoke.ts`, `limbSmoke.ts`, `torchSmoke.ts`, `torchFireSmoke.ts`, `senseSmoke.ts`, `fallSmoke.ts` (drops onto ground, floors and water), `blowFeelSmoke.ts` (guest blows at once, wall slams, momentum, unaware), `fightChoiceSmoke.ts` (guard sides, armour kinds, burden, shock, yield, practice, mending).
+`scripts/aimSmoke.ts`, `mechanicsSmoke.ts`, `runebookSmoke.ts`, `spellFormsSmoke.ts`, `fireSmoke.ts`, `gearSmoke.ts`, `outfitSmoke.ts`, `limbSmoke.ts`, `torchSmoke.ts`, `torchFireSmoke.ts`, `senseSmoke.ts`, `fallSmoke.ts` (drops onto ground, floors and water), `blowFeelSmoke.ts` (guest blows at once, wall slams, momentum, unaware), `fightChoiceSmoke.ts` (guard sides, armour kinds, burden, shock, yield, practice, mending).
