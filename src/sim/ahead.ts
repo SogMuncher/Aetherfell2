@@ -56,7 +56,10 @@ export class Ahead {
 
   private *work(): Generator<void> {
     const { ctx } = this;
+    // Whoever comes in may land where no ground has been built yet: it is built for them.
+    this.tiles.peek = false;
     this.open();
+    this.tiles.peek = true;
     yield;
     // Somebody has stopped the fight for words: nobody moves, so nobody thinks.
     if (standsStill(ctx.state)) return;
