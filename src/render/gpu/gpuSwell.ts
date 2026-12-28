@@ -97,7 +97,7 @@ export class Swell {
   bind(gl: WebGL2RenderingContext, p: WebGLProgram): void {
     gl.uniform4fv(loc(gl, p, 'uSwell'), this.waves);
     gl.uniform2fv(loc(gl, p, 'uSea'), this.sea);
-    gl.uniform4fv(loc(gl, p, 'uSurf'), this.surf);
+    gl.uniform4fv(loc(gl, p, 'uBreakers'), this.surf);
     gl.uniform4fv(loc(gl, p, 'uHull'), this.a);
     gl.uniform4fv(loc(gl, p, 'uHullB'), this.b);
     gl.uniform2fv(loc(gl, p, 'uHullC'), this.c);

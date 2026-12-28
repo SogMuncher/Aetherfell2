@@ -9,7 +9,7 @@ const S = CONTENT.rules.sea.surf;
 export const GPU_SURF = { geom: [36, 60] } as const;
 
 export const SURF_SHADER = `
-uniform vec4 uSurf; // the beat, how high waves stand, how high up the shore they run, how far out they break
+uniform vec4 uBreakers; // the beat, how high waves stand, how high up the shore they run, how far out they break
 const float SURF_L = ${f(S.length)};
 // A grid corner's code (gpuShore): metres off the shore (below 0: over the land), and how open it lies.
 vec2 shoreOf(float code){ float v = abs(code) - ${f(SHORE_CODE)}; return v < 0.0 ? vec2(0.0) : vec2((code < 0.0 ? -1.0 : 1.0) * floor(v) / 64.0, fract(v)); }
@@ -17,9 +17,9 @@ float surfWander(vec2 p){ return 0.3 * sin(p.x * 0.071 + p.y * 0.053) + 0.2 * si
 float surfSize(float k){ return 0.72 + 0.16 * sin(k * 2.35619449) + 0.12 * sin(k * 0.78539816 + 1.0); }
 float surfWave(vec2 p, float d){
   if (d <= 0.0 || d >= ${f(S.reach)}) return 0.0;
-  float q = uSurf.x - surfWander(p) + d / SURF_L, k = floor(q), b = (q - k) * SURF_L, a = (SURF_L - b) / ${f(S.steep)};
-  float shoal = (1.0 - smoothstep(uSurf.w, ${f(S.reach)}, d)) * (0.45 + 0.55 * min(1.0, d / uSurf.w)) * smoothstep(0.0, 1.5, d);
-  return uSurf.y * shoal * max(surfSize(k) * exp(-b / ${f(S.tail)}), surfSize(k + 1.0) * exp(-a * a));
+  float q = uBreakers.x - surfWander(p) + d / SURF_L, k = floor(q), b = (q - k) * SURF_L, a = (SURF_L - b) / ${f(S.steep)};
+  float shoal = (1.0 - smoothstep(uBreakers.w, ${f(S.reach)}, d)) * (0.45 + 0.55 * min(1.0, d / uBreakers.w)) * smoothstep(0.0, 1.5, d);
+  return uBreakers.y * shoal * max(surfSize(k) * exp(-b / ${f(S.tail)}), surfSize(k + 1.0) * exp(-a * a));
 }
 // How steeply the water climbs away from the shore.
 float surfSlope(vec2 p, float d, float px){ float e = max(0.12, px); return (surfWave(p, d + e) - surfWave(p, d - e)) / (2.0 * e); }
@@ -39,24 +39,24 @@ float surfCut(float cover, vec2 p, float px){
 // Near the eye the foam is drawn in the ground's own texels.
 vec2 surfTexel(vec2 p, float px){ return px < 0.05 ? (floor(p * 16.0) + 0.5) / 16.0 : p; }
 float surfFoam(vec2 p, float d, float open, float px){
-  if (d <= 0.0 || d > uSurf.w * 2.2) return 0.0;
+  if (d <= 0.0 || d > uBreakers.w * 2.2) return 0.0;
   vec2 t = surfTexel(p, px);
   float at = d + (wNoise(t * 0.4) - 0.5) * 1.4 * smoothstep(0.0, 2.0, d);
-  float q = uSurf.x - surfWander(t) + at / SURF_L, k = floor(q), b = (q - k) * SURF_L, a = SURF_L - b;
+  float q = uBreakers.x - surfWander(t) + at / SURF_L, k = floor(q), b = (q - k) * SURF_L, a = SURF_L - b;
   float z0 = surfSize(k), z1 = surfSize(k + 1.0);
-  float br0 = 1.0 - smoothstep(uSurf.w * 0.9, uSurf.w * 1.25, d / z0), br1 = 1.0 - smoothstep(uSurf.w * 0.9, uSurf.w * 1.25, d / z1);
-  float hard = 0.6 + 0.4 * smoothstep(0.1, 0.8, uSurf.y);
-  float roll = max(br1 * (1.0 - smoothstep(0.35, 1.0, a)), br0 * (1.0 - smoothstep(0.5, 1.5 + uSurf.y, b)));
-  float lace = br0 * exp(-b / (${f(S.tail)} * (0.8 + uSurf.y))) * 0.8;
+  float br0 = 1.0 - smoothstep(uBreakers.w * 0.9, uBreakers.w * 1.25, d / z0), br1 = 1.0 - smoothstep(uBreakers.w * 0.9, uBreakers.w * 1.25, d / z1);
+  float hard = 0.6 + 0.4 * smoothstep(0.1, 0.8, uBreakers.y);
+  float roll = max(br1 * (1.0 - smoothstep(0.35, 1.0, a)), br0 * (1.0 - smoothstep(0.5, 1.5 + uBreakers.y, b)));
+  float lace = br0 * exp(-b / (${f(S.tail)} * (0.8 + uBreakers.y))) * 0.8;
   float lap = (1.0 - smoothstep(0.0, 1.4, d)) * 0.4;
   return surfCut(max(roll, max(lace, lap)) * hard * smoothstep(0.0, 0.3, open), t, px) * 0.95;
 }
 // The wave on the beach at p, ground z over the sea, sloping by slope: how much water stands on it (0..1), foam, how damp the sand is.
 vec3 surfWash(vec2 p, float z, float slope, float open, float px){
-  float run = uSurf.z * open;
+  float run = uBreakers.z * open;
   if (z >= run * 1.15) return vec3(0.0);
   vec2 t = surfTexel(p, px);
-  float s = uSurf.x - surfWander(t), k = floor(s), u = s - k;
+  float s = uBreakers.x - surfWander(t), k = floor(s), u = s - k;
   // Every wave's edge has lobes of its own.
   float lobe0 = 1.0 + (wNoise(t * 0.33 + mod(k, 64.0) * 5.3) - 0.5) * 0.5 + (wNoise(t * 1.6) - 0.5) * 0.12, lobe1 = 1.0 + (wNoise(t * 0.33 + mod(k + 63.0, 64.0) * 5.3) - 0.5) * 0.5 + (wNoise(t * 1.6) - 0.5) * 0.12;
   float peak = run * surfSize(k) * lobe0, last = run * surfSize(k - 1.0) * lobe1;

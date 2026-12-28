@@ -58,7 +58,7 @@ void main(){
   if (vSwell > 0.0 && dd < ${GPU_SWELL.far[1].toFixed(1)}) h += swellLift(xy) * vSwell * swellFar(dd);
   // Surf by an open shore (gpuSurf): how far off it, how open, and which way is out to sea.
   vShore = vec4(0.0);
-  if (uSurf.y > 0.0 && abs(hc.b) >= 64.0) {
+  if (uBreakers.y > 0.0 && abs(hc.b) >= 64.0) {
     vShore.xy = shoreOf(hc.b);
     if (vShore.y > 0.0) {
       if (cc.a <= 0.99 && felt < ${(YEAR.ice.from + YEAR.ice.ragged).toFixed(3)}) froze = smoothstep(0.0, 0.1, yrIce(xy, vLand, vHold));
