@@ -212,7 +212,7 @@ export class GpuGround {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
-  /** For the land's program (RELIEF_SHADER, TERRAIN_PICTURE), on five units from `unit`; `sun`: which way the sun or moon stands. */
+  /** For the land's program (RELIEF_SHADER, TERRAIN_PICTURE), on four units from `unit`; `sun`: which way the sun or moon stands. */
   bind(p: WebGLProgram, unit: number, sun: readonly [number, number, number]): void {
     const gl = this.gl;
     ([['uRelief', this.near.relief], ['uSheet', this.near.tex], ['uWide', this.wide.tex], ['uRecipe', this.recipe]] as const).forEach(([name, t], i) => {
@@ -220,7 +220,6 @@ export class GpuGround {
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.uniform1i(loc(gl, p, name), unit + i);
     });
-    bindNoise(gl, p, unit + 4);
     const box = (name: string, b: Box | null): void => gl.uniform4f(loc(gl, p, name), b?.[0] ?? 0, b?.[1] ?? 0, b?.[2] ?? 0, b?.[3] ?? 0);
     box('uReliefBox', this.near.had);
     box('uWideBox', this.wide.had);
