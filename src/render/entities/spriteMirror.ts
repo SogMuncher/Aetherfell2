@@ -6,7 +6,8 @@ import type { Sprite } from './sprites';
 /** Whether `e` is drawn mirrored, so the arm it has left does the work in hand: the weapon arm's, or the other's while it shapes a spell. */
 export function isMirrored(e: Entity): boolean {
   if (!e.severed || handsOf(CONTENT, e) !== 1) return false;
-  return (holdingArm(CONTENT, e) === holder(CONTENT)?.limb) === !!e.actor?.sheet?.channel;
+  const sheet = e.actor?.sheet;
+  return (holdingArm(CONTENT, e) === holder(CONTENT)?.limb) === !!(sheet?.channel || sheet?.drawing);
 }
 
 /** Limbs by number (lost ones), or a value for each limb, as the mirror image has them. */
