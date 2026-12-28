@@ -1,0 +1,126 @@
+diff --git a/src/render/gpu/gpuGodRays.ts b/src/render/gpu/gpuGodRays.ts
+index e3e9780..ab15702 100644
+--- a/src/render/gpu/gpuGodRays.ts
++++ b/src/render/gpu/gpuGodRays.ts
+@@ -52,6 +52,8 @@ export class GpuGodRays {
+   private readonly fbo: WebGLFramebuffer;
+   private readonly none: WebGLTexture;
+   private tex: WebGLTexture;
++  /** Where the sun map's texels are counted from: a spot the eye passed within `SUN_MAP.anchor` m. */
++  private anchor: number[] = [Infinity, Infinity, Infinity];
+   private w = 0;
+   private h = 0;
+ 
+@@ -60,10 +62,17 @@ export class GpuGodRays {
+     this.shafts = compile(gl, VS, SHAFT_FS(CONTENT.sky.shafts.samples, CONTENT.sky.shafts.steps));
+     this.map = compile(gl, VS, SUN_MAP_FS);
+     this.add = compile(gl, VS, ADD_FS);
+-    this.mapTex = makeTexture(gl, gl.RG8, SUN_MAP.n, SUN_MAP.n, gl.RG, gl.UNSIGNED_BYTE);
++    this.mapTex = makeTexture(gl, gl.DEPTH_COMPONENT24, SUN_MAP.n, SUN_MAP.n, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT);
++    // The card compares and blends four texels in one read (sunAt).
++    gl.bindTexture(gl.TEXTURE_2D, this.mapTex);
++    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
++    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
++    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.GREATER);
+     this.mapFbo = gl.createFramebuffer() as WebGLFramebuffer;
+     gl.bindFramebuffer(gl.FRAMEBUFFER, this.mapFbo);
+-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.mapTex, 0);
++    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.mapTex, 0);
++    gl.drawBuffers([gl.NONE]);
++    gl.readBuffer(gl.NONE);
+     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+     this.vao = gl.createVertexArray() as WebGLVertexArrayObject;
+     this.fbo = gl.createFramebuffer() as WebGLFramebuffer;
+@@ -83,10 +92,13 @@ export class GpuGodRays {
+     const b = [-z * ay, z * ax, x * ay - y * ax];
+     const dot = (p: readonly number[], q: readonly number[]): number => (p[0] ?? 0) * (q[0] ?? 0) + (p[1] ?? 0) * (q[1] ?? 0) + (p[2] ?? 0) * (q[2] ?? 0);
+     const eye = [world.eye.x, world.eye.y, world.eye.z];
+-    // Kept to whole texels, so its edges stay put while the eye moves.
++    // Kept to whole texels from a spot near by, so its edges stay put while the eye moves and turn gently with the sun
++    // (counted from the far middle of the world, the slightest turn would throw every texel somewhere else).
++    if (Math.hypot(...eye.map((v, i) => v - (this.anchor[i] ?? 0))) > SUN_MAP.anchor) this.anchor = eye;
++    const off = eye.map((v, i) => v - (this.anchor[i] ?? 0));
+     const texel = (2 * SUN_MAP.half) / SUN_MAP.n;
+-    const fa = dot(eye, a) - Math.round(dot(eye, a) / texel) * texel;
+-    const fb = dot(eye, b) - Math.round(dot(eye, b) / texel) * texel;
++    const fa = dot(off, a) - Math.round(dot(off, a) / texel) * texel;
++    const fb = dot(off, b) - Math.round(dot(off, b) / texel) * texel;
+     const from = [0, 1, 2].map((i) => (a[i] ?? 0) * fa + (b[i] ?? 0) * fb);
+     let [x0, y0, x1, y1] = [fa, fb, fa, fb];
+     for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+@@ -104,7 +116,9 @@ export class GpuGodRays {
+     gl.viewport(0, 0, SUN_MAP.n, SUN_MAP.n);
+     gl.enable(gl.SCISSOR_TEST);
+     gl.scissor(px(x0 - pad), px(y0 - pad), px(x1 + pad) - px(x0 - pad), px(y1 + pad) - px(y0 - pad));
+-    gl.colorMask(true, true, true, true);
++    gl.enable(gl.DEPTH_TEST);
++    gl.depthFunc(gl.ALWAYS);
++    gl.depthMask(true);
+     gl.useProgram(p);
+     world.solid.bind(p, 1);
+     const fl = Math.hypot(cam.fwd[0], cam.fwd[1]) || 1;
+@@ -119,6 +133,8 @@ export class GpuGodRays {
+     gl.uniform1f(loc(gl, p, 'uSkyZ'), env.open ? -1e9 : env.skyZ);
+     gl.drawArrays(gl.TRIANGLES, 0, 3);
+     gl.disable(gl.SCISSOR_TEST);
++    gl.disable(gl.DEPTH_TEST);
++    gl.depthFunc(gl.LESS);
+     return { dir, a, b, from };
+   }
+ 
+diff --git a/src/render/gpu/gpuGodRaysShader.ts b/src/render/gpu/gpuGodRaysShader.ts
+index 970c894..e9d32dd 100644
+--- a/src/render/gpu/gpuGodRaysShader.ts
++++ b/src/render/gpu/gpuGodRaysShader.ts
+@@ -36,8 +36,8 @@ void main(){
+   float d = length(off);
+   o = vec4(r * r * here * (0.75 * exp(-d * 2.2) + 0.25 * exp(-d * 0.8)) * (0.3 + 0.7 * smoothstep(0.0, 0.35, d)), 0.0, 0.0, 1.0);
+ }`;
+-/** The sun map: `n` texels a side over `half` m each way round the eye, facing the sun; heights toward the sun packed in two bytes over `span` m from `low`. */
+-export const SUN_MAP = { n: 192, half: 33.6, low: -64, span: 192, steps: 170 } as const;
++/** The sun map: `n` texels a side over `half` m each way round the eye, facing the sun; heights toward the sun kept as depth over `span` m from `low`. Fine texels, read blended: shaft edges must glide, not step. */
++export const SUN_MAP = { n: 512, half: 33.6, low: -64, span: 192, steps: 170, anchor: 16 } as const;
+ const f1 = (v: number): string => v.toFixed(4);
+ // Light shafts, first half: the sun's own view of the air round the eye. Each texel sends one ray down along the light (the
+ // same rays as surfaces' shadows: walls, roofs, leaves, ships) and keeps how high toward the sun it is first stopped.
+@@ -47,7 +47,6 @@ uniform vec3 uEye, uMid, uA, uB, uSunDir;
+ ${SOLID_UNIFORMS}
+ ${CASTER_SHADER}
+ ${SOLID_SHADER}
+-out vec4 o;
+ void main(){
+   vec2 g = (gl_FragCoord.xy / ${SUN_MAP.n}.0 * 2.0 - 1.0) * ${f1(SUN_MAP.half)};
+   vec3 b = uMid + uA * g.x + uB * g.y;
+@@ -57,12 +56,11 @@ void main(){
+   vec3 t0 = min(lo, hi), t1 = max(lo, hi);
+   float from = min(min(t1.x, t1.y), t1.z) - 0.01, to = max(max(max(t0.x, t0.y), t0.z), ${f1(-SUN_MAP.half - 6)});
+   if (uSkyZ > -1e8) from = min(from, (uSkyZ - b.z) / max(uSunDir.z, 1e-4));
+-  o = vec4(0.0); if (from <= to) return;
++  gl_FragDepth = 0.0; if (from <= to) return;
+   float hit = rayHit(b + uSunDir * from, -uSunDir, from - to, ${SUN_MAP.steps}, true, -1);
+   if (hit < 0.0) return;
+   if (hit == 0.0) hit = gFrameT; // a moving frame: told apart by its own distance
+-  float v = floor(clamp((from - hit - ${f1(SUN_MAP.low)}) / ${f1(SUN_MAP.span)}, 0.0, 1.0) * 65534.0) + 1.0;
+-  o = vec4(floor(v / 256.0) / 255.0, mod(v, 256.0) / 255.0, 0.0, 1.0);
++  gl_FragDepth = clamp((from - hit - ${f1(SUN_MAP.low)}) / ${f1(SUN_MAP.span)}, 0.0, 1.0);
+ }`;
+ // Second half: each pixel walks its view ray through the air up to `uReach` metres and adds the stretches the sun reaches by
+ // that map (one read a step), so beams show from the side through windows and gaps.
+@@ -70,14 +68,13 @@ export const SHAFT_FS = (n: number, steps: number): string => `#version 300 es
+ precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
+ uniform sampler2D uDepth; uniform vec3 uEye, uFwd, uRight, uUp, uSunDir; uniform vec2 uTan, uSize, uHalf;
+ uniform float uNear, uFar, uReach, uDens, uOpen, uFwdK, uCloudK;
+-uniform highp sampler2D uSunMap; uniform vec3 uFromMid, uA, uB; uniform float uSkyZ;
++uniform highp sampler2DShadow uSunMap; uniform vec3 uFromMid, uA, uB; uniform float uSkyZ;
+ uniform ivec3 uSolid0;
+ ${FAR_SHADE_SHADER}
+ out vec4 o;
++// 0..1 of the four texels round this spot that the sun reaches at its height, blended by nearness (the card's own compare).
+ float sunAt(vec3 q){
+-  vec2 v = texelFetch(uSunMap, clamp(ivec2((vec2(dot(q, uA), dot(q, uB)) / ${f1(SUN_MAP.half)} * 0.5 + 0.5) * ${SUN_MAP.n}.0), ivec2(0), ivec2(${SUN_MAP.n - 1})), 0).rg * 255.0;
+-  float h = v.r * 256.0 + v.g;
+-  return h < 0.5 || dot(q, uSunDir) > (h - 1.0) / 65534.0 * ${f1(SUN_MAP.span)} + ${f1(SUN_MAP.low)} ? 1.0 : 0.0;
++  return texture(uSunMap, vec3(vec2(dot(q, uA), dot(q, uB)) / ${f1(SUN_MAP.half * 2)} + 0.5, (dot(q, uSunDir) - ${f1(SUN_MAP.low)}) / ${f1(SUN_MAP.span)}));
+ }
+ void main(){
+   vec2 uv = gl_FragCoord.xy / uHalf; ivec2 px = min(ivec2(uv * uSize), ivec2(uSize) - 1);
