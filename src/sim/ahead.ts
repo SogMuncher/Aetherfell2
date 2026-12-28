@@ -1,5 +1,5 @@
 // The early part of a step: everything that waits for nobody's keys (weather, the land, every creature's thinking), worked out piece by piece in the frames before the step is due
-import type { Entity, SimContext, SimSystem } from '../types';
+import type { Entity, SimContext } from '../types';
 import { standsStill } from './scenes';
 import { thinking } from './ai';
 import type { WorldTiles } from './world';
@@ -15,8 +15,8 @@ export class Ahead {
   /** Who a brain set down elsewhere at once (over a rail, onto a perch), and where they were: drawn moving there over the step. */
   private readonly set: { e: Entity; x: number; y: number; z: number }[] = [];
 
-  /** `open` starts the step (who came and went, where everyone is); `early` are the systems before the thinking. */
-  constructor(private readonly ctx: SimContext, private readonly tiles: WorldTiles, private readonly open: () => void, private readonly early: readonly SimSystem[]) {}
+  /** `open` starts the step (who came and went, where everyone is); `early` are the systems before the thinking (one may hand its work out in pieces). */
+  constructor(private readonly ctx: SimContext, private readonly tiles: WorldTiles, private readonly open: () => void, private readonly early: readonly ((ctx: SimContext) => Generator<void> | void)[]) {}
 
   /** Works on it while `more` says so (left out: to the end). True once there is nothing left to do before the step. */
   run(more?: () => boolean): boolean {
@@ -61,7 +61,8 @@ export class Ahead {
     // Somebody has stopped the fight for words: nobody moves, so nobody thinks.
     if (standsStill(ctx.state)) return;
     for (const sys of this.early) {
-      sys(ctx);
+      const pieces = sys(ctx);
+      if (pieces) yield* pieces;
       yield;
     }
     const think = thinking(ctx);
