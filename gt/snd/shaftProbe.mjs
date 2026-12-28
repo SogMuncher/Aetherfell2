@@ -81,31 +81,49 @@ try {
     };
 
     const render = v.render.bind(v);
+    window.keep = (P, V) => { // as shown: blended 3x3
+      const w = P.w, h = P.h, a = new Uint8Array(w * h * 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, P.fbo); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const q = new Float32Array(w * h);
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { let t = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) t += a[((y + j) * w + x + i) * 4 + 1]; q[y * w + x] = t / 9; }
+      V.seq.push(q);
+    };
     const pass = () => g.rays.pass;
-    let map = 0;
+    let all = null;
+    const turn = (env, k) => { const t = k * 0.05 / 960 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); return new Proxy(env, { get: (e, n) => n === 'lx' ? e.lx * c - e.ly * s : n === 'ly' ? e.lx * s + e.ly * c : e[n] }); };
     v.render = (f) => {
       if (!window.still) return render(f);
       const s = window.at, n = window.count = (window.count ?? 0) + 1;
       if (n > window.until) return;
       const k = Math.max(0, n - window.warm), sim = window.noGrave.sim();
       v.time = 500;
-      sim.state.weather.time = s[3] + (window.mode === 'sun' ? k * 0.05 / 960 : 0);
+      sim.state.weather.time = s[3];
       const side = window.mode === 'walk' ? k * 0.05 : 0;
       me.pos.x = me.prev.x = s[0] - Math.sin(s[4]) * side; me.pos.y = me.prev.y = s[1] + Math.cos(s[4]) * side;
-      const P = pass(); if (P && !P.timed) { P.timed = true; const d = P.draw; P.draw = function (...a) { wait(); const t = performance.now(); d.apply(this, a); wait(); window.ms.push(performance.now() - t); }; }
-      render({ ...f, dt: 0.001, alpha: 1, selfAlpha: 1, yaw: s[4], pitch: s[5] });
-      if (k > 0) {
-        const w = P.w, h = P.h, a = new Uint8Array(w * h * 4);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, P.fbo); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        const q = new Float32Array(w * h); // as shown: blended 3x3
-        for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { let t = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) t += a[((y + j) * w + x + i) * 4 + 1]; q[y * w + x] = t / 9; }
-        window.seq.push(q);
+      const P = pass();
+      if (P && !P.timed) {
+        P.timed = true;
+        all = Object.fromEntries(Object.entries(window.VAR).map(([n, C]) => [n, { p: new C(gl), seq: [], ms: [] }]));
+        const d = P.draw;
+        P.draw = function (cam, env, ...a) {
+          if (window.go) for (const [name, V] of Object.entries(all)) for (let i = 0; i < window.go; i++) {
+            wait(); const t = performance.now(); V.p.draw(cam, window.go > 1 ? turn(env, i) : env, ...a); wait(); V.ms.push(performance.now() - t); window.keep(V.p, V);
+          }
+          d.call(this, cam, env, ...a);
+        };
       }
+      window.go = k > 0 ? (window.mode === 'sun' ? 30 : 1) : 0;
+      render({ ...f, dt: 0.001, alpha: 1, selfAlpha: 1, yaw: s[4], pitch: s[5] });
+      window.go = 0;
       if (n === window.until) {
-        const S = window.seq, N = S[0].length; let mean = 0, d1 = 0, d2 = 0, worst = 0, busy = 0;
-        for (let p = 0; p < N; p++) { let j = 0; for (let t = 0; t < S.length; t++) { mean += S[t][p]; if (t) d1 += Math.abs(S[t][p] - S[t - 1][p]); if (t > 1) { const c = Math.abs(S[t][p] - 2 * S[t - 1][p] + S[t - 2][p]); d2 += c; j += c; if (c > worst) worst = c; } } if (j / (S.length - 2) > 1) busy++; }
-        const T = S.length; window.out = { mean: (mean / N / T).toFixed(2), move: (d1 / N / (T - 1)).toFixed(4), choppy: (d2 / N / (T - 2)).toFixed(4), worst: worst.toFixed(1), flickering: (busy / N * 100).toFixed(2) + '%', ms: window.ms.slice(-T).sort((x, y) => x - y)[T >> 1].toFixed(1), size: P.w + 'x' + P.h };
-        window.shot = g.canvas.toDataURL('image/jpeg', 0.7);
+        const O = all.old.seq, N = O[0].length, T = O.length, r = {};
+        for (const [name, V] of Object.entries(all)) {
+          const S = V.seq; let mean = 0, d1 = 0, d2 = 0, worst = 0, busy = 0, off = 0, chop = 0;
+          for (let p = 0; p < N; p++) { let j = 0; for (let t = 0; t < T; t++) { mean += S[t][p]; off += Math.abs(S[t][p] - O[t][p]); if (t) { d1 += Math.abs(S[t][p] - S[t - 1][p]); chop += Math.abs(S[t][p] - S[t - 1][p] - O[t][p] + O[t - 1][p]); } if (t > 1) { const c = Math.abs(S[t][p] - 2 * S[t - 1][p] + S[t - 2][p]); d2 += c; j += c; if (c > worst) worst = c; } } if (j / (T - 2) > 1) busy++; }
+          r[name] = { mean: (mean / N / T).toFixed(2), off: (off / N / T).toFixed(3), move: (d1 / N / (T - 1)).toFixed(4), unlike: (chop / N / (T - 1)).toFixed(4), choppy: (d2 / N / (T - 2)).toFixed(4), worst: worst.toFixed(1), flicker: (busy / N * 100).toFixed(2) + '%', ms: V.ms.sort((x, y) => x - y)[T >> 1].toFixed(1) };
+          V.seq = []; V.ms = [];
+        }
+        window.out = r;
       }
     };
   });
@@ -113,11 +131,9 @@ try {
     const s = SCENES[name];
     await p.evaluate((s) => { window.still = false; window.stub = true; window.at = s; }, s);
     await p.waitForTimeout(9000);
-    await p.evaluate((m) => { window.shot = null; window.ms = []; window.seq = []; window.mode = m; window.count = 0; window.warm = 26; window.until = 56; window.stub = false; window.still = true; }, mode);
-    await p.waitForFunction(() => window.shot, null, { polling: 200 });
-    const r = await p.evaluate(() => ({ o: window.out, shot: window.shot }));
-    console.log('OUT shafts', dir, name, mode, JSON.stringify(r.o));
-    if (mode === 'sun' && process.env.PICS) console.log('PIC', dir + '_' + name, r.shot.split(',')[1]);
+    await p.evaluate((m) => { window.out = null; window.mode = m; window.count = 0; window.warm = 14; window.until = m === 'sun' ? 15 : 40; window.stub = false; window.still = true; }, mode);
+    await p.waitForFunction(() => window.out, null, { polling: 200 });
+    for (const [n, o] of Object.entries(await p.evaluate(() => window.out))) console.log('OUT', name, mode, n.padEnd(7), Object.entries(o).map(([k, v]) => k + ' ' + v).join('  '));
   }
 } finally {
   await b.close();
