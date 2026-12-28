@@ -61,7 +61,7 @@ export function fly(ctx: SimContext, e: Entity, cd: CraftDef, fl: AloftDef, post
   if (!near && !powered) c.vz = 0;
   // Never into the ground, never above the top of the air: rising ground it cannot climb over in time stops it like a wall.
   if (near && Number.isFinite(ground) && e.z - ground < HIGH) {
-    const ahead = groundUnder(ctx, cd, e.pos.x + c.vel.x * dt, e.pos.y + c.vel.y * dt, e.angle + c.spin * dt) + cd.clearance;
+    const ahead = groundAhead(ctx, e, cd, e.pos.x + c.vel.x * dt, e.pos.y + c.vel.y * dt, e.angle + c.spin * dt) + cd.clearance;
     if (ahead > Math.max(rest, e.z) + fl.climb.rate * dt) {
       const v = Math.hypot(c.vel.x, c.vel.y);
       const fore = cd.size[0] - cd.pivot[0];
@@ -105,6 +105,13 @@ function groundNow(ctx: SimContext, e: Entity, cd: CraftDef): number {
   const g = groundUnder(ctx, cd, e.pos.x, e.pos.y, e.angle);
   under.set(e, { g, x: e.pos.x, y: e.pos.y, a: e.angle });
   return g;
+}
+
+/** The highest ground where it will be in a moment: what was just found under it, for one that hardly stirs. */
+function groundAhead(ctx: SimContext, e: Entity, cd: CraftDef, x: number, y: number, yaw: number): number {
+  const had = under.get(e);
+  if (had && Math.abs(had.x - x) + Math.abs(had.y - y) < 0.02 && Math.abs(had.a - yaw) < 0.002) return had.g;
+  return groundUnder(ctx, cd, x, y, yaw);
 }
 
 /** The highest ground or building under the craft's whole box (every metre across it), were it at (x, y) turned to `yaw`. */
