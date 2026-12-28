@@ -104,11 +104,31 @@ export function startJob(kind: JobKind, args: unknown): Generator<void, unknown>
 }
 
 /** What the main thread sends a worker, and what comes back. */
+/** Parts of a job's args many asks share, whole objects never changed: a core is sent each once and told its number after that. */
+export const HELD: Partial<Record<JobKind, readonly string[]>> = { paint: ['asm', 'cards'] };
+/** How many such parts a core keeps (the longest unused go first). */
+export const HELD_MOST = 600;
+
 export interface JobRequest {
   id: number;
   kind: JobKind;
-  args: unknown;
+  args: Record<string, unknown>;
+  /** Shared parts by arg name: their numbers, with the part itself the first time. */
+  held?: [name: string, no: number, part?: unknown][];
+  /** Numbers of parts it need keep no longer. */
+  drop?: number[];
 }
+/** On the core: a job's args with their shared parts back in, new parts kept in `parts` and old ones let go. */
+export function wholeArgs(m: JobRequest, parts: Map<number, unknown>): Record<string, unknown> {
+  const args = { ...m.args };
+  for (const h of m.held ?? []) {
+    if (h.length > 2) parts.set(h[1], h[2]);
+    args[h[0]] = parts.get(h[1]);
+  }
+  for (const no of m.drop ?? []) parts.delete(no);
+  return args;
+}
+
 export interface JobReply {
   id: number;
   result?: unknown;

@@ -41,6 +41,27 @@ export class LightMap {
   farCount = 0;
   private tiles: ReadonlyTiles | null = null;
 
+  private givers: { e: Entity; L: LightDef | undefined; fixed: boolean }[] = [];
+  private readonly asOf: { of: unknown; tick: number; size: number } = { of: null, tick: -1, size: -1 };
+
+  /** All that gives light (its own, a bolt's, what it holds, or by burning): it changes only as the world steps, so it is found once a step, not every frame. */
+  private giving(state: SimState): readonly { e: Entity; L: LightDef | undefined; fixed: boolean }[] {
+    const was = this.asOf;
+    if (was.of === state.entities && was.tick === state.tick && was.size === state.entities.size) return this.givers;
+    was.of = state.entities;
+    was.tick = state.tick;
+    was.size = state.entities.size;
+    this.givers = [];
+    const fire = CONTENT.matterStates.fire.light;
+    for (const e of state.entities.values()) {
+      const d = thingDef(CONTENT, e.def);
+      const held = e.projectile || d.light ? undefined : heldLight(CONTENT, e);
+      const L = e.projectile ? spellFor(CONTENT, e.projectile.spell)?.light : d.light ?? held;
+      if (L || (fire && (e.status.burning ?? 0) > 0)) this.givers.push({ e, L, fixed: !!d.body.anchored || !!held });
+    }
+    return this.givers;
+  }
+
   /** `alphaOf` = how far between its last two ticks each thing is drawn (lights stay with their sprites). */
   build(state: SimState, tiles: ReadonlyTiles, camX: number, camY: number, time: number, alphaOf: (e: Entity) => number, env?: Env): void {
     this.tiles = tiles;
@@ -53,13 +74,7 @@ export class LightMap {
       const fl = k * (1 - L.flicker * 0.5 + Math.sin(time * 17 + seed * 3.1) * L.flicker * 0.25 + Math.sin(time * 29 + seed) * L.flicker * 0.25);
       lights.push({ x, y, z, r: L.r * fl, g: L.g * fl, b: L.b * fl, radius: L.radius, shadow });
     };
-    for (const e of state.entities.values()) {
-      const d = thingDef(CONTENT, e.def);
-      // A thing's own light, a bolt's, or the light of what an actor holds in its hand.
-      const held = e.projectile || d.light ? undefined : heldLight(CONTENT, e);
-      const L = e.projectile ? spellFor(CONTENT, e.projectile.spell)?.light : d.light ?? held;
-      const burning = (e.status.burning ?? 0) > 0;
-      if (!L && !(burning && fire)) continue;
+    for (const { e, L, fixed } of this.giving(state)) {
       const alpha = alphaOf(e);
       const x = lerp(e.prev.x, e.pos.x, alpha);
       const y = lerp(e.prev.y, e.pos.y, alpha);
@@ -74,7 +89,7 @@ export class LightMap {
       // Traced light fades out as its glow fades in.
       const k = 1 - smooth(FAR_LIGHT.near[0], FAR_LIGHT.near[1], dist);
       if (k <= 0 || !near(x, y, 10)) continue;
-      if (L) add(L, k, x, y, lz, e.id, !!d.body.anchored || !!held);
+      if (L) add(L, k, x, y, lz, e.id, fixed);
       else add(lit, k, x, y, lz, e.id, false);
     }
     // Where the sky is rock, every traveller carries a lamp.
