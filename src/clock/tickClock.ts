@@ -30,7 +30,6 @@ export class TickClock {
     return steps;
   }
 
-
   /** 0..1: how far `now` (a frame's own time) is past the moment the newest step fell due. */
   alpha(now: number): number {
     if (!this.running) return 0;
