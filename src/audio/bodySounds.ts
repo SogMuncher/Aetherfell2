@@ -4,7 +4,7 @@ import { bladesOn } from '../content/tallGrass';
 import { TILES } from '../content/tiles';
 import { handTaken } from '../content/picking';
 import { CONTENT, itemDef, rainAt, thingDef, spellFor } from '../content';
-import { brush, burstSpell, castSpell, creak, cry, effectBurst, crowded, fatigue, hashString, individual, jit, heldFast, lutePhrase, nockArrow, personVoice, pluck, rustle, scythe, rint, rnd, runeMotif, speak, speciesVoice, step, strike, swing, twang } from './sfx';
+import { brush, burstSpell, castSpell, creak, cry, effectBurst, crowded, fatigue, hashString, individual, jit, heldFast, lutePhrase, nockArrow, personVoice, pluck, rustle, scythe, rint, rnd, speak, speciesVoice, step, strike, swing, twang } from './sfx';
 
 import type { Struck, SwingOpts } from './sfx';
 import { bookOpens, bookShuts } from './bookSounds';
@@ -85,22 +85,11 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       if (out) bookShuts(e, out, t, ev.runes, ev.entity === localId ? 0.3 : 0.22);
       break;
     }
-    case 'runeLinked': {
-      // Each rune drawn sounds its own note, so a spell drawn is a little tune anyone near can hear.
-      const out = a.at(ev.x, ev.y, 18, ev.z);
-      if (out) runeMotif(e, out, t, CONTENT, [ev.rune], a.keyRoot, ev.entity === localId ? 0.03 : 0.02);
-      break;
-    }
     case 'charge': {
       const out = a.at(ev.x, ev.y, 25, state.entities.get(ev.entity)?.z);
       if (!out) break;
       const ent = state.entities.get(ev.entity);
-      const gathering = ent?.actor?.sheet.channel?.spell;
-      const spell = gathering ? spellFor(CONTENT, gathering) : null;
-      if (spell) {
-        // A caster gathering a spell hums the spell's own notes, quietly.
-        if (ev.stage === 'start') runeMotif(e, out, t, CONTENT, spell.runes, a.keyRoot, 0.025);
-      } else if (ev.stage === 'start' && ent?.actor?.weapon && itemDef(CONTENT, ent.actor.weapon)?.weapon?.shoots) {
+      if (ev.stage === 'start' && ent?.actor?.weapon && itemDef(CONTENT, ent.actor.weapon)?.weapon?.shoots) {
         // The arrow is heard as the hand brings it and sets it; then the stave is drawn, wood and string creaking, slowing as it bends.
         const { ammo, set } = itemDef(CONTENT, ent.actor.weapon)?.weapon?.shoots ?? { ammo: '', set: 0 };
         const on = set / TICK_RATE;
@@ -203,7 +192,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const out = a.at(ev.x, ev.y, 70, state.entities.get(ev.entity)?.z);
       if (!out) break;
       const spell = spellFor(CONTENT, ev.spell);
-      if (spell) castSpell(e, out, t, CONTENT, spell, a.keyRoot, ev.entity);
+      if (spell) castSpell(e, out, t, CONTENT, spell, ev.entity);
       break;
     }
     case 'spellBurst': {
