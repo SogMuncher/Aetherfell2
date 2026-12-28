@@ -104,9 +104,6 @@ export class ViewRunes {
     if (y - def.size * sc > H) return;
     const angle = def.lean + u * def.tip;
     blitWarped(vp, heldSprite(id, d), { x, y, side: def.size * sc, angle, along: 1, across: 1, shear: 0.25 * u, taper: 0, r: light.r, g: light.g, b: light.b, flare: 0 }, this.pts, heldCover);
-    heldCover.z0 = Math.max(CONTENT.viewmodel.hands.arm.near, p.z);
-    heldCover.zx = 0;
-    heldCover.zy = 0;
     heldCover.on = true;
     const m = this.pts.mid;
     const hx = m.x * 0.5 + x * 0.5;
