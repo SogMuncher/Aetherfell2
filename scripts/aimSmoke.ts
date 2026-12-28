@@ -1,5 +1,5 @@
 // Headless checks: a blow lands where the look and the way it is swung bring the blade (legs, arms, body, head; over or under a body it misses), creatures aim theirs and tire as travellers do; on the ground and on a 3D floor
-import { CONTENT, dirAngle } from '../src/content';
+import { CONTENT, dirAngle, offHanded } from '../src/content';
 import type { Entity, SwingDir } from '../src/types';
 import { emptyInput, shapeByte } from '../src/types';
 import { shapeId } from '../src/content/shapes';
@@ -37,6 +37,9 @@ for (const raised of [false, true]) {
     sim.enqueue({ type: 'input', playerId: 'local', input: { ...emptyInput(nextSeq(), 0), tilt: along(tilt), attack } });
     return sim.step();
   };
+  /** Which limbs of a part carry harm, and those the last blow left so (hurts this small knit within the second). */
+  const limbsOf = (region = ''): string => (mark?.limbHarm?.[region] ?? []).flatMap((n, k) => (n > 0 ? [k] : [])).join();
+  let struck = '';
   /** The part a traveller's blow the way of `dir` lands on, looking `tilt` above level; null for a miss. */
   const land = (thing: string, dir: SwingDir, tilt: number, d = 1.3): string | null => {
     const e = foe(thing, d);
@@ -46,7 +49,7 @@ for (const raised of [false, true]) {
       me.actor.swing = { dir, angle: dirAngle(dir), t: 0, strikeAt: 1, recover: 2, struck: false, power: 0 };
     }
     let part: string | null = null;
-    for (let t = 0; t < 4; t++) for (const ev of step(tilt, false)) if (ev.type === 'hit' && ev.source === me.id && ev.target === e.id) part = ev.region ?? 'whole';
+    for (let t = 0; t < 4; t++) for (const ev of step(tilt, false)) if (ev.type === 'hit' && ev.source === me.id && ev.target === e.id) [part, struck] = [ev.region ?? 'whole', limbsOf(ev.region)];
     return part;
   };
   const at = (dir: SwingDir, tilt: number, want: string, thing = 'raider'): void => {
@@ -62,6 +65,20 @@ for (const raised of [false, true]) {
   at('left', 0.02, 'head');
   at('overhead', -0.75, 'head');
   at('overhead', -0.3, 'head');
+  // Facing you, their left arm is on your right: a sweep to the left meets it first, one to the right the weapon arm.
+  for (const [dir, tilt, region, limb] of [['left', -0.32, 'arms', '0'], ['right', -0.32, 'arms', '1'], ['left', -0.75, 'legs', '0'], ['right', -0.75, 'legs', '1']] as const) {
+    const got = land('raider', dir, tilt);
+    check(`a sweep to the ${dir} harms the one of their ${region} on that way in, and no other (${where})`, got === region && struck === limb, `${got} ${struck}`);
+  }
+  const fore = land('wolf', 'left', -0.6);
+  check(`a wolf met head on never takes it on a back leg (${where})`, fore !== null && (fore !== 'legs' || ['0', '1'].includes(struck)), `${fore} ${struck}`);
+  // An arrow goes into the limb it flies at.
+  const shot = foe('raider', 3);
+  step(0, false);
+  spawner(sim).spawn('looseItem', shot.pos.x - 1.2, shot.pos.y + 0.09, { z: shot.z + 0.45, prevZ: shot.z + 0.45, vel: { x: 40, y: 0 }, vz: 0, item: { id: 'gear:arrow:iron:common', count: 1 }, thrownBy: me.id });
+  let pierced = '';
+  for (let t = 0; t < 4; t++) for (const ev of step(0, false)) if (ev.type === 'hit' && ev.target === shot.id) pierced = `${ev.region} ${limbsOf(ev.region)}`;
+  check(`an arrow harms the leg it goes into (${where})`, pierced === 'legs 0', pierced);
   check(`a rising cut meets the body before the head it is aimed at (${where})`, ['legs', 'arms', 'torso'].includes(land('raider', 'upRight', 0) ?? ''));
   check(`a blow over a body's head misses it (${where})`, land('raider', 'left', 0.6) === null);
   check(`a level sweep goes over a wolf, one aimed down at it lands (${where})`, land('wolf', 'left', 0.1) === null && land('wolf', 'left', -0.6) !== null);
@@ -86,6 +103,28 @@ for (const raised of [false, true]) {
     if (r.actor?.swing?.aim) aimed++;
   }
   check(`a raider aims its blows, now here now there (${where})`, aimed > 0 && parts.size >= 3, [...parts].join(' '));
+
+  // Its weapon arm gone, a raider goes for the sword that fell and fights on with the other hand.
+  delete me.severed;
+  const maimed = foe('raider', 2.5);
+  if (maimed.actor) Object.assign(maimed.actor, { weapon: 'gear:sword:iron:common', lastAttacker: me.id });
+  maimed.maxHp = maimed.hp = 1000;
+  maimed.limbHarm = { arms: [0, 1000] };
+  for (let i = 0; i < 40 && !maimed.severed; i++) {
+    maimed.invuln = 0;
+    maimed.limbHarm = { arms: [0, 1000] };
+    sim.state.queues.effects.push({ target: { kind: 'entity', id: maimed.id }, effects: [{ type: 'damage', amount: 9, kind: 'cut' }], source: me.id, from: { x: me.pos.x, y: me.pos.y }, aim: 'arms', limb: 1, full: 1 });
+    step(0, false);
+  }
+  const fell = maimed.severed?.arms?.join() === '1' && !maimed.actor?.weapon;
+  maimed.hp = 1000;
+  if (maimed.ai) maimed.ai.think = 0;
+  let again = false;
+  for (let t = 0; t < 400 && !again; t++) {
+    step(0, false);
+    again = !!maimed.actor?.weapon && !!maimed.actor.swing;
+  }
+  check(`its weapon arm cut off, a raider takes its sword up in the other hand and strikes with it (${where})`, fell && again && offHanded(CONTENT, maimed), `${maimed.actor?.weapon} ${maimed.ai?.mode} ${maimed.hp}`);
 
   // Wind: winding a blow up costs a creature what it costs a traveller, a body blow knocks it out, and one who is spent stands off heaving.
   const w = foe('raider', 8);

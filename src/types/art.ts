@@ -74,8 +74,8 @@ export interface ArtPart {
   yaw?: number;
   /** Degrees about the forward axis; positive leans the top to the left. */
   roll?: number;
-  /** Also add a copy on the other side (side, yaw and roll mirrored; half a stride out of step). */
-  mirror?: boolean;
+  /** Also add a copy on the other side (side, yaw and roll mirrored; half a stride out of step); 'only' that copy, not this one. */
+  mirror?: boolean | 'only';
   /** Hangs or stands plumb from its pivot whatever the limb holding it does (a walking stick, a robe's skirt). */
   plumb?: boolean;
 

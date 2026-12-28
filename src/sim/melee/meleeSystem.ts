@@ -1,5 +1,5 @@
 import type { Entity, Handling, ItemDef, SimContext, SimSystem, SwingState, WeaponStats } from '../../types';
-import { actorHandling, aimAngle, burdenCost, chargeTicks, dirAngle, dragAngle, feelAt, isDisabled, itemDef, lookDrag, nearestDir, rowAt, swingSlow, thingDef, weaponStats } from '../../content';
+import { actorHandling, aimAngle, burdenCost, chargeTicks, dirAngle, dragAngle, feelAt, handsOf, isDisabled, itemDef, lookDrag, nearestDir, rowAt, swingSlow, thingDef, weaponStats } from '../../content';
 import { giftOf, heartActs } from '../hearts';
 import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld } from './meleeSurface';
@@ -38,7 +38,8 @@ export const meleeSystem: SimSystem = (ctx: SimContext) => {
     const a = e.actor;
     if (!a || e.dead) continue;
     const p = e.player;
-    const disabled = isDisabled(content, e.status) || (p !== undefined && (p.downed > 0 || p.gliding));
+    // With both arms gone there is nothing to strike or guard with.
+    const disabled = isDisabled(content, e.status) || handsOf(content, e) === 0 || (p !== undefined && (p.downed > 0 || p.gliding));
     const def = thingDef(content, e.def);
     const weapon = weaponStats(content, def, a.weapon);
 
@@ -306,7 +307,7 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
       from: { x: e.pos.x, y: e.pos.y },
       swing: sw.dir,
       angle: sw.angle,
-      ...(met.region ? { aim: met.region, spot: { x: met.x, y: met.y, z: met.z } } : {}),
+      ...(met.region ? { aim: met.region, ...(met.limb !== undefined ? { limb: met.limb } : {}), spot: { x: met.x, y: met.y, z: met.z } } : {}),
       charge: frac,
       hitstop: hd.hitstop,
       hitstun: hd.hitstun,

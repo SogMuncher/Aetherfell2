@@ -47,6 +47,8 @@ export const STATUSES: Record<StatusId, StatusDef> = {
   // A limb badly hurt speaks up before it is lost (`limb.hurt` in content/gear.ts).
   dazed: status({ name: 'Dazed', tags: ['hurt'], move: 0.85, sway: 0.05, sight: 0.5, motes: { fx: 'dizzy', rate: 9, rise: 0.2, top: true } }),
   shaky: status({ name: 'Hurt arm', tags: ['hurt'], slows: 1.3, sway: 0.025, lasting: true }),
+  // The weapon arm is gone: the other never learned the trade.
+  wrongHand: status({ name: 'Wrong hand', tags: ['wound'], slows: 1.25, sway: 0.02, lasting: true }),
   limping: status({ name: 'Hurt leg', tags: ['hurt'], move: 0.8, limps: true, lasting: true }),
   /** Run down by something heavier: flat on the ground until they can get their feet under them. */
   floored: status({ name: 'Knocked flat', tags: ['down'], move: 0, disables: true }),

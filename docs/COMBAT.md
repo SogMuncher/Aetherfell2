@@ -68,12 +68,15 @@
   so ducking or stepping aside still works. Walls: the spot looked at first, then chest and knee. `InputSnapshot.tilt` is the true look angle at any field of view.
 - Wind: all bodies pay the same for swings, wind-ups and blocks. A region's `winds` takes stamina per point of harm. Under `rules.wind.from` a body is `winded` (posture, gasps) until `until`; fighters then stand off (`tactics.ts`).
 - Limbs (`sim/limbs.ts`, data: `limb` on each body part in `content/gear.ts`, numbers in `combat.sever`): the part a blow
-  lands on (`pickRegion`, armour or not) takes the harm on its limb (up to `share` of full health). Harm past that is overkill;
+  lands on (`pickRegion`, armour or not) takes the harm on the very limb struck (`EffectRequest.limb`, else any left; up to `share` of full health). Harm past that is overkill;
   chance to sever = `chance` x (overkill / the blow's `full` strength: the weapon's full charge on that swing) ^ `curve` x kind.
-  Losing one: `effects` (bleeding, lame), `holds` drops the weapon, the last one drops its armour, `fatal` kills. `Entity.severed`
-  counts lost limbs; a body's own `limbs` overrides the count (four legs). Pictures leave them out and crumble the lost one
+  Losing one: `effects` (bleeding, lame), the last one drops its armour, `fatal` kills. `Entity.severed`
+  and `limbHarm` list them by number: pairs from the front, left first (arms 0 left, 1 right). A body's own `limbs` overrides the count (four legs). Pictures leave them out and crumble the lost one
   (`render/entities/limbArt.ts`: parts marked `wear`). Waking or being raised does not bring them back (`raiseUp`); the `regrow` effect
   (regrowthDraught, in chest loot) grows `count` back. Drinking/eating emits `consumed`: burst `CONTENT.effects[category]` + gulp/chew sound.
+- One arm left (`content/hands.ts`, `limb.holds`): the weapon arm (1) gone drops what is held and the other takes over, clumsily (`wrongHand`); either gone, nothing that takes two `hands`
+  (bow, war hammer, halberd, lute) is held and nothing big lifted; none left, no blow, guard or spell. A hurt arm is `shaky` only if it is in use. Such bodies are drawn as mirror images (`spriteMirror.ts`), your own view too (`viewMirror.ts`).
+- Things flying into a body harm the part they fly at (`flightMeets`).
 - Hurt limbs (`limb.hurt`: from what share, which status; `feelLimbs` each second): head dazed (`sight`), arms shaky (`sway`), legs limping (`limps`, slow). `StatusDef` carries
   these for any status; sight, aim, swing speed, gait and the camera read them through `content/helpers.ts`. Limbs knit by themselves slowly (`sever.knit`), faster with the `knit`
   effect (rest, bandage, draught). The HUD's body figure is `render/ui/bodyFigure.ts`. A second draught while one works (`status.again`) turns the stomach.
