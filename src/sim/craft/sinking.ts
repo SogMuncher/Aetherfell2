@@ -1,5 +1,6 @@
 // A ship filling and going down: she leans to where the water comes in, her fires hiss out as they go under, she goes by one end, and planks of her come up behind
 import type { CraftDef, Entity, FloatDef, SimContext } from '../../types';
+import type { SinkingRules } from '../../types/defs/rules';
 import { unpackSpot } from '../../types';
 import { hash3 } from '../../content';
 import { aboard, fittedAt } from '../hullRoom';
@@ -44,10 +45,10 @@ export function lean(ctx: SimContext, e: Entity, f: FloatDef, rest: number): voi
   } else c.tilt = next;
 }
 
-/** Holes that let the sea in as she sits now: every one under her floor, and those in her sides as far as she has settled. */
-export function openTo(e: Entity, f: FloatDef, depth: number): number {
+/** Holes that let the sea in as she sits now: every one under her floor, and those in her sides a little as she settles to them (the water in her stands nearly as high there). */
+export function openTo(R: SinkingRules, e: Entity, f: FloatDef, depth: number): number {
   const h = e.craft?.holes;
-  return h ? h.low + h.high * Math.max(0, Math.min(1, (depth - f.line) / (f.rim - f.line))) : 0;
+  return h ? h.low + h.high * R.sides * Math.max(0, Math.min(1, (depth - f.line) / (f.rim - f.line))) ** 2 : 0;
 }
 
 /** Fire aboard goes out where the water has come: under her floor the sea's own level, inside her that of what she has shipped. */

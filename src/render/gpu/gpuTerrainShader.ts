@@ -206,7 +206,7 @@ void main(){
   }
   vec3 emit = base * glow + moss;
   if (vA > 0.99) {
-    float glint = d < 900.0 && h2(floor(vPos.xy * exp2(clamp(floor(5.0 - log2(max(d, 4.0))), -1.0, 3.0)) + vec2(floor(uTime * 2.0), 0.0))) > 0.992 ? (1.4 * uDay + 0.3) * 0.31 : 0.0;
+    float glint = d < 900.0 && h2(floor(vPos.xy * exp2(clamp(floor(6.5 - log2(max(d, 4.0))), -1.0, 4.0)) + vec2(floor(uTime * 2.0), 0.0))) > 0.992 ? (1.4 * uDay + 0.3) * 0.31 : 0.0;
     float sky = 0.25 * (1.0 - 0.7 * frozen); base = mix(base * (1.0 - sky) + uHorizon * sky + glint * (1.0 - frozen), vec3(${GPU_WATER.foam.join(', ')}), foam); // a quarter sky, lit like the ground; glints stay small on screen near by; foam white
   } else {
     float g = texelFetch(uC, sc, 0).a; // a water neighbour lends no glow

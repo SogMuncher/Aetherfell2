@@ -415,6 +415,8 @@ export interface SwellRules {
 export interface SinkingRules {
   /** The most of a hull-full a second that comes in through holes, however many. */
   fill: number;
+  /** How much a hole in her side lets in with the water up to her rim, next to one under her floor. */
+  sides: number;
   /** Radians she leans (bow, side) when full, how steeply she goes down, how she lies on the bottom, and the most she turns a second. */
   lean: readonly [number, number];
   plunge: number;

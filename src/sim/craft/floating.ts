@@ -167,7 +167,7 @@ function fill(ctx: SimContext, e: Entity, cd: CraftDef, f: FloatDef, get: (chann
     const p = aboard(e, cd, f.keel[0] + ((state.tick * 7) % 10) * 0.1 * (f.keel[2] - f.keel[0]), beam > 0.5 ? f.keel[1] : cd.pivot[1]);
     ctx.emit({ type: 'splash', x: p.x, y: p.y, z: e.z + f.rim, force: Math.min(1, 0.4 + over), r: 0.8, vx: 0, vy: 0, vz: -2 });
   }
-  const holed = openTo(e, f, sits(e, f));
+  const holed = openTo(ctx.content.rules.sea.sinking, e, f, sits(e, f));
   const now = clamp(was + (Math.min(ctx.content.rules.sea.sinking.fill, holed * f.leak) + slop - Math.max(0, get(f.bail.channel)) * f.bail.rate) * dt, 0, 1);
   c.flood = now;
   if (was < 0.08 && now >= 0.08) tellAboard(ctx, e, holed > 0 ? 'Water is coming in through the planks.' : 'The sea is coming over the side.');
