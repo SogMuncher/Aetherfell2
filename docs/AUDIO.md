@@ -56,7 +56,7 @@
 - Rendered sounds (`soundBank.ts`, `soundRender.ts`): every voice but the live ones is a sound made ahead, soft and loud,
   evened to one loudness (`evenGain`) and replayed by one buffer source. A worker core makes it (`JOBS.sound`, asked through
   `soundWork`; with no worker the bank makes short ones between frames); until it arrives a note borrows a neighbouring pitch or
-  waits a moment (`LATE` in synth.ts) and else is let go. `SoundBank` holds 20 MB, longest unheard out first; a repeated note takes another
+  waits a moment (`LATE` in synth.ts) and else is let go. `SoundBank` holds 28 MB, longest unheard out first; a repeated note takes another
   take or the next pitch's sound, so no two are copies. `bank.prepare()` asks ahead. Check: `ensembleSmoke`.
   - Plucked and struck (`models.ts` `MODELS`): Karplus-Strong strings swinging in two planes, pluck position, double courses,
     wooden body; bars, bells and tines as struck modes. New one = a row + a `pluck(...)` line in instruments.ts.

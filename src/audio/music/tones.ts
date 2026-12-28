@@ -77,7 +77,7 @@ export const TONES = {
   /** A pair of horns: rich brass, warmer when soft, a little scoop up into the note. */
   horn: { source: 'brass', tilt: -3.5, brighter: 4, body: [[450, 1.5, 1], [1100, 1.8, 0.7]], top: 3200, grain: 1, players: 2, spread: 5, width: 0.3, vibrato: [5, 4, 0.35], drift: 3, noise: [0.01, 4, 1, 0.12], scoop: [25, 0.035], opens: 0.13 },
   /** One trumpet: soft it is nearly a horn, loud it blazes. */
-  trumpet: { source: 'brass', tilt: -2.5, brighter: 5, body: [[1150, 1.6, 1.1], [2500, 2, 1]], top: 7500, grain: 1, players: 1, spread: 0, width: 0, vibrato: [5.4, 9, 0.36], drift: 3, noise: [0.012, 4, 1, 0.2], scoop: [30, 0.025], opens: 0.09 },
+  trumpet: { source: 'brass', tilt: -4, brighter: 5, body: [[1150, 1.6, 1.1], [2500, 2, 1]], top: 6000, grain: 1, players: 1, spread: 0, width: 0, vibrato: [5.4, 9, 0.36], drift: 3, noise: [0.012, 4, 1, 0.2], scoop: [30, 0.025], opens: 0.09 },
   /** Three trombones, broad and slow to open. */
   trombones: { source: 'brass', tilt: -3.5, brighter: 5, body: [[330, 1.5, 0.8], [720, 1.8, 0.9], [1700, 1.6, 0.5]], top: 4500, grain: 1, players: 3, spread: 8, width: 0.55, vibrato: [4.7, 4, 0.36], drift: 4, noise: [0.012, 5, 1, 0.12], scoop: [30, 0.05], opens: 0.17 },
   /** Low brass: warm, wide and slow. */

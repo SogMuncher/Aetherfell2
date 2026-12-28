@@ -58,7 +58,7 @@ function waveTable(t: Tone, freq: number, loud: number, rate: number, cents: num
     let a = source(t.source, k) * response(t, shape, k * freq * off, freq, seed) * Math.pow(10, (tilt * Math.log2(k)) / 20);
     if (t.pos) a *= Math.abs(Math.sin(Math.PI * k * t.pos)) / Math.max(0.2, Math.abs(Math.sin(Math.PI * t.pos)));
     if (a < 1e-4) continue;
-    const phase = Math.round((((k * 1.7) % (2 * Math.PI)) / (2 * Math.PI)) * TABLE);
+    const phase = Math.round((((k * k * 1.7) % (2 * Math.PI)) / (2 * Math.PI)) * TABLE);
     for (let i = 0, j = phase; i < TABLE; i++, j = (j + k) & MASK) out[i] = (out[i] as number) + a * (SINE[j] as number);
   }
   return out;

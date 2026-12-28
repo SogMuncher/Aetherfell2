@@ -51,7 +51,7 @@ export class SoundBank {
 
   constructor(
     private ctx: BaseAudioContext,
-    private budget = 20e6,
+    private budget = 28e6,
   ) {}
 
   get size(): number {
