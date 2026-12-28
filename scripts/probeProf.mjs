@@ -29,3 +29,9 @@ if (dir && existsSync(dir)) {
   console.log('FNS', pick(fns, 45).map(([k, v]) => `${k} ${v}`).join(', '));
   for (const [k, v] of pick(lines, 45)) console.log('LINE', v, k);
 }
+{
+  const root = { k: new Map(), v: 0 };
+  p.samples.forEach((s, i) => { const path = []; for (let n = by.get(s); n; n = n.up) path.push(name(n)); if (path[0] === '(idle)' || path[0] === '(program)') return; let t = root; t.v += p.timeDeltas[i]; for (const g of path.reverse()) { let c = t.k.get(g); if (!c) t.k.set(g, (c = { k: new Map(), v: 0 })); c.v += p.timeDeltas[i]; t = c; } });
+  const show = (t, d) => { for (const [g, c] of [...t.k].sort((x, y) => y[1].v - x[1].v)) if (c.v / root.v > 0.006 && d < 16) console.log('TREE ' + '.'.repeat(d) + g + ' ' + (100 * c.v / root.v).toFixed(1)), show(c, d + 1); };
+  show(root, 0);
+}
