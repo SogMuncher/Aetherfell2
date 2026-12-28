@@ -2,7 +2,7 @@
  * Boots the BUNDLED game in a real browser (run `npm run build:vite` first, or use `npm run check:boot`):
  * no page errors on load, a new journey stays covered (its world standing still) until it is drawn, and swapping the world
  * (save, then load, which makes a fresh Renderer like joining a friend does) keeps the one canvas and builds no shader again.
- * Without WebGL2 the player is told so.
+ * No sprite shows through something nearer (a wall right before the eye). Without WebGL2 the player is told so.
  */
 import { execSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -36,6 +36,32 @@ try {
     const link = G.linkProgram;
     window.links = 0;
     G.linkProgram = function (x) { window.links++; return link.call(this, x); };
+    // While `wall` is set, the next frame's sprites are drawn behind a wall that fills the view, and what still shows is
+    // counted: 'solid' as the game draws them, 'glass' with the depth test off (proves sprites were there to be seen).
+    window.wall = null;
+    window.shown = {};
+    const draw = G.drawArraysInstanced;
+    G.drawArraysInstanced = function (...a) {
+      const kind = window.wall;
+      const p = kind && this.getParameter(this.CURRENT_PROGRAM);
+      if (!p || this.getAttribLocation(p, 'aLean') < 0) return draw.apply(this, a);
+      window.wall = null;
+      const was = this.getParameter(this.DEPTH_WRITEMASK);
+      this.depthMask(true);
+      this.clearDepth(0);
+      this.clear(this.DEPTH_BUFFER_BIT);
+      this.clearDepth(1);
+      this.depthMask(was);
+      const tested = this.isEnabled(this.DEPTH_TEST);
+      if (kind === 'glass') this.disable(this.DEPTH_TEST);
+      const q = this.createQuery();
+      this.beginQuery(this.ANY_SAMPLES_PASSED, q);
+      draw.apply(this, a);
+      this.endQuery(this.ANY_SAMPLES_PASSED);
+      if (tested) this.enable(this.DEPTH_TEST);
+      const read = () => { if (this.getQueryParameter(q, this.QUERY_RESULT_AVAILABLE)) window.shown[kind] = this.getQueryParameter(q, this.QUERY_RESULT) > 0; else setTimeout(read, 20); };
+      setTimeout(read, 20);
+    };
   });
   await p.goto(`http://localhost:${PORT}/`);
   await p.waitForSelector('[data-a=solo]', { timeout: 90000 }).catch(() => fail('menu did not appear', b));
@@ -66,6 +92,15 @@ try {
   await frames(3); // shaders are checked on the first drawn frames; more frames only cost minutes on CI's software GPU
   const before = await now();
   if (before.tick <= seen) await fail('the world does not run once the cover has lifted', b);
+  // A crate two steps ahead, so there is a sprite in view; then the wall before the eye, seen through and solid.
+  await p.evaluate(() => { const s = window.noGrave.sim(); s.enqueue({ type: 'cheat', playerId: Object.keys(s.state.players)[0], cheat: 'placeThing', value: 'crate' }); });
+  await frames(3);
+  const behindWall = async (kind) => {
+    await p.evaluate((k) => { window.wall = k; }, kind);
+    return p.waitForFunction((k) => window.shown[k] !== undefined, kind, { timeout: 60000 }).then(() => p.evaluate((k) => window.shown[k], kind), () => fail(`no sprites were drawn to look for behind a wall (${kind})`, b));
+  };
+  if (!(await behindWall('glass'))) await fail('no sprite was in view, so the wall check proves nothing', b);
+  if (await behindWall('solid')) await fail('sprites show through a wall right before the eye', b);
   await p.keyboard.press('F5');
   await p.waitForTimeout(500);
   await p.keyboard.press('F9');
@@ -86,7 +121,7 @@ try {
   await q.waitForTimeout(500);
   const told = await q.evaluate(() => ({ line: document.querySelector('.cover-line')?.textContent ?? '', covered: document.getElementById('ui').classList.contains('covered'), tick: window.noGrave.sim().state.tick }));
   if (!told.covered || !told.line.includes('WebGL2') || told.tick > 0) await fail(`no graphics: ${JSON.stringify(told)}`, b);
-  console.log('PASS boot: bundle loads, journey starts once seen, world swap builds nothing again, no graphics is said');
+  console.log('PASS boot: bundle loads, journey starts once seen, no sprite shows through a wall, world swap builds nothing again, no graphics is said');
   await b.close();
 } finally {
   server.kill();
