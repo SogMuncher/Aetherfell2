@@ -17,8 +17,8 @@ function isLead(def: StyleDef, i: number): boolean {
 }
 
 /** A section's texture, and the instrument doubling its melody if any. */
-export function orchestrate(r: MusicRng, def: StyleDef, kind: SectionKind, m: HarmonyMood, arc: number): { texture: TextureId; double: InstrumentId | null } {
-  const fits = IDS.filter((id) => ((TEXTURES[id] as Texture).kinds ?? ['main', 'lift']).includes(kind));
+export function orchestrate(r: MusicRng, def: StyleDef, kind: SectionKind, m: HarmonyMood, arc: number, only?: readonly TextureId[]): { texture: TextureId; double: InstrumentId | null } {
+  const fits = only ?? IDS.filter((id) => ((TEXTURES[id] as Texture).kinds ?? ['main', 'lift']).includes(kind));
   const texture = fits.length === 0 ? 'full' : r.weighted(fits, (id) => {
     const t: Texture = TEXTURES[id];
     return Math.max(0.05, t.w + (t.tension ?? 0) * m.tension + (t.wonder ?? 0) * m.wonder);

@@ -11,6 +11,7 @@ import type { ChordColor, ModeId } from './theory';
 import type { InstrumentId } from './instruments';
 import type { HarmonyFlavour } from './harmonyData';
 import type { TimeFlavour } from './timeData';
+import type { VibeId } from './vibesData';
 
 export interface Meter {
   /** Sixteenth-note steps per bar. */
@@ -158,6 +159,11 @@ export interface StyleDef {
   urgent?: boolean;
   /** Minimum bars before the conductor may leave this style. */
   minBars: number;
+  /** Who holds the chords when a vibe is made of them and the place has no such player. */
+  under?: InstrumentId;
+  /** The vibes this place leans to or keeps away from (`vibesData.ts`; 1 when absent, 0 never), and how quiet and how full it may get in any of them. */
+  vibes?: Partial<Record<VibeId, number>>;
+  reach?: readonly [lo: number, hi: number];
   affinity(s: MoodSignals, extra: ReadonlyMap<string, number>): number;
   energy(s: MoodSignals): number;
 }
