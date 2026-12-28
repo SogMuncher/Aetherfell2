@@ -1,7 +1,7 @@
 // The view when somebody stops you for words: it turns to their face and draws in on them, and eases out again after
 import type { SimState } from '../types';
 import { CONTENT } from '../content';
-import { bodyHeight } from '../content/helpers';
+import { bodyHeight } from '../content/needs';
 import { lookUp } from '../input/look';
 import { poseBetween } from './lighting';
 
@@ -22,9 +22,9 @@ export class SceneLook {
       const a = poseBetween(you, alpha);
       const b = poseBetween(e, alpha);
       const d = Math.max(0.5, Math.hypot(b.x - a.x, b.y - a.y));
-      const tall = bodyHeight(CONTENT, e);
+      const tall = bodyHeight(CONTENT, state.tick, e);
       // Lying where they fell, the eye is near the ground.
-      const eye = (you.player?.downed ?? 0) > 0 ? 0.35 : bodyHeight(CONTENT, you) * 0.9;
+      const eye = (you.player?.downed ?? 0) > 0 ? 0.35 : bodyHeight(CONTENT, state.tick, you) * 0.9;
       const face = tall * 0.86;
       const k = 1 - Math.exp(-dt * EASE.turn);
       const yaw = Math.atan2(b.y - a.y, b.x - a.x);
