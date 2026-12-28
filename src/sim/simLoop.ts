@@ -151,6 +151,7 @@ export class Simulation {
       sceneStep,
       placeSystem,
       barkSystem,
+      // Again on purpose: talk and crafting face people too; both passes share one tick's turning (ai/gait.ts).
       turnSystem,
     ];
   }
