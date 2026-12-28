@@ -30,10 +30,6 @@ export class TickClock {
     return steps;
   }
 
-  /** Milliseconds from `now` until the next step falls due. */
-  left(now: number): number {
-    return Math.max(0, this.stepMs - this.acc - (now - this.at));
-  }
 
   /** 0..1: how far `now` (a frame's own time) is past the moment the newest step fell due. */
   alpha(now: number): number {

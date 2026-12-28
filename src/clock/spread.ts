@@ -1,39 +1,60 @@
-// How much of the next step's early work each drawn frame takes on, so every frame does a little and none does a lot
+// Early work on the next step, done only in time the drawn frames leave over, so no picture ever waits for it
 
-/** The most a frame gives at once (ms), however little time is left: what remains is done with the step itself. */
-const MOST = 12;
-/** What the early work is taken to cost before any was timed (ms). */
-const GUESS = 6;
-const HEAVY = 30;
+/** Left unused at the end of each spare stretch (ms): one piece of the work may run on a little past being told to stop. */
+const MARGIN = 1.5;
+/** A browser that can't say when its next frame is due is taken to draw this often (ms). */
+const SLOT = 1000 / 60;
+
+type More = () => boolean;
+
+/** Calls `run` in the time left once this frame's picture is handed over (perhaps never, when nothing is left). */
+function whenSpare(run: (more: More) => void): (frame: number) => void {
+  let asked = false;
+  if (typeof requestIdleCallback === 'function') {
+    return () => {
+      if (asked) return;
+      asked = true;
+      requestIdleCallback((idle) => {
+        asked = false;
+        run(() => idle.timeRemaining() > MARGIN);
+      });
+    };
+  }
+  const { port1, port2 } = new MessageChannel();
+  let until = 0;
+  port1.onmessage = () => {
+    asked = false;
+    run(() => performance.now() < until);
+  };
+  return (frame) => {
+    until = frame + SLOT - MARGIN;
+    if (!asked) port2.postMessage(0);
+    asked = true;
+  };
+}
 
 /**
- * Shares the early part of each step (Simulation.ahead) out over the frames drawn before it is due. What the work costs
- * is learnt from the steps before; a frame that had a step to run leaves the work to the next ones, if there are any.
+ * Works out the early part of each step (Simulation.ahead) in the time drawn frames leave over. What does not fit is done
+ * with the step itself, so a machine with no time to spare runs as it would without this.
  */
 export class Spread {
-  private cost = GUESS;
-  private spent = 0;
   private done = false;
-  private stepped = false;
+  private readonly ask: (frame: number) => void;
 
-  /** A step was run. */
-  ran(): void {
-    // Not all was done ahead: it costs more than thought.
-    this.cost = this.done ? this.cost * 0.9 + this.spent * 0.1 : Math.min(HEAVY, Math.max(this.cost * 1.1, this.spent));
-    this.spent = 0;
-    this.done = false;
-    this.stepped = true;
+  /** `work`: goes on while its argument says so; true once all is done. */
+  constructor(work: (more: More) => boolean) {
+    this.ask = whenSpare((more) => {
+      if (!this.done && more()) this.done = work(more);
+    });
   }
 
-  /** One frame's share of `work` (given how long it may go on, ms; true once all is done). `left`: ms until the step is due, `frame`: ms from one frame to the next. */
-  frame(left: number, frame: number, work: (more: () => boolean) => boolean): void {
-    const frames = Math.floor(left / Math.max(1, frame)) + 1;
-    const busy = this.stepped && frames > 1;
-    this.stepped = false;
-    if (this.done || busy) return;
-    const from = performance.now();
-    const until = from + Math.min(MOST, Math.max(1, (this.cost - this.spent) / frames));
-    this.done = work(() => performance.now() < until);
-    this.spent += performance.now() - from;
+  /** A step was run: there is a new one to work on. */
+  ran(): void {
+    this.done = false;
+  }
+
+  /** At the end of every drawn frame, begun at `frame` (ms). */
+  frame(frame: number): void {
+    if (!this.done) this.ask(frame);
   }
 }
