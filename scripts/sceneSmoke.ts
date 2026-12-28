@@ -149,6 +149,23 @@ function play(where: string, cells: boolean): void {
   g.answer((o) => o.action === 'farewell');
   check(`${where}: enough talk: they fight`, g.step(120, {}, () => old.ai?.target === me.id));
 
+  // The watch with a fine to take.
+  g.clear();
+  const guard = g.ctx.spawn('guard', g.spot.x + 6, g.spot.y, { z: g.high, prevZ: g.high });
+  guard.ai!.arrest = { who: me.id, fine: 7, place: 0, until: sim.state.tick + 2000 } as NonNullable<typeof guard.ai>['arrest'];
+  check(`${where}: the watch stops you and names the fine`, g.scene('arrest', 300) && !!me.player?.dialogue?.text.includes('7'), `${guard.ai?.mode}/${guard.ai?.doing} ${me.player?.scene?.kind}`);
+  g.answer((o) => o.action === 'farewell');
+
+  // Struck down: they stand over you, and may be bought.
+  g.clear();
+  const victor = g.foe(2);
+  sim.state.queues.effects.push({ target: { kind: 'entity', id: me.id }, effects: [{ type: 'damage', amount: 5000, kind: 'cut' }], source: victor.id, from: { x: victor.pos.x, y: victor.pos.y } });
+  check(`${where}: whoever strikes you down says so to your face`, g.scene('felled', 10) && (me.player?.downed ?? 0) > 0, `${me.player?.downed} ${me.hp} ${me.dead}`);
+  const had = countItem(bagOf(me), COIN);
+  g.answer((o) => o.arg === 'buy');
+  check(`${where}: bought off, they have your silver and remember it`, had > 0 && countItem(bagOf(me), COIN) === 0 && victor.scores?.[0]?.marks.at(-1)?.what === 'bought', `${had}`);
+  if (me.player) me.player.downed = 0;
+
   // Bleeding, with nobody after them: they stop and tie it off.
   g.clear();
   const hurt = g.foe(3);
