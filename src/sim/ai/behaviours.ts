@@ -2,7 +2,7 @@ import type { BehaviourDef, BehaviourKind, Entity } from '../../types';
 import { startDrawing } from './spellDrawing';
 import { ownSaddle, saddleFor } from './mounted';
 import { TICK_RATE } from '../../types';
-import { hauntNow, isFollower, isMute, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
+import { handsOf, hauntNow, isFollower, isMute, isPanicking, looksDangerous, spellFor, spellKey, thingDef } from '../../content';
 import { type Senses, busy, clearShot, go, goVia, isEnemy, leadOf, runAlong, runFrom } from './senses';
 import { charge } from './charging';
 import { atBay, heldOff } from './firelight';
@@ -86,7 +86,7 @@ export const BEHAVIOURS: { [K in BehaviourKind]: Behaviour<K> } = {
   },
 
   retreat(s, b) {
-    if (s.me.hp >= s.me.maxHp * b.below) return false;
+    if (s.me.ai.yielded || s.me.hp >= s.me.maxHp * b.below && handsOf(s.ctx.content, s.me) > 0) return false;
     const enemy = s.seen.find((o) => isEnemy(s, o));
     if (enemy) return (!b.nerve || breaksOff(s, enemy, b.nerve)) && runFrom(s, enemy.e, b.distance);
     if (b.nerve) {

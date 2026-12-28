@@ -178,7 +178,7 @@ export function giveUp(s: Senses, b: Def<'yield'>): boolean {
   const tick = ctx.state.tick;
   const y = ai.yielded;
   if (y) {
-    if (s.seen.some((o) => isEnemy(s, o) && o.d < b.clear)) y.last = tick;
+    if (s.seen.some((o) => o.e.faction !== me.faction && isEnemy(s, o) && o.d < b.clear)) y.last = tick;
     const to = ctx.state.entities.get(y.to);
     if (tick - y.last < b.ticks) {
       me.actor.crouch = true;
