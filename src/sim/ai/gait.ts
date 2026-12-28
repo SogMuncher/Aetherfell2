@@ -24,6 +24,11 @@ export function drive(ctx: SimContext, e: Creature, wx: number, wy: number): voi
     e.actor.reins = { x: wx / own, y: wy / own };
     return;
   }
+  // Standing, and to stand on.
+  if (wx === 0 && wy === 0 && e.vel.x === 0 && e.vel.y === 0) {
+    e.vel.x = e.vel.y = 0;
+    return;
+  }
   const [m, k] = bodyMotion(ctx, e);
   // Feet on ice and frost hold their momentum as a player's do (the pace the ground allows is in bodyPace).
   const f = e.actor.onGround && !e.actor.aloft ? footing(ctx, e) : null;

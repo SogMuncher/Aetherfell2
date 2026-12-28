@@ -181,11 +181,12 @@ export class Simulation {
     const { state } = this;
     this.early.run();
     state.tick++;
-    for (const e of state.entities.values()) {
+    for (const e of state.entities.values()) e.age++;
+    // Most things lie where they lay, and `prev` says so already.
+    for (const e of this.query.stirring()) {
       e.prev.x = e.pos.x;
       e.prev.y = e.pos.y;
       e.prevZ = e.z;
-      e.age++;
     }
     this.early.take();
     this.takeKeys();

@@ -64,8 +64,10 @@ function lead(ctx: SimContext, e: Creature, night: boolean): void {
   if (!brain) return;
   const reach = weaponStats(ctx.content, def, a.weapon)?.reach ?? 1.4;
   const inArms = a.holding !== null ? ctx.state.entities.get(a.holding) : undefined;
+  // Standing about with nothing to decide this step: how fast it would walk is not worked out (it is most of a town).
+  const still = ai.think > 1 && (ai.mode === 'idle' || ai.mode === 'graze') && !e.crew && e.rider === undefined && !isPanicking(ctx.content, e.status);
   // The same pace rule as a traveller's: a full bag, plate, a crate in the arms, deep water or a raised guard slow it.
-  const base = (def.actor?.speed ?? 3) * bodyPace(ctx.content, e, { held: inArms ? thingDef(ctx.content, inArms.def) : null, swimming: !a.aloft && !!ctx.tiles.info(e.pos.x, e.pos.y).liquid && swims(ctx.tiles, e), ground: a.onGround && !a.aloft ? footing(ctx, e).step : undefined });
+  const base = still ? 0 : (def.actor?.speed ?? 3) * bodyPace(ctx.content, e, { held: inArms ? thingDef(ctx.content, inArms.def) : null, swimming: !a.aloft && !!ctx.tiles.info(e.pos.x, e.pos.y).liquid && swims(ctx.tiles, e), ground: a.onGround && !a.aloft ? footing(ctx, e).step : undefined });
 
   // Ways found this step are shared out (rules.lod.paths cells): once spent, the rest think next step instead of all at once.
   if (--ai.think <= 0 && pathWork() > ctx.content.rules.lod.paths) ai.think = 1;
@@ -327,14 +329,19 @@ function climbs(ctx: SimContext, e: Creature, a: number, far: number): boolean {
   return h > e.z + 0.1;
 }
 
+/** The ways it tries, straight on first (radians off it). */
+const ASIDE = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4];
+
 function steer(ctx: SimContext, e: Creature, want: number, upTo = Infinity): number {
   const radius = bodyOf(ctx.content, ctx.state.tick, e).radius;
   const feel = Math.max(1.2, radius * 3);
   // The body's footprint, as physics tests it (a line that only grazes a tree still catches a shoulder on it).
   const r = radius * 0.8;
-  const wide = (x: number, y: number): boolean => ctx.tiles.blocked(x - r, y - r) || ctx.tiles.blocked(x + r, y - r) || ctx.tiles.blocked(x - r, y + r) || ctx.tiles.blocked(x + r, y + r);
-  const offsets = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4];
-  for (const o of offsets) {
+  const wide = (x: number, y: number): boolean => {
+    const [x0, x1, y0, y1] = [Math.floor(x - r), Math.floor(x + r), Math.floor(y - r), Math.floor(y + r)];
+    return ctx.tiles.blocked(x0, y0) || (x1 !== x0 && ctx.tiles.blocked(x1, y0)) || (y1 !== y0 && (ctx.tiles.blocked(x0, y1) || (x1 !== x0 && ctx.tiles.blocked(x1, y1))));
+  };
+  for (const o of ASIDE) {
     const a = want + o;
     // Straight on it looks no further than the next turn of the way (which may lie right by a wall).
     const probe = Math.min(o === 0 ? upTo : upTo + 0.3, feel);
