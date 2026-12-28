@@ -3,17 +3,15 @@ on:
   push:
     branches: [probe/perf-1227]
 jobs:
-  shafts:
+  probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { v: [base, old, new] } }
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: git fetch origin main --depth 1 && git worktree add ../w FETCH_HEAD && cd ../w && npm ci --silent && npm i --no-save playwright && npx playwright install --with-deps chromium
-      - run: |
-          G=$PWD/gt/snd; cd ../w
-          if [ ${{ matrix.v }} = old ]; then for f in gpuGodRays gpuGodRaysShader; do cp $G/$f.old.txt src/render/gpu/$f.ts; done; fi
-          if [ ${{ matrix.v }} = new ]; then git apply $G/new.patch; fi
-          npx vite build > /dev/null && cp $G/shaftProbe.mjs scripts/ && PICS=1 node scripts/shaftProbe.mjs ${{ matrix.v }}
+      - run: git fetch origin main --depth 1 && git worktree add ../base FETCH_HEAD && cd ../base && npm ci --silent && npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: ln -s $PWD/../base/node_modules ../node_modules && ln -sfn $PWD/../base/node_modules node_modules
+      - run: git worktree add ../new FETCH_HEAD && cp gt/snd/new.patch /tmp/ && cd ../new && git apply /tmp/new.patch && ln -sfn $PWD/../base/node_modules node_modules
+      - run: bash gt/snd/ci.sh
+        env: { TREES: "../base:base ../new:new", JOBS: "city:all fight:all cityfight:all", SECS: "30" }
