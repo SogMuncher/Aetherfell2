@@ -3,15 +3,9 @@ on:
   push:
     branches: [probe/perf-1227]
 jobs:
-  shafts:
+  leak:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { v: [village, woods, city] } }
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: git fetch origin main --depth 1 && git worktree add ../w FETCH_HEAD && cd ../w && npm ci --silent && npm i --no-save playwright && npx playwright install --with-deps chromium
-      - run: |
-          G=$PWD/gt/snd; cd ../w; cp $G/v/*.ts src/render/gpu/; echo "import './render/gpu/variants';" >> src/main.ts
-          npx vite build > /dev/null && cp $G/shaftProbe.mjs scripts/ && node scripts/shaftProbe.mjs x ${{ matrix.v }}
+      - run: cd gt/snd && npm init -y > /dev/null && npm i --silent playwright && npx playwright install --with-deps chromium > /dev/null && node leak.mjs
