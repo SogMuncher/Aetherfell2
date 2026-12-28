@@ -165,11 +165,11 @@ export const VIBE = {
   silence: 26,
   /** Seconds a held sound lasts before it swells again, a little changed. */
   breath: 7,
-  /** Loudness of the whole band with its fullness: quiet at 0, full at 1 (as strongly as the vibe pulls). */
-  hush: 0.62,
+  /** Loudness of the whole band with its fullness: quiet at 0, about a fight at 1 (as strongly as the vibe pulls). */
+  hush: 0.52,
   /** A fight never sinks below this. */
   fight: 0.96,
-  swell: 1.22,
+  swell: 1.02,
   /** Brightness the same way. */
   dim: 0.65,
   shine: 1.2,
