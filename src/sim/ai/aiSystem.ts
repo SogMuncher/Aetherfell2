@@ -2,7 +2,7 @@ import type { AiData, Creature, SimContext, SimSystem, Vec2 } from '../../types'
 import { rideStep } from './mounted';
 import { GROUND_Z } from '../../types';
 import { SWING_DIRS } from '../../types';
-import { bodyPace, dirAngle, isCreature, isDark, isDisabled, isPanicking, swims, thingDef, weaponStats } from '../../content';
+import { bodyPace, burdenCost, dirAngle, isCreature, isDark, isDisabled, isPanicking, swims, thingDef, weaponStats } from '../../content';
 import { decide } from './behaviours';
 import { sense } from './senses';
 import { tendDoors } from './watch';
@@ -123,6 +123,12 @@ export const aiSystem: SimSystem = (ctx: SimContext) => {
       case 'flee':
         goal = ai.goal;
         speed = sw && level !== null ? sw.dash : base * 1.1;
+        // People run for their lives as a traveller sprints: flat out while their breath lasts.
+        if (def.mind && level === null && a.sheet.stamina > 1) {
+          const S = ctx.content.rules.sprint;
+          speed = base * S.pace;
+          a.sheet.stamina = Math.max(0, a.sheet.stamina - S.cost * (1 + burdenCost(ctx.content, e, ctx.content.rules.burden.rest)) * ctx.dt);
+        }
         break;
       case 'ram':
         goal = level === null ? null : ramGoal(ctx, e);
