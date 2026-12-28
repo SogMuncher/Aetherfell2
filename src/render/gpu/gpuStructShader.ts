@@ -23,7 +23,7 @@ void main(){
 
 export const STRUCT_FS = `#version 300 es
 precision highp float; precision highp int; precision highp usampler2D;
-uniform mat4 uVP; uniform vec3 uEye, uFog; uniform float uFogDist; uniform vec2 uTurn; /* a moving frame's turn (cos, sin): normals back to the world */
+uniform mat4 uVP; uniform vec3 uEye, uFog; uniform float uFogDist; uniform mat3 uTurn; /* how a moving frame lies: normals back to the world */
 /* The eye as a whole cell plus the rest, and the view with the eye at 0: the march runs in the brick's own small numbers (a ship's cells sit
    60 km out at the dock, where a float's step is 4 mm: hits, faces and depth came out as noise and rings that crawled as the view moved). */
 uniform ivec3 uEyeCell; uniform vec3 uEyeFrac; uniform mat4 uVP0;
@@ -180,7 +180,7 @@ void main(){
   surfLodFrom(vec2(th * 32.0 * uRes.z / uRes.y / max(abs(dot(n, d)), 0.2)));
   surfLand = yrLand(w.z);
   // The season's snow on open roofs, sills and decks (a ship under way is swept bare).
-  float lie = open && n.z > 0.2 && uTurn.x > 0.99999 ? yrLie(w.xy, surfLand) * surfHolds(mat, wall) * smoothstep(0.2, 0.6, n.z) : 0.0;
+  float lie = open && n.z > 0.2 && uTurn[0].x > 0.99999 ? yrLie(w.xy, surfLand) * surfHolds(mat, wall) * smoothstep(0.2, 0.6, n.z) : 0.0;
   vec3 col = surf(mat, wall, suv, cell), t0 = col; vec2 lean = edgeLean(fc, tx, ${SURFACE_MIX.cellBlend.toFixed(1)});
   if (lean.x + lean.y > 0.0) {
     ivec3 sa = ea * (fc.x < 0.5 ? -1 : 1), sb = eb * (fc.y < 0.5 ? -1 : 1);
@@ -194,7 +194,7 @@ void main(){
   float across = th * 2.0 * uRes.z / uRes.y; // cells per pixel
   if (across > 0.25) n = normalize(mix(n, lieOf(cell, n, dom), smoothstep(0.25, 0.5, across)));
   vec3 moss = mossOn(mat, wall, w, th, col);
-  surfaceOut(col, vec3(uTurn.x * n.x - uTurn.y * n.y, uTurn.y * n.x + uTurn.x * n.y, n.z), 1.0, surfShine);
+  surfaceOut(col, uTurn * n, 1.0, surfShine);
   float f = min(0.97, 1.0 - exp(-th / uFogDist));
   o = vec4((col * glow + moss) * (1.0 - f) + uFog * f, 1.0);
   vec4 cp = uVP0 * vec4(d * th, 1.0); gl_FragDepth = (cp.z / cp.w) * 0.5 + 0.5;
