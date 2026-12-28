@@ -63,7 +63,7 @@ const share = (s: ViewShot): number => blows.findIndex((b) => b.t === s.t) / (bl
 check('  ... with the hand turned over in one frame it snaps the wrist', says(but(cut, (_, i) => (i === hitAt ? { handTurn: 1.5 } : {})), 'snaps the wrist'));
 check('  ... with only the forearm jumping it snaps the wrist too', says(but(cut, (_, i) => (i === hitAt ? { foreTurn: 1.5 } : {})), 'snaps the wrist'));
 check('  ... with the wrist bent square it breaks it', says(but(cut, (s) => (s.phase === 'home' ? { bent: 1.4 } : {})), 'breaks the wrist'));
-check('  ... never drawn back it has no wind-up', says(but(cut, (s) => (s.phase === 'wind' || s.phase === 'hold' || s.phase === 'strike' ? { tip: rested.tip, hand: rested.hand } : {})), 'no wind-up'));
+check('  ... never drawn back it has no wind-up', says(but(cut, (s) => (s.phase === 'wind' || s.phase === 'hold' || s.phase === 'strike' ? { tip: landed.tip, hand: landed.hand } : {})), 'no wind-up'));
 check('  ... held where it hits it has no follow-through', says(but(cut, (s) => (s.phase === 'through' ? { tip: landed.tip, hand: landed.hand } : {})), 'no follow-through'));
 check('  ... stopped short in full flight it stops dead', says(but(cut, (s, i, all) => (s.phase === 'through' && i > hitAt + 1 ? { tip: (all[hitAt + 1] as ViewShot).tip } : {})), 'stops dead'));
 check('  ... at an even pace it moves at one speed', says(but(cut, (s) => (inBlow(s) ? { tip: between(b0.tip, b1.tip, share(s)) } : {})), 'moves at one speed'));
