@@ -10,7 +10,7 @@ import { underAt } from './underSpot';
 
 /** Halls looked at for one way: past this it is too far to know. */
 const MOST = 900;
-const SIDES = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
+const SIDES = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 
 interface Node {
   i: number;
@@ -37,12 +37,13 @@ function ajar(seed: number, i: number, j: number, side: number): boolean {
   return door === undefined || door === tileCode(biomeOf(seed, i, j).def.doors?.tile ?? '');
 }
 
-/** Whether one can walk between two neighbouring halls: a passage joins them with no locked door on it, or both lie in one great cave. */
+/** Whether one can walk between two neighbouring halls: both lie in one great cave (straight or slantwise), or a passage joins them with no locked door on it. */
 function open(seed: number, i: number, j: number, di: number, dj: number): boolean {
-  const out = (di ? 0 : 2) + (di + dj > 0 ? 1 : 0);
-  if (link(seed, Math.min(i, i + di), Math.min(j, j + dj), di ? 0 : 1)) return ajar(seed, i, j, out) && ajar(seed, i + di, j + dj, out ^ 1);
   const spot = (k: number): string => underAt(seed, Math.round((i + di * k) * PITCH + 8), Math.round((j + dj * k) * PITCH + 8)).spot;
-  return spot(0) === 'cavern' && spot(0.5) === 'cavern' && spot(1) === 'cavern';
+  if (spot(0) === 'cavern' && spot(0.5) === 'cavern' && spot(1) === 'cavern') return true;
+  if (di && dj) return false;
+  const out = (di ? 0 : 2) + (di + dj > 0 ? 1 : 0);
+  return link(seed, Math.min(i, i + di), Math.min(j, j + dj), di ? 0 : 1) && ajar(seed, i, j, out) && ajar(seed, i + di, j + dj, out ^ 1);
 }
 
 /** The hall nearest a spot, within a few of it; null: solid rock and water all round. */
@@ -88,7 +89,7 @@ export function underRoute(seed: number, a: Vec2, b: Vec2, most = Infinity): Vec
     }
     if (at.g > (best.get(key(at.i, at.j)) ?? Infinity)) continue;
     for (const [di, dj] of SIDES) {
-      const [i, j, g] = [at.i + di, at.j + dj, at.g + PITCH];
+      const [i, j, g] = [at.i + di, at.j + dj, at.g + PITCH * Math.hypot(di, dj)];
       if (g >= (best.get(key(i, j)) ?? Infinity) || !open(seed, at.i, at.j, di, dj) || !middle(seed, i, j)) continue;
       if (g + far(i, j) > most) continue;
       best.set(key(i, j), g);
