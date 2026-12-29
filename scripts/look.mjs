@@ -6,8 +6,8 @@
  *   click[:secs]         left button (rclick: right)       wait:<secs>         let the world run
  *   point:<x>,<y>       move the freed pointer there (0..1 across and down the page); `down:click` first drags
  *   shot[:label]         one picture                       film:<count>,<secs> that many pictures, spread over the seconds
- *   tell:<js>            prints a value of the running game, given `sim`, `view` (the renderer), `me` (no commas needed around it)
  *   sleep                everyone near lies down, two in the nearest bed (cheat:stopAi first, or they get up again)
+ *   tell:<js>            prints a value of the running game, given `sim`, `view` (the renderer), `me` (no commas needed around it)
  * A `down:`/`up:` before a key or `click` holds it through later steps. Env SEED (4242), SIZE (640x360), SETTINGS (json), PORT.
  */
 import { execSync, spawn } from 'node:child_process';
