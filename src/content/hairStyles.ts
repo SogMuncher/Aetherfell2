@@ -1,8 +1,8 @@
-// Ways people wear their hair and beard: each style is a few parts on the head; how common each is sits beside it
+// Ways people wear their hair, beard and hat: each style is a few parts on the head; how common each is sits beside it
 import type { ArtPart, Vec3 } from '../types';
 
 /**
- * A style is a row here and a share in HAIR_STYLES or BEARD_STYLES; any head whose look lists them (looks.ts `styles`)
+ * A style is a row here and a share in HAIR_STYLES, BEARD_STYLES or HAT_STYLES; any head whose look lists them (looks.ts `styles`)
  * wears one of each. [forward, up, side] in metres on a body 1.75 m tall. `crown`: what stands up off the skull, which a
  * hat or helm covers; the rest shows under it.
  */
@@ -38,18 +38,33 @@ const BEARDS: Readonly<Record<string, readonly Lock[]>> = {
   moustache: [ball([0.092, 1.578, 0.026], [0.02, 0.016, 0.032], { mirror: true, roll: 24 })],
 };
 
+const HATS: Readonly<Record<string, readonly Lock[]>> = {
+  brimmed: [
+    { shape: 'drum', at: [-0.006, 1.738, 0], size: [0.158, 0.014, 0.162] },
+    { shape: 'drum', at: [-0.008, 1.803, 0], size: [0.102, 0.062, 0.096], curve: [1, 0.94, 0.66] },
+  ],
+  // A hedge-mage's: a wide brim, a tall crown with its tip bent back.
+  pointed: [
+    { shape: 'drum', at: [-0.006, 1.734, 0], size: [0.176, 0.013, 0.18] },
+    { shape: 'drum', at: [-0.014, 1.83, 0], size: [0.104, 0.092, 0.1], curve: [1, 0.72, 0.46] },
+    { shape: 'drum', at: [-0.046, 1.965, 0], size: [0.05, 0.062, 0.046], curve: [1, 0.66, 0.2], tilt: -32 },
+  ],
+};
+
 /** How many in a hundred or so wear each. */
 export const HAIR_STYLES: Readonly<Record<string, number>> = { short: 24, swept: 14, curls: 12, bob: 14, long: 14, tail: 10, bun: 6, bald: 6 };
 export const BEARD_STYLES: Readonly<Record<string, number>> = { short: 26, full: 30, long: 16, goatee: 16, moustache: 12 };
+export const HAT_STYLES: Readonly<Record<string, number>> = { brimmed: 100, pointed: 0 };
 
-const worn = (group: string, styles: Readonly<Record<string, readonly Lock[]>>, k: number): ArtPart[] =>
+const worn = (group: string, styles: Readonly<Record<string, readonly Lock[]>>, k: number, made = 'hair', surface: ArtPart['surface'] = 'hair'): ArtPart[] =>
   Object.entries(styles).flatMap(([style, locks]) =>
     locks.map(({ crown, at, size, pivot, ...l }): ArtPart => {
       const m = (v: Vec3): Vec3 => [v[0] * k, v[1] * k, v[2] * k];
       const feature = `${group}.${style}`;
-      return { parent: 'head', ...l, at: m(at), size: m(size), ...(pivot ? { pivot: m(pivot) } : {}), color: 'hair', surface: 'hair', feature: crown ? [feature, 'crown', '!hat'] : feature };
+      return { parent: 'head', ...l, at: m(at), size: m(size), ...(pivot ? { pivot: m(pivot) } : {}), color: made, surface, feature: crown ? [feature, 'crown', '!hat'] : feature };
     }));
 
-/** Every way of wearing hair, for a body `k` times 1.75 m tall. */
+/** Every way of wearing hair, a beard and a hat, for a body `k` times 1.75 m tall. */
 export const hair = (k: number): ArtPart[] => worn('hair', HAIR, k);
 export const beards = (k: number): ArtPart[] => worn('beard', BEARDS, k);
+export const hats = (k: number): ArtPart[] => worn('hat', HATS, k, 'hat', 'cloth');

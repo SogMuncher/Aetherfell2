@@ -39,10 +39,10 @@ const LIMB: ArtPart[] = [
 
 export const ITEM_WORN_ART: Record<ArtId, ArtDef> = {
   'worn.headgear': worn([
-    p('ball', [-0.15, -0.55, 0], [1.05, 0.95, 1.08], 'shell', 'hood'),
-    band(-0.15, 1.03, 0.12, 'trim', 'plate'),
-    p('ball', [-0.55, -0.45, 0], [0.55, 0.62, 0.98], 'shell', 'plate'),
-    band(-0.4, 1.04, 0.12, 'trim', '!plate'),
+    p('ball', [-0.5, -0.85, 0], [0.82, 1.2, 1.06], 'shell', 'hood'),
+    band(-0.35, 1.03, 0.13, 'trim', 'plate'),
+    p('ball', [-0.55, -0.75, 0], [0.55, 0.74, 0.98], 'shell', 'plate'),
+    band(-0.45, 1.0, 0.13, 'trim', '!plate'),
     band(-0.35, 1.38, 0.07, 'shell', 'brim'),
     band(0.2, 0.98, 0.05, 'seam', 'bands'),
     band(0.55, 0.84, 0.05, 'seam', 'bands'),
@@ -50,9 +50,9 @@ export const ITEM_WORN_ART: Record<ArtId, ArtDef> = {
     band(-0.55, 1.06, 0.06, 'trim', 'edged'),
     p('ball', [0.98, -0.15, 0.5], [0.12, 0.12, 0.12], 'trim', 'studs'),
     p('ball', [0.98, -0.15, -0.5], [0.12, 0.12, 0.12], 'trim', 'studs'),
-    p('box', [1.0, -0.45, 0], [0.12, 0.45, 0.12], 'trim', 'nasal'),
-    p('box', [0.95, -0.55, 0], [0.18, 0.4, 0.82], 'shell', 'visor'),
-    p('box', [1.1, -0.35, 0], [0.06, 0.08, 0.66], SLIT, 'visor'),
+    p('box', [1.0, -0.75, 0], [0.12, 0.5, 0.12], 'trim', 'nasal'),
+    p('box', [0.95, -0.85, 0], [0.18, 0.44, 0.82], 'shell', 'visor'),
+    p('box', [1.1, -0.7, 0], [0.06, 0.09, 0.66], SLIT, 'visor'),
     p('box', [0, 1.05, 0], [0.85, 0.28, 0.12], 'trim', 'crest'),
     p('ball', [1.0, 0.3, 0], [0.1, 0.12, 0.2], 'rune', 'rune'),
   ]),

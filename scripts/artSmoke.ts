@@ -320,11 +320,15 @@ for (const onCell of [false, true]) {
 
 // Styles: everyone has one way of wearing their hair, only the bearded a beard, and the few shapes drawn differ among themselves.
 {
-  const def = CONTENT.art['villager']!;
-  const of = (v: number, features: string[] = []): string[] => artFeatures(def, variantSeed('villager', v), { features });
+  const of = (v: number, features: string[] = [], id = 'villager'): string[] => artFeatures(CONTENT.art[id]!, variantSeed(id, v), { features });
   const in_ = (fs: string[], group: string): string[] => fs.filter((f) => f.startsWith(`${group}.`));
-  const all = Array.from({ length: artVariants(def) }, (_, v) => of(v));
-  check('each villager wears one hair style, and a beard style only with a beard', all.every((f) => in_(f, 'hair').length === 1 && in_(f, 'beard').length === (f.includes('beard') ? 1 : 0)));
+  const shapes = (id: string): string[][] => Array.from({ length: artVariants(CONTENT.art[id]!) }, (_, v) => of(v, [], id));
+  const all = shapes('villager');
+  const people = ['villager', 'child', 'hexer', 'raider', 'player'];
+  const right = (f: string[]): boolean => in_(f, 'hair').length === 1 && ['beard', 'hat'].every((g) => in_(f, g).length === (f.includes(g) ? 1 : 0));
+  const wrong = people.filter((id) => !shapes(id).every(right));
+  check('everyone wears one hair style, a beard style only with a beard and a hat style only with a hat', !wrong.length, wrong.join());
+  check('no child has a beard or a bald head', shapes('child').every((f) => !in_(f, 'beard').length && !f.includes('hair.bald')));
   const styles = new Set(all.flatMap((f) => in_(f, 'hair')));
   check('villagers wear their hair in many ways', styles.size >= 5, [...styles].join(', '));
   check('a style asked for is the one worn', in_(of(0, ['hair.bun']), 'hair').join() === 'hair.bun');
