@@ -199,7 +199,7 @@ export function dressed(id: ArtId, def: ArtDef, wornBy: Readonly<Record<string, 
       const s = shell(p, fitted, color, surface);
       if (!s) continue;
       extra.push(s);
-      for (const q of details) {
+      if (!p.plain) for (const q of details) {
         const on = onShell(s, q, colour, surface);
         if (on) extra.push(on);
       }

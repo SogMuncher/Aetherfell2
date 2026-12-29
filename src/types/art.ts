@@ -62,6 +62,8 @@ export interface ArtPart {
    * held item is drawn at the 'hand' part. Any creature with these marks shows its gear.
    */
   wear?: string;
+  /** Covered by what is worn on its region, but without the piece's own bands, plates and trims: those lie on its other parts. */
+  plain?: boolean;
   /**
    * Drawn as this item's flat picture (its bag picture, always facing the viewer) instead of a solid:
    * gripped at this spot and pointing along the part's up axis, so it swings with its joint.

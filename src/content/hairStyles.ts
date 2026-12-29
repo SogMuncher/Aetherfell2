@@ -6,22 +6,25 @@ import type { ArtPart, Vec3 } from '../types';
  * wears one of each. [forward, up, side] in metres on a body 1.75 m tall. `crown`: what stands up off the skull, which a
  * hat or helm covers; the rest shows under it.
  */
-type Lock = Pick<ArtPart, 'shape' | 'curve' | 'tilt' | 'roll' | 'mirror' | 'flow'> & { at: Vec3; size: Vec3; pivot?: Vec3; crown?: boolean };
+type Lock = Pick<ArtPart, 'shape' | 'curve' | 'tilt' | 'roll' | 'mirror' | 'flow' | 'shade'> & { at: Vec3; size: Vec3; pivot?: Vec3; crown?: boolean };
 
 const ball = (at: Vec3, size: Vec3, more: Partial<Lock> = {}): Lock => ({ shape: 'ball', at, size, ...more });
 /** A hanging lock: from its top it widens and narrows as `curve` says, and the wind moves it. */
 const fall = (at: Vec3, size: Vec3, curve: Vec3, more: Partial<Lock> = {}): Lock => ({ shape: 'drum', at, size, curve, pivot: [at[0], at[1] + size[1], at[2]], flow: { drag: 5, flutter: 1.5, most: 35 }, ...more });
 
+/** One either side of the face, its tip swung out by `out` degrees, each a little lighter or darker than the rest. */
+const lock = (at: Vec3, size: Vec3, out: number): Lock => fall(at, size, [0.4, 1, 0.8], { mirror: true, roll: -out, shade: 0.22 });
+
 /** Close over the skull: the start of most of them. */
 const cap = ball([-0.018, 1.692, 0], [0.104, 0.074, 0.096], { crown: true });
-const nape = ball([-0.05, 1.635, 0], [0.062, 0.075, 0.088], { pivot: [-0.05, 1.7, 0], flow: { drag: 5, flutter: 1.5, most: 35 } });
+const nape = ball([-0.046, 1.64, 0], [0.062, 0.078, 0.084], { pivot: [-0.05, 1.7, 0], flow: { drag: 5, flutter: 1.5, most: 35 } });
 
 const HAIR: Readonly<Record<string, readonly Lock[]>> = {
   short: [cap, nape],
   swept: [cap, nape, ball([0.05, 1.74, 0.03], [0.06, 0.034, 0.062], { crown: true, roll: -14 })],
-  curls: [ball([-0.024, 1.7, 0], [0.122, 0.096, 0.12], { crown: true }), ball([-0.045, 1.625, 0.07], [0.06, 0.062, 0.05], { mirror: true, pivot: [-0.045, 1.68, 0.07], flow: { drag: 4, flutter: 1.5, most: 25 } })],
-  bob: [cap, fall([-0.035, 1.62, 0], [0.084, 0.095, 0.112], [0.92, 1, 0.8])],
-  long: [cap, fall([-0.04, 1.63, 0], [0.076, 0.085, 0.108], [1, 1, 0.8]), fall([-0.088, 1.49, 0], [0.042, 0.19, 0.1], [0.5, 0.95, 0.95])],
+  curls: [ball([-0.024, 1.7, 0], [0.122, 0.096, 0.12], { crown: true }), ball([-0.04, 1.63, 0.062], [0.06, 0.066, 0.05], { mirror: true, roll: 24, shade: 0.22, pivot: [-0.045, 1.68, 0.07], flow: { drag: 4, flutter: 1.5, most: 25 } })],
+  bob: [cap, fall([-0.045, 1.635, 0], [0.066, 0.07, 0.094], [0.5, 1, 1]), lock([-0.03, 1.59, 0.07], [0.056, 0.075, 0.032], 6)],
+  long: [cap, nape, fall([-0.092, 1.5, 0], [0.04, 0.2, 0.086], [0.22, 0.86, 1]), lock([-0.05, 1.575, 0.08], [0.052, 0.105, 0.036], 12)],
   tail: [cap, nape, ball([-0.118, 1.685, 0], [0.03, 0.03, 0.03]), fall([-0.135, 1.56, 0], [0.034, 0.13, 0.038], [0.25, 1, 0.7])],
   bun: [cap, nape, ball([-0.075, 1.765, 0], [0.048, 0.044, 0.05], { crown: true })],
   bald: [ball([-0.035, 1.622, 0], [0.084, 0.05, 0.097])],

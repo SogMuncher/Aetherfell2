@@ -308,7 +308,7 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
     F4.owner[at] = 0;
   }
   if (living) unspeck(px, w, h);
-  outline(px, depth, w, h, code);
+  outline(px, depth, w, h, code, living);
   // Card pixels (held items) are flat: they keep no facing where they cover a solid.
   const under = facing && flat.length && cards ? depth.slice() : null;
   if (flat.length && cards) stampCards(flat, cards, { px, depth, code, wear, wearCode, w, h, base, ppm, R, F });

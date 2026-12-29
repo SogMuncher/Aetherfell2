@@ -6,7 +6,8 @@ import { ArtBank, artPaintBudget, artVariants, assemble, variantSeed } from '../
 import { artColours, artFeatures } from '../src/render/entities/artGrow';
 import { curveOf, hitCurve, radiusAt } from '../src/render/entities/bodyCurve';
 import { swatch } from '../src/render/palette';
-import { outfitted } from '../src/render/entities/gearArt';
+import { dressed, outfitted } from '../src/render/entities/gearArt';
+import { outline } from '../src/render/entities/paintFinish';
 import { itemCard } from '../src/render/entities/itemCard';
 import type { ArtDef, ArtPart, Entity, SwingDir } from '../src/types';
 import { SpriteRenderer } from '../src/render/entities/spriteRenderer';
@@ -327,6 +328,27 @@ for (const onCell of [false, true]) {
   const styles = new Set(all.flatMap((f) => in_(f, 'hair')));
   check('villagers wear their hair in many ways', styles.size >= 5, [...styles].join(', '));
   check('a style asked for is the one worn', in_(of(0, ['hair.bun']), 'hair').join() === 'hair.bun');
+}
+
+// A person's outline: a thick part's outer corners fall dark with the rest of the rim, never bright specks.
+{
+  const [w, h, grey] = [12, 12, 0xff808080];
+  const px = new Uint32Array(w * h);
+  const shape = (o: number): boolean => { const [i, j] = [o % w, Math.floor(o / w)]; return j > 1 && j < 10 && i > (j < 4 ? 3 : 1) && i < (j < 4 ? 8 : 10); };
+  for (let o = 0; o < w * h; o++) if (shape(o)) px[o] = grey;
+  outline(px, new Float32Array(w * h).fill(1), w, h, undefined, true);
+  check('no corner of a body is lit brighter than its middle', px.every((c) => c === 0 || (c & 255) <= 128));
+}
+
+// Armour: the slope of the shoulders is covered, but bands and plates lie on the chest alone.
+{
+  const def = CONTENT.art['villager']!;
+  const over = (parts: readonly ArtPart[]): number => {
+    const d = { ...def, parts: [...parts] };
+    return dressed(`shoulders-${parts.length}`, d, { torso: 'gear:cuirass:iron:common' }, null, null).def.parts.length - d.parts.length;
+  };
+  const slope = def.parts.filter((p) => p.plain);
+  check('armour over the shoulders is one plain plate', slope.length === 1 && over(def.parts) - over(def.parts.filter((p) => !p.plain)) === 1);
 }
 
 if (failed) throw new Error(`${failed} art check(s) failed`);
