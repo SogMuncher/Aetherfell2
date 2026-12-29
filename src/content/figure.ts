@@ -35,7 +35,7 @@ export function figure(height = 1.75): ArtPart[] {
     { parent: 'torso', shape: 'drum', at: p(0, 0.55, 0), size: p(0.175, 0.45, 0.235), curve: [1, 0.8, 0.7], pivot: p(0, 0.98, 0), color: 'tunic', surface: 'cloth', feature: 'robe', plumb: true },
     { parent: 'torso', shape: 'drum', at: p(0.07, 0.79, 0), size: p(0.098, 0.22, 0.15), curve: [1, 0.9, 0.62], color: 'apron', surface: 'leather', feature: 'apron' },
     { parent: 'torso', shape: 'drum', at: p(0.056, 1.17, 0), size: p(0.082, 0.17, 0.1), curve: [0.84, 1, 0.8], color: 'apron', surface: 'leather', feature: 'apron' },
-    { parent: 'torso', shape: 'drum', at: p(-0.1, 0.99, 0), size: p(0.066, 0.43, 0.225), curve: [1, 0.86, 0.72], pivot: p(-0.09, 1.42, 0), color: 'cape', surface: 'cloth', feature: 'cape', stride: { swing: 7, phase: 0.25 }, idle: 2, flow: { drag: 9, flutter: 2.5, most: 70 } },
+    { parent: 'torso', shape: 'drum', at: p(-0.1, 0.99, 0), size: p(0.066, 0.43, 0.225), curve: [1, 0.86, 0.72], pivot: p(-0.09, 1.42, 0), color: 'cape', surface: 'cloth', feature: 'cape', stride: { swing: 7, phase: 0.25 }, idle: 2, flow: { drag: 9, flutter: 2.5, most: 70, fore: 2 } },
     { parent: 'torso', shape: 'drum', at: p(-0.012, 1.42, 0), size: p(0.118, 0.055, 0.215), curve: [1, 0.86, 0.5], color: 'cape', surface: 'cloth', feature: 'cape' },
     // A guild's sash from the shoulder; an old hurt's wrapping, one body part each.
     { parent: 'torso', shape: 'drum', at: p(0, 1.21, 0), size: p(0.126, 0.03, 0.25), roll: -50, color: 'sash', surface: 'cloth', feature: 'sash' },

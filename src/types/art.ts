@@ -112,8 +112,9 @@ export interface ArtPart {
   /**
    * Cloth or hair the air moves (the wind and the body's own motion through it, render/entities/bodyCues.ts): it leans
    * `drag` degrees downwind per m/s of air past it (at most `most`) and flutters `flutter` degrees per m/s round each cycle.
+   * `fore`: how far (degrees) it can blow forward, where it hangs behind the body and the body stops it (default `most`).
    */
-  flow?: { drag: number; flutter: number; most: number };
+  flow?: { drag: number; flutter: number; most: number; fore?: number };
 
   // --- Growth (parts without `at`) ---
   /** How many copies grow (default 1). */

@@ -156,7 +156,8 @@ export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def' | 'm
     if (p.flow && airSpeed > 0) {
       const most = p.flow.most;
       const lean = (k: number): number => Math.max(-most, Math.min(most, k));
-      swing += lean(-af * p.flow.drag) + p.flow.flutter * airSpeed * Math.sin((pu + 0.25 + jt.phase) * Math.PI * 2);
+      const blown = lean(-af * p.flow.drag) + p.flow.flutter * airSpeed * Math.sin((pu + 0.25 + jt.phase) * Math.PI * 2);
+      swing += Math.max(-(p.flow.fore ?? Infinity), blown);
       flap += lean(-as * p.flow.drag);
     }
     const tw = twist && p.act ? (twist[p.act] ?? 0) : 0;
