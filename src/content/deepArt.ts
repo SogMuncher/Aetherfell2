@@ -54,7 +54,7 @@ const WEB: ArtPart[] = [
 export const DEEP_ART: Record<ArtId, ArtDef> = {
   /** Low and broad: banded plates over a soft grey body, a blunt snout to the ground, short digging feet. */
   shellback: {
-    ppm: 26,
+    ppm: 24,
     colors: {
       plate: ['#5c6e78', '#6a6a60', '#54705e'],
       rim: ['#86969a', '#948c78', '#7c9684'],
@@ -93,7 +93,7 @@ export const DEEP_ART: Record<ArtId, ArtDef> = {
   },
   /** Shut: a ball of plates with the seam where nose met tail, and nothing soft showing. */
   shellbackCurled: {
-    ppm: 26,
+    ppm: 24,
     colors: { plate: ['#5c6e78', '#6a6a60', '#54705e'], rim: ['#86969a', '#948c78', '#7c9684'], seam: ['#201c1a'], moss: ['#79c49a'] },
     vary: 0.12,
     parts: [
@@ -142,7 +142,7 @@ export const DEEP_ART: Record<ArtId, ArtDef> = {
       ...spinnerLeg(3, v(0.02, 0.43, 0.13), v(-0.4, 0.76, 0.44), v(-0.76, 0.01, 0.66), 0.62),
     ],
   },
-  web: { ppm: 26, colors: { thread: ['#c4ccd6', '#b4bcc8'], dew: ['#8fa4ba'], husk: ['#6e665e'] }, parts: WEB },
+  web: { ppm: 24, colors: { thread: ['#c4ccd6', '#b4bcc8'], dew: ['#8fa4ba'], husk: ['#6e665e'] }, parts: WEB },
   /** What it wraps up and puts by: a hung bundle the length of whatever is in there. */
   cocoon: {
     ppm: 24,
