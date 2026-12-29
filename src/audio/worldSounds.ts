@@ -37,6 +37,15 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       }
       break;
     }
+    case 'ward': {
+      // Onto ground that is closed to you: a watchman's spear butt, twice, on the stones ahead.
+      if (ev.player !== localId || !ev.barred) break;
+      for (const at of [0, 0.34]) {
+        strike(e, e.sfx, t + at, 'wood', { strength: 0.45, mass: 3, weapon: 'blunt' });
+        strike(e, e.sfx, t + at + 0.004, 'stone', { strength: 0.3, mass: 3, weapon: 'blunt' });
+      }
+      break;
+    }
     case 'stoked': {
       // A log knocked down on the others, then the flames taking hold of it.
       const out = a.at(ev.x, ev.y, 22, ev.z);
