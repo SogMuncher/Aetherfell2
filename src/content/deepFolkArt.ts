@@ -14,7 +14,7 @@ const LAMP: ArtPart[] = [
   { parent: 'pack', shape: 'drum', at: v(-0.24, 1.72, 0.12), size: v(0.018, 0.4, 0.018), color: 'pole', surface: 'wood' },
   { parent: 'pack', shape: 'drum', at: v(0.03, 2.13, 0.12), size: v(0.016, 0.29, 0.016), color: 'pole', surface: 'wood', tilt: 82 },
   { id: 'lamp', parent: 'pack', shape: 'drum', at: v(0.29, 1.95, 0.12), size: v(0.055, 0.075, 0.055), pivot: v(0.29, 2.15, 0.12), color: 'flame', surface: 'glow', idle: 7, plumb: true },
-  { parent: 'lamp', shape: 'drum', at: v(0.29, 2.08, 0.12), size: v(0.008, 0.06, 0.008), color: 'iron', surface: 'metal' },
+  { parent: 'lamp', shape: 'drum', at: v(0.29, 2.1, 0.12), size: v(0.02, 0.09, 0.02), color: 'iron', surface: 'metal' },
   { parent: 'lamp', shape: 'cone', at: v(0.29, 2.02, 0.12), size: v(0.075, 0.07, 0.075), color: 'iron', surface: 'metal' },
   { parent: 'lamp', shape: 'drum', at: v(0.29, 1.865, 0.12), size: v(0.066, 0.016, 0.066), color: 'iron', surface: 'metal' },
 ];
