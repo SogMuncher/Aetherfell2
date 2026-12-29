@@ -19,6 +19,8 @@ const DIVE_DEPTH = 2;
 /** Longest move a flying thing makes in one go (m): under a body's width and a thin wall's. */
 const FLIGHT_STEP = 0.2;
 const MAX_STEPS = 16;
+/** Farther than any arm's reach (m): a thing still being lifted never trails its carrier by more. */
+const HOIST_REACH = 4;
 /** How far ahead of a lodged thing (m, along its flight) whatever holds it is looked for: gone, it falls. */
 const HOLD_DEPTH = 0.4;
 
@@ -138,6 +140,8 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
         const tx = h.pos.x + Math.cos(h.angle) * (hr + radius + 0.35);
         const ty = h.pos.y + Math.sin(h.angle) * (hr + radius + 0.35);
         // Just taken hold of: it stays where it stood until the arms are round it, then comes up with them.
+        // Its carrier whisked away (a way into another realm) before it was up: it is with them at once.
+        if (e.hoist && Math.hypot(tx - e.pos.x, ty - e.pos.y) > HOIST_REACH) delete e.hoist;
         const o = e.hoist;
         const k = !o ? 1 : o.wait > 0 ? 0 : 1.5 / (o.up + 1.5);
         if (o && (o.wait > 0 ? o.wait-- : o.up--) <= 1 && o.up <= 0) delete e.hoist;
