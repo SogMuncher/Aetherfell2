@@ -231,6 +231,14 @@ export function worldSounds(a: GameAudio, ev: SimEvent, state: SimState, localId
       if (out) for (const [at, loud] of [[0, 0.09], [0.16, 0.05]] as const) rustle(e, out, t + at, loud, 0.18);
       break;
     }
+    case 'filched': {
+      // Cloth brushed aside and a chink of silver: close at your own hip, or somebody else's across the street.
+      const out = ev.player === localId ? e.sfx : a.at(ev.x, ev.y, 9, ev.z);
+      if (!out) break;
+      rustle(e, out, t, 0.05, 0.2);
+      coins(e, out, t + 0.16, 2);
+      break;
+    }
     case 'dealt': {
       const mine = ev.a === localId || ev.b === localId;
       const out = mine ? e.sfx : a.at(ev.x, ev.y, 14, ev.z);
