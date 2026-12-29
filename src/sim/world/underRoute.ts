@@ -10,7 +10,15 @@ import { underAt } from './underSpot';
 
 /** Halls looked at for one way: past this it is too far to know. */
 const MOST = 900;
+/** Spots looked at in one go; who finds none looks again later. */
+const TRIES = 8;
 const SIDES = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+
+/** Where along a passage water is looked for. */
+const WET = [0.15, 0.3, 0.42, 0.58, 0.7, 0.85];
+/** The rock never changes, so a way looked at once is known (this many are kept). */
+const KEEP = 40000;
+let known: { seed: number; ways: Map<number, boolean> } = { seed: 0, ways: new Map() };
 
 interface Node {
   i: number;
@@ -37,11 +45,19 @@ function ajar(seed: number, i: number, j: number, side: number): boolean {
   return door === undefined || door === tileCode(biomeOf(seed, i, j).def.doors?.tile ?? '');
 }
 
-/** Whether one can walk between two neighbouring halls: both lie in one great cave (straight or slantwise), or a passage joins them with no locked door on it. */
+/** Whether one can walk between two neighbouring halls: both lie in one great cave (straight or slantwise), or a passage joins them with no locked door on it and no water across it (a bridge will do). */
 function open(seed: number, i: number, j: number, di: number, dj: number): boolean {
+  if (known.seed !== seed || known.ways.size > KEEP) known = { seed, ways: new Map() };
+  const key = ((i + 0x8000) * 0x10000 + (j + 0x8000)) * 9 + (di + 1) * 3 + dj + 1;
+  let is = known.ways.get(key);
+  if (is === undefined) known.ways.set(key, (is = dugOpen(seed, i, j, di, dj)));
+  return is;
+}
+
+function dugOpen(seed: number, i: number, j: number, di: number, dj: number): boolean {
   const spot = (k: number): string => underAt(seed, Math.round((i + di * k) * PITCH + 8), Math.round((j + dj * k) * PITCH + 8)).spot;
   if (spot(0) === 'cavern' && spot(0.5) === 'cavern' && spot(1) === 'cavern') return true;
-  if (di && dj) return false;
+  if ((di && dj) || WET.some((k) => spot(k) === 'water')) return false;
   const out = (di ? 0 : 2) + (di + dj > 0 ? 1 : 0);
   return link(seed, Math.min(i, i + di), Math.min(j, j + dj), di ? 0 : 1) && ajar(seed, i, j, out) && ajar(seed, i + di, j + dj, out ^ 1);
 }
@@ -101,8 +117,8 @@ export function underRoute(seed: number, a: Vec2, b: Vec2, most = Infinity): Vec
 
 /** A hall `span` metres from a spot that can be walked to from it (`roll` picks which), on the side of `lean` where one is there; null: none found in a few tries. */
 export function hallOff(seed: number, at: Vec2, span: readonly [number, number], roll: number, lean?: Vec2): Vec2 | null {
-  for (let n = 0; n < 24; n++) {
-    const a = lean && n < 14 ? Math.atan2(lean.y - at.y, lean.x - at.x) + (hash2(seed + 4701, roll, n) - 0.5) * 1.6 : hash2(seed + 4701, roll, n) * Math.PI * 2;
+  for (let n = 0; n < TRIES; n++) {
+    const a = lean && n % 4 < 3 ? Math.atan2(lean.y - at.y, lean.x - at.x) + (hash2(seed + 4701, roll, n) - 0.5) * 1.6 : hash2(seed + 4701, roll, n) * Math.PI * 2;
     const d = span[0] + hash2(seed + 4702, roll, n) * (span[1] - span[0]);
     const h = hallNear(seed, at.x + Math.cos(a) * d, at.y + Math.sin(a) * d);
     if (h && Math.hypot(h.x - at.x, h.y - at.y) >= span[0] * 0.7 && underRoute(seed, at, h, Math.max(80, span[1] * 1.4))) return h;
@@ -112,7 +128,7 @@ export function hallOff(seed: number, at: Vec2, span: readonly [number, number],
 
 /** The hall by a way up to the land, `span` metres from a spot; null: no way up lies so. */
 export function stairOff(seed: number, at: Vec2, span: readonly [number, number], roll: number): Vec2 | null {
-  for (let n = 0; n < 24; n++) {
+  for (let n = 0; n < TRIES; n++) {
     const a = hash2(seed + 4703, roll, n) * Math.PI * 2;
     const d = hash2(seed + 4704, roll, n) * span[1];
     const s = wayDownNear(seed, at.x + Math.cos(a) * d, at.y + Math.sin(a) * d, 200);
