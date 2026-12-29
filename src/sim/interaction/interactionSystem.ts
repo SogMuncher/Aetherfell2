@@ -225,7 +225,8 @@ export const interactionSystem: SimSystem = (ctx: SimContext) => {
       }
       if (tdef.turns) {
         t.def = tdef.turns.to;
-        ctx.emit({ type: 'latch', x: t.pos.x, y: t.pos.y, z: t.z });
+        if (tdef.turns.aims) t.angle = pl.angle;
+        ctx.emit(tdef.turns.sound ? { type: 'living', act: tdef.turns.sound, entity: t.id, x: t.pos.x, y: t.pos.y, z: t.z } : { type: 'latch', x: t.pos.x, y: t.pos.y, z: t.z });
         continue;
       }
       if (tdef.feeds && t.stored && pl.actor) {
