@@ -53,7 +53,7 @@ adding features. A few things done extremely well beat many half-done ones; what
 | run a script on the real world, or see what a change costs | `npm run try <file.ts> [before]` (`-`: from stdin; `run`, `Rig`, `find` are ready; top of `scripts/try.mjs`) |
 | see the game | `npm run look <sheet.png> [before] go:village <steps>` (old pictures above the new; steps at the top of `scripts/look.mjs`) |
 | hear or judge art | `npm run judge <name>` (`docs/PIPELINE.md`), never by eye |
-| find what is hollow in your change | `npm run proof` (new things nobody sees, hears, uses or checks) |
+| find what is hollow in your change | `npm run proof` (new, but nobody sees, hears, uses or checks it) |
 
 ## Cheap habits (measured: half a job's cost is text read in, a third re-reading all of it every step)
 - Fewest turns: independent calls in one message, shell steps chained with `&&`, all edits planned then made together.
@@ -88,7 +88,7 @@ One script also works: `npm run check gearSmoke`. Packages install themselves on
 ## Ship it (same every thread, no exploring)
 1. Write the PR text to a file (2-4 plain lines + the attribution lines) ->
    `TRAILER="<commit closing lines>" npm run ship <area> "<what changed>" <file>`: takes in main, checks, judges, looks for hollow
-   additions, pushes, opens the PR, auto-merges. Stops at the first trouble and prints only that.
-2. Post the final report and end. Never watch CI (must see it land: `npm run why <PR> wait`); auto-subscribed to the PR? `unsubscribe_pr_activity` at once.
+   additions, pushes, opens the PR, auto-merges. Stops at the first trouble, printing only that.
+2. Post the final report and end. Never watch CI (`npm run why <PR> wait` does); auto-subscribed to the PR? `unsubscribe_pr_activity` at once.
 
 Sock: plain experience-first language, no jargon. Sock has no Node.js and plays the single-file `play.html`.
