@@ -300,7 +300,7 @@ const GROUNDS: HabitatDef[] = [
   { thing: 'bogToad', tiles: [Tile.Peat], seasons: { spring: 1.6, winter: 0 }, day: 2, night: 3, group: [1, 2], nightGroup: [1, 3] },
   // Under the land (realm 'underworld'), always night: each biome's own floor says who lives there.
   // Wolves den only in the caves near a way out; deeper, bands grow and the blind hunters of the dark take over.
-  { realm: 'underworld', thing: 'wolf', tiles: [T('caveFloor'), T('mud')], day: 1, night: 1, group: [1, 2], nightGroup: [1, 2], clear: 30, shallow: 0.25 },
+  { realm: 'underworld', thing: 'wolf', tiles: [T('caveFloor'), T('mud')], day: 1, night: 1, group: [1, 2], nightGroup: [1, 2], clear: 30, shallow: 0.12 },
   { realm: 'underworld', thing: 'hexer', tiles: [T('flagstone'), T('cryptFloor'), T('tiledFloor')], day: 1, night: 1, group: [1, 1], nightGroup: [1, 1], clear: 30, deep: 0.3 },
   { realm: 'underworld', thing: 'raider', tiles: [T('flagstone'), T('gravel')], day: 0.8, night: 0.8, group: [1, 2], nightGroup: [1, 2], clear: 45, shallow: 0.6 },
   { realm: 'underworld', thing: 'raider', tiles: [T('flagstone'), T('gravel')], day: 0.8, night: 0.8, group: [2, 3], nightGroup: [2, 3], clear: 45, deep: 0.6 },

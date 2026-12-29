@@ -11,6 +11,11 @@ function strut(from: Vec3, to: Vec3, thick: number, color: string, more: Partial
   return { shape: 'cone', at: from, size: v(thick, len, thick), color, tilt: Math.atan2(d[0], d[1]) * DEG, roll: Math.asin(d[2] / len) * DEG, ...more };
 }
 
+/** The same, as thick at its far end as at its near one. */
+function rod(from: Vec3, to: Vec3, thick: number, color: string, more: Partial<ArtPart> = {}): ArtPart {
+  return { ...strut(from, to, thick, color, more), shape: 'drum', at: v((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2), size: v(thick, Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) / 2, thick) };
+}
+
 /** A shellback's plates from its shoulders to its rump: broad bands, each over the next. */
 const PLATES: ArtPart[] = [-0.36, -0.22, -0.07, 0.09, 0.24].map((f, i) => {
   const big = [0.78, 0.94, 1, 0.95, 0.8][i];
@@ -20,9 +25,9 @@ const PLATES: ArtPart[] = [-0.36, -0.22, -0.07, 0.09, 0.24].map((f, i) => {
 /** One of a spinner's legs on the left: out and up to a knee above its back, then down to a point. */
 function spinnerLeg(i: number, hip: Vec3, knee: Vec3, foot: Vec3, phase: number): ArtPart[] {
   return [
-    strut(hip, knee, 0.036, 'leg', { id: `leg${i}`, pivot: hip, mirror: true, stride: { swing: 13, phase, lift: 0.05 }, surface: 'fur' }),
-    { shape: 'ball', at: knee, size: v(0.034, 0.034, 0.034), color: 'joint', parent: `leg${i}`, mirror: true },
-    strut(knee, foot, 0.027, 'shin', { parent: `leg${i}`, mirror: true }),
+    rod(hip, knee, 0.034, 'leg', { id: `leg${i}`, pivot: hip, mirror: true, stride: { swing: 13, phase, lift: 0.05 }, surface: 'fur' }),
+    { shape: 'ball', at: knee, size: v(0.046, 0.046, 0.046), color: 'joint', parent: `leg${i}`, mirror: true },
+    strut(knee, foot, 0.044, 'shin', { parent: `leg${i}`, mirror: true }),
   ];
 }
 
@@ -118,7 +123,7 @@ export const DEEP_ART: Record<ArtId, ArtDef> = {
     build: { tall: [0.85, 1.1], wide: [0.88, 1.15] },
     vary: 0.12,
     gait: { stride: 1.1, bounce: 0.03, sway: 2 },
-    attack: { lean: -22, lunge: 0.6 },
+    attack: { lean: -16, lunge: 0.5 },
     parts: [
       { shape: 'ball', id: 'fore', at: v(0.16, 0.42, 0), size: v(0.2, 0.13, 0.17), color: 'back', surface: 'fur', act: 'torso', breath: 0.035 },
       { shape: 'ball', id: 'aft', at: v(-0.3, 0.52, 0), size: v(0.33, 0.27, 0.28), color: 'belly', surface: 'fur', parent: 'fore', pivot: v(-0.04, 0.44, 0), idle: 3 },
@@ -131,10 +136,10 @@ export const DEEP_ART: Record<ArtId, ArtDef> = {
       { shape: 'ball', parent: 'head', at: v(0.37, 0.51, 0.045), size: v(0.013, 0.013, 0.013), color: 'eye', surface: 'glow', mirror: true },
       strut(v(0.42, 0.38, 0.045), v(0.52, 0.24, 0.02), 0.026, 'fang', { parent: 'head', mirror: true, surface: 'smooth' }),
       strut(v(0.4, 0.4, 0.09), v(0.6, 0.3, 0.13), 0.02, 'shin', { parent: 'head', mirror: true, idle: 10, pivot: v(0.4, 0.4, 0.09) }),
-      ...spinnerLeg(0, v(0.27, 0.42, 0.13), v(0.55, 0.74, 0.4), v(0.86, 0.01, 0.58), 0),
+      ...spinnerLeg(0, v(0.25, 0.42, 0.12), v(0.55, 0.74, 0.4), v(0.86, 0.01, 0.58), 0),
       ...spinnerLeg(1, v(0.18, 0.42, 0.15), v(0.27, 0.8, 0.52), v(0.4, 0.01, 0.86), 0.5),
       ...spinnerLeg(2, v(0.08, 0.42, 0.15), v(-0.08, 0.8, 0.52), v(-0.2, 0.01, 0.86), 0.12),
-      ...spinnerLeg(3, v(0, 0.42, 0.13), v(-0.4, 0.76, 0.44), v(-0.76, 0.01, 0.66), 0.62),
+      ...spinnerLeg(3, v(0.02, 0.43, 0.13), v(-0.4, 0.76, 0.44), v(-0.76, 0.01, 0.66), 0.62),
     ],
   },
   web: { ppm: 26, colors: { thread: ['#c4ccd6', '#b4bcc8'], dew: ['#8fa4ba'], husk: ['#6e665e'] }, parts: WEB },

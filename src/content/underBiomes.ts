@@ -63,7 +63,7 @@ export const UNDER_BIOMES: Record<string, UnderBiomeDef> = {
       { weight: 2, sink: 1.2, pool: true },
       { weight: 1, scatter: [{ thing: 'campfire', chance: 1, at: 'middle' }, { thing: 'crate', chance: 0.8, at: 'any' }, { thing: 'raider', chance: 0.7, at: 'any' }, { thing: 'raider', chance: 0.4, at: 'any' }, { thing: 'stash', chance: 0.5, at: 'corner' }] },
     ],
-    scatter: [{ thing: 'bonePile', chance: 0.4, at: 'any' }, { thing: 'torch', chance: 0.25, at: 'any' }, { thing: 'wolf', chance: 0.25, at: 'any', shallow: 0.3 }, { thing: 'paleHunter', chance: 0.3, at: 'any', deep: 0.55 }, { thing: 'seep', chance: 0.6, at: 'any' }],
+    scatter: [{ thing: 'bonePile', chance: 0.4, at: 'any' }, { thing: 'torch', chance: 0.25, at: 'any' }, { thing: 'wolf', chance: 0.25, at: 'any', shallow: 0.12 }, { thing: 'paleHunter', chance: 0.3, at: 'any', deep: 0.55 }, { thing: 'seep', chance: 0.6, at: 'any' }],
   },
   crypts: {
     name: 'the crypts',
