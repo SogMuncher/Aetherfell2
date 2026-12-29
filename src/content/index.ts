@@ -58,6 +58,7 @@ import { NAME_STYLES } from './names';
 import { SCORES } from './scores';
 import { SCENES } from './scenes';
 import { SEEN } from './looksSeen';
+import { DISTRICTS } from './districts';
 import { SKY } from './sky';
 import { SURFACE_FOG } from './surfaceFog';
 import { STATUSES } from './statuses';
@@ -107,7 +108,7 @@ export { KEEPERS, keptDoorNear } from './watch';
 export type { DayPart } from './day';
 export { hauntNow } from './routine';
 export { bloodOf, bloodOn, coloursOf, forWho, lookFeel, looksLike, looksOf, lookWords, marksOf, stainOn } from './seenLook';
-export { fromAfar, paysIn, rackOf, waysBy, waysOf, worthIn, yieldsOf } from './folkways';
+export { fromAfar, paysIn, rackOf, wardOf, waysBy, waysOf, worthIn, yieldsOf } from './folkways';
 export { bodyHeight, bodyOf, grownBy, isYoung, errandRealm, growNeeds, lasting, needSpot, pickErrand, pressing, ticksPerHour, tooFull, wantOf } from './needs';
 
 export { composeSpell, spellFor, spellKey } from './spellcraft';
@@ -166,6 +167,7 @@ export const CONTENT: Content = {
   habitats: [...HABITATS, ...SEA_HABITATS, ...DEEP_HABITATS],
   raids: RAIDS,
   sites: SITES,
+  districts: DISTRICTS,
   structures: STRUCTURES,
   recipes: ALL_RECIPES,
   fish: FISH,
