@@ -33,7 +33,7 @@ export type PartShape = 'ball' | 'box' | 'cone' | 'drum';
  * Surface texture and shine. 'glow' ignores shading (eyes, embers). 'leaves' has ragged, see-through
  * edges (foliage, needles, reeds); the rest solid. What each looks like close up: content/spriteLooks.ts.
  */
-export type Surface = 'smooth' | 'skin' | 'fur' | 'hide' | 'feather' | 'cloth' | 'leather' | 'scales' | 'shell' | 'bone' | 'metal' | 'glass' | 'clay' | 'glow' | 'leaves' | 'bark' | 'stone' | 'thatch' | 'wood';
+export type Surface = 'smooth' | 'skin' | 'hair' | 'fur' | 'hide' | 'feather' | 'cloth' | 'leather' | 'scales' | 'shell' | 'bone' | 'metal' | 'glass' | 'clay' | 'glow' | 'leaves' | 'bark' | 'stone' | 'thatch' | 'wood';
 
 export interface ArtPart {
   shape: PartShape;
@@ -44,11 +44,16 @@ export interface ArtPart {
   size: readonly [Span, Span, Span];
   /** The colour region it belongs to ('coat', 'bark'), filled from the def's `colors`, or a fixed '#rrggbb'. */
   color: string;
+  /**
+   * A drum's radius at its foot, middle and top, as shares of `size`, in one smooth curve (a cylinder without it): a calf, a
+   * waist, a bell of a skirt, a beard. Whatever is worn over it takes the same curve.
+   */
+  curve?: Vec3;
   surface?: Surface;
   /** Wounds: this share (0..1) of its surface is smeared in packed colour `color` (blood on a hurt limb, set when drawn). */
   stain?: { share: number; color: number };
-  /** Only on individuals with this feature ('beard'); '!hat' = only on those without. */
-  feature?: string;
+  /** Only on individuals with this feature ('beard'); '!hat' = only on those without. A list: only when all of it holds. */
+  feature?: string | readonly string[];
   /** Each copy is lighter or darker by up to this share (0.1 = ±10%). */
   shade?: number;
   /**
@@ -165,6 +170,11 @@ export interface ArtDef {
   turns?: Readonly<Record<string, string>>;
   /** Optional features and the chance (0..1) an individual has one. */
   features?: Readonly<Record<string, number>>;
+  /**
+   * Styles, one of each group per individual, by weight, as the feature `<group>.<style>` (hair.long). A group named as a feature
+   * is only picked by those who have it (beard.full by the bearded); any style a dress names is kept instead.
+   */
+  styles?: Readonly<Record<string, Readonly<Record<string, number>>>>;
   parts: readonly ArtPart[];
   /** How many different shapes are built (default 6). Each placed thing is one of them, in its own colours. */
   variants?: number;

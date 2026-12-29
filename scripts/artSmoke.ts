@@ -2,8 +2,9 @@
 // regions survive painting, and each individual wears its own colours over a shared shape.
 // Prints PASS/FAIL per check.
 import { CONTENT, dirAngle, validateContent } from '../src/content';
-import { ArtBank, artPaintBudget, assemble } from '../src/render/entities/assembler';
-import { artColours } from '../src/render/entities/artGrow';
+import { ArtBank, artPaintBudget, artVariants, assemble, variantSeed } from '../src/render/entities/assembler';
+import { artColours, artFeatures } from '../src/render/entities/artGrow';
+import { curveOf, hitCurve, radiusAt } from '../src/render/entities/bodyCurve';
 import { swatch } from '../src/render/palette';
 import { outfitted } from '../src/render/entities/gearArt';
 import { itemCard } from '../src/render/entities/itemCard';
@@ -303,6 +304,29 @@ for (const onCell of [false, true]) {
   let top = 0;
   for (let n = 0; n < c.count; n++) top = Math.max(top, Math.hypot(c.vel[n * 3] ?? 0, c.vel[n * 3 + 1] ?? 0, c.vel[n * 3 + 2] ?? 0));
   check(`a thrown thing's crumbs never fly faster than it hit${at}`, c.count > 0 && top <= 9 * CRUMBLE.shatter.energy + 1e-3, `fastest ${top.toFixed(2)} of 9 m/s`);
+}
+
+// Turned drums: a ray from the side meets one exactly where its radius says, and only between its ends.
+{
+  const n = [0, 0, 0];
+  let off = 0;
+  for (const c of [[1, 1, 1], [0.62, 1, 0.8], [1, 0.76, 0.56], [0.15, 0.85, 1]] as const) {
+    for (let y = -0.95; y < 1; y += 0.1) off = Math.max(off, Math.abs(3 - hitCurve(curveOf(c), -3, y, 0, 1, 0, 0, n) - radiusAt(c, y)));
+    if (hitCurve(curveOf(c), -3, 1.05, 0, 1, 0, 0, n) >= 0) off = 9;
+  }
+  check('a turned limb is as wide as its curve says, all the way up', off < 1e-6, `off by ${off}`);
+}
+
+// Styles: everyone has one way of wearing their hair, only the bearded a beard, and the few shapes drawn differ among themselves.
+{
+  const def = CONTENT.art['villager']!;
+  const of = (v: number, features: string[] = []): string[] => artFeatures(def, variantSeed('villager', v), { features });
+  const in_ = (fs: string[], group: string): string[] => fs.filter((f) => f.startsWith(`${group}.`));
+  const all = Array.from({ length: artVariants(def) }, (_, v) => of(v));
+  check('each villager wears one hair style, and a beard style only with a beard', all.every((f) => in_(f, 'hair').length === 1 && in_(f, 'beard').length === (f.includes('beard') ? 1 : 0)));
+  const styles = new Set(all.flatMap((f) => in_(f, 'hair')));
+  check('villagers wear their hair in many ways', styles.size >= 5, [...styles].join(', '));
+  check('a style asked for is the one worn', in_(of(0, ['hair.bun']), 'hair').join() === 'hair.bun');
 }
 
 if (failed) throw new Error(`${failed} art check(s) failed`);

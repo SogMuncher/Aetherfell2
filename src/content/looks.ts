@@ -1,5 +1,7 @@
 // Creatures and people as art data: a body plan (content/bodyPlans.ts) with its own proportions, colours, build and extras
 import type { ArtDef, ArtId, Vec3 } from '../types';
+import { BEARD_STYLES, HAIR_STYLES } from './hairStyles';
+import { figure } from './figure';
 import { antlers, fourLegs, type FourLegs, headOf, hopper, twoLegs, young } from './bodyPlans';
 
 /**
@@ -120,11 +122,11 @@ export const LOOKS: Record<ArtId, ArtDef> = {
   },
   villager: {
     ppm: 21,
-    parts: twoLegs(1.72),
+    parts: figure(1.72),
     colors: {
       skin: SKIN,
       hair: HAIR,
-      eye: ['#1a1410'],
+      eye: ['#46301f'],
       tunic: ['@cloth.plain'],
       sleeve: ['#6a5a44', '#5a6e3c', '#8c7850', '@cloth.undyed', '@cloth.plain'],
       legs: ['@cloth.dark', '@cloth.dark', '@cloth.undyed'],
@@ -136,7 +138,8 @@ export const LOOKS: Record<ArtId, ArtDef> = {
       ...STORY_SLOTS,
     },
     // A few wear a cloak against the weather.
-    features: { beard: 0.3, hat: 0.2, robe: 0.1, cape: 0.08, ...STORY_FEATURES },
+    features: { beard: 0.3, hat: 0.2, robe: 0.1, cape: 0.08, ...STORY_FEATURES, crown: 1 },
+    styles: { hair: HAIR_STYLES, beard: BEARD_STYLES },
     gait: { stride: 1.3, bounce: 0.025, sway: 4 },
     attack: { lean: 10, lunge: 0.1 },
     build: { tall: [0.92, 1.06], wide: [0.86, 1.2] },
