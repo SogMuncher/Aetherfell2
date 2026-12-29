@@ -137,11 +137,17 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
         const { radius } = bodyOf(content, state.tick, e, d);
         const tx = h.pos.x + Math.cos(h.angle) * (hr + radius + 0.35);
         const ty = h.pos.y + Math.sin(h.angle) * (hr + radius + 0.35);
-        if (!blockedAt(tiles, tx, ty, radius * 0.8)) {
-          e.pos.x = tx;
-          e.pos.y = ty;
+        // Just taken hold of: it stays where it stood until the arms are round it, then comes up with them.
+        const o = e.hoist;
+        const k = !o ? 1 : o.wait > 0 ? 0 : 1.5 / (o.up + 1.5);
+        if (o && (o.wait > 0 ? o.wait-- : o.up--) <= 1 && o.up <= 0) delete e.hoist;
+        const nx = e.pos.x + (tx - e.pos.x) * k;
+        const ny = e.pos.y + (ty - e.pos.y) * k;
+        if (!blockedAt(tiles, nx, ny, radius * 0.8)) {
+          e.pos.x = nx;
+          e.pos.y = ny;
         }
-        e.z = h.z + 0.9;
+        e.z += (h.z + 0.9 - e.z) * k;
         e.vz = 0;
         e.vel.x = h.vel.x;
         e.vel.y = h.vel.y;
