@@ -5,6 +5,7 @@ import { FAR_TALK } from './barksFar';
 import { FOE_BARKS } from './barksFoes';
 import { FOLK_TALK } from './barksTalk';
 import { DELVER_TALK, THIEF_TALK } from './barksBelow';
+import { WARD_TALK } from './barksWards';
 import { CHILD_TALK, FAMILY_TALK } from './barksFamily';
 
 const FOLK: BarkSet = {
@@ -98,4 +99,4 @@ const FOLK: BarkSet = {
 const ALL_FOLK: BarkSet = { ...FOLK, ...FOLK_TALK, ...FOLK_CHAT, ...FAMILY_TALK, ...FAR_TALK };
 
 /** Every bark set, by the name a thing's `speech.barks` gives. */
-export const BARKS: Readonly<Record<string, BarkSet>> = { folk: ALL_FOLK, delver: { ...ALL_FOLK, ...DELVER_TALK }, child: CHILD_TALK, ...FOE_BARKS, thief: { ...FOE_BARKS.raider, ...THIEF_TALK } };
+export const BARKS: Readonly<Record<string, BarkSet>> = { folk: { ...ALL_FOLK, ...WARD_TALK }, delver: { ...ALL_FOLK, ...DELVER_TALK }, child: CHILD_TALK, ...FOE_BARKS, thief: { ...FOE_BARKS.raider, ...THIEF_TALK } };
