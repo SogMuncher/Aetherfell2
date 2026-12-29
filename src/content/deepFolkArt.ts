@@ -1,6 +1,7 @@
 // How those with business under the land look: a delver with a lamp hung over the head on a pole from the pack, a thief in soot with a slit lantern, a shellback with a crew's finds roped on, and the marks of piled stone
 import type { ArtDef, ArtId, ArtPart, Vec3 } from '../types';
-import { twoLegs } from './bodyPlans';
+import { figure } from './figure';
+import { BEARD_STYLES, HAIR_STYLES, HAT_STYLES } from './hairStyles';
 import { DEEP_ART } from './deepArt';
 
 const v = (f: number, u: number, s: number): Vec3 => [f, u, s];
@@ -26,7 +27,7 @@ const HOOD: ArtPart[] = [
 ];
 
 const story = { wrap: ['#c8bda0'], sash: ['#8c2e3e'] };
-const untold = { sash: 0, wrapHead: 0, wrapTorso: 0, wrapArms: 0, wrapLegs: 0 };
+const untold = { sash: 0, wrapHead: 0, wrapTorso: 0, wrapArms: 0, wrapLegs: 0, robe: 0, stick: 0, crown: 1 };
 
 /** A crew's finds roped over the shell: a bundle each side, a chest across, a rolled blanket. */
 const LOAD: ArtPart[] = [
@@ -44,7 +45,7 @@ const flat = (at: Vec3, size: Vec3, turn: number, shade = 0): ArtPart => ({ shap
 export const DEEP_FOLK_ART: Record<ArtId, ArtDef> = {
   delver: {
     ppm: 21,
-    parts: [...twoLegs(1.7), ...LAMP],
+    parts: [...figure(1.7), ...LAMP],
     colors: {
       skin: ['@skin'], hair: ['@hair'], eye: ['#1a1410'],
       tunic: ['#7a5a34', '#6a4a3a', '#54603e', '#5a5a62'],
@@ -55,6 +56,7 @@ export const DEEP_FOLK_ART: Record<ArtId, ArtDef> = {
       ...story,
     },
     features: { beard: 0.4, apron: 0.5, ...untold },
+    styles: { hair: HAIR_STYLES, beard: BEARD_STYLES, hat: HAT_STYLES },
     gait: { stride: 1.25, bounce: 0.03, sway: 5 },
     attack: { lean: 10, lunge: 0.1 },
     build: { tall: [0.92, 1.04], wide: [0.95, 1.2] },
@@ -63,7 +65,7 @@ export const DEEP_FOLK_ART: Record<ArtId, ArtDef> = {
   lampThief: {
     ppm: 21,
     parts: [
-      ...twoLegs(1.7),
+      ...figure(1.7),
       ...HOOD,
       { parent: 'foreL', shape: 'box', at: v(0.05, 0.7, 0.235), size: v(0.05, 0.075, 0.05), color: 'iron', surface: 'metal' },
       { parent: 'foreL', shape: 'box', at: v(0.103, 0.7, 0.235), size: v(0.004, 0.055, 0.012), color: 'slit', surface: 'glow' },
@@ -76,6 +78,7 @@ export const DEEP_FOLK_ART: Record<ArtId, ArtDef> = {
       ...story,
     },
     features: { cape: 0.8, ...untold },
+    styles: { hair: Object.fromEntries(Object.keys(HAIR_STYLES).map((k) => [k, k === 'bald' ? 1 : 0])), beard: BEARD_STYLES, hat: HAT_STYLES },
     gait: { stride: 1.3, bounce: 0.015, sway: 3 },
     attack: { lean: 16, lunge: 0.18 },
     build: { tall: [0.92, 1.02], wide: [0.82, 0.98] },
