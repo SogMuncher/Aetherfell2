@@ -320,7 +320,6 @@ export function paintSolids(solids: readonly Solid[], ppm: number, psi: number, 
   out.shape = shapeOf(px, depth, facing, w, h, ppm, back);
   if (base) out.foot = base / ppm;
   if (lean) out.lean = lean;
-  if (psi) out.psi = psi;
   if (wear) {
     out.wear = wear;
     out.wearIds = wearIds;

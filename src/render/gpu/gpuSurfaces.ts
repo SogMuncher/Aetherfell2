@@ -87,6 +87,7 @@ export function makeSurfaceAtlas(gl: WebGL2RenderingContext): WebGLTexture {
  * surface, down to 0.76 where its own bumps keep the sun off (gpuReliefShader); sprites use `spriteOut(albedo, instance)`, lit from all sides and known by number to their own shadow, or
  * `spriteFacing(albedo, instance, n, open)` with the painted facing and openness, which the light pass lights by and
  * `spriteNormal` reads back) and puts only what glows plus the fog in the colour. The one light pass (`gpuLight.ts`) lights every pixel.
+ * An `instance` of `SOLID` more is a solid set of pixels (gpuBodyPoints.ts): what shuts its pixels in is painted on them, so none looks for it.
  * A sprite's normal bytes (b, a) are 0 when it has none; with one they are its facing folded onto a square (1..255).
  */
 export const SURFACE_OUT = `
@@ -98,6 +99,9 @@ void spriteFacing(vec3 albedo, int id, vec3 n, float open){
   n /= abs(n.x) + abs(n.y) + abs(n.z) + 1e-6; vec2 e = n.z >= 0.0 ? n.xy : (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
   oNrm.ba = (e * 0.5 + 0.5) * (254.0 / 255.0) + 1.0 / 255.0;
 }`;
+
+/** Added to a sprite's number in `spriteFacing`: see there. */
+export const SOLID = 32768;
 
 /** GLSL: a sprite pixel's facing from its normal bytes (`spriteFacing`), and whether it has one (`has`). */
 export const SPRITE_NORMAL = `
