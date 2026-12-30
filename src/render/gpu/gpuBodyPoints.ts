@@ -3,7 +3,7 @@
  * own place in the world; only its square faces you, as big as a pixel of its far picture is there. A square lies like a low
  * pyramid, highest in its middle, so two beside each other share a border that slides as you walk and never trade places at once;
  * one turning away from you, melting into the far card or right before your eye shrinks to nothing instead of going out.
- * One buffer a set, one draw a thing, nearest first.
+ * One buffer a set. Nearest first: a big thing is a draw of its own, small ones alike and about as far off (a field, a bed of flowers) are drawn in one.
  */
 import type { Billboard } from '../entities/spriteRenderer';
 import { type BodyPoints, POINT_BYTES, WAYS } from '../entities/bodyPoints';
@@ -23,18 +23,24 @@ import { MELT, SPRITE_COLOUR, SPRITE_FADE, SPRITE_GLOW } from './gpuSpritesShade
  * crown never walls you in (not on what stays under your eye: a fern at your feet). `grain`: once a leaf is under this many pixels of the screen, fewer and bigger ones stand for all (`least` share of them), the last `ease` of those
  * drawn growing in; a thing of no more leaves than `few` keeps them all, and one of under `wisp` pixels this fine (m), all stalks and blades, has them the third size. `flat`: a thing whose leaves are smaller than this (pixels) needs no pyramids: plain squares, which the card can skip behind what is nearer.
  * `lots`: things are drawn near to far in lots parted at these distances (m); of each next lot, what those before hide whole is dropped before it is drawn.
+ * `ring`: things of no more pixels than `few` stand in rings this deep (m) round you; those of one set in one ring are one draw.
  * A set not drawn for `rest` frames is let go.
  */
-const POINTS = { max: 1024, size: 1.58, whole: 0.72, slope: 1, deep: 3, away: [0, -0.3], clear: [0.5, 2.2], grain: 4.2, least: 0.45, ease: 0.15, few: 1200, wisp: [320, 0.08, 1.12], flat: 4, lots: [6, 11], rest: 1800 } as const;
-/** Place and colours' row; tint and scale; heat, flash, fade, sway; turn (cos, sin), how much of it shows, billboard number; lean x, y, height, distance (squared) from the eye; which way its own right lies (-1: mirrored), hangs. */
+const POINTS = { max: 1024, size: 1.58, whole: 0.72, slope: 1, deep: 3, away: [0, -0.3], clear: [0.5, 2.2], grain: 4.2, least: 0.45, ease: 0.15, few: 1200, wisp: [400, 0.08, 1.12], flat: 4, lots: [6, 11], ring: 3, rest: 1800 } as const;
+/** Kept a thing: place and colours' row; tint and scale; heat, flash, fade, sway; turn (cos, sin), how much of it shows, billboard number; lean x, y, height, distance (squared) from the eye; which way its own right lies (-1: mirrored), hangs. */
 const STRIDE = 22;
+/** What the card is told of each thing drawn, four numbers a name (`EACH`), the rest being the set's. */
+const EACH = ['iAt', 'iTurn', 'iSway', 'iTint', 'iFx', 'iHow', 'iLeaf'] as const;
+const EACH_N = EACH.length * 4;
 
 const f = (v: number): string => v.toFixed(3);
 const VS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-// uM: from its own space (cells) onto the screen; uBend, uLean: what the wind and a push do there to its top; uE: the eye in its own space (m), uHow: its height, how far it reaches over your eye (0..1), its scale, how much of it shows.
-uniform mat4 uM; uniform vec4 uBend, uLean, uGrid, uE, uHow, uTint, uFx, uTurn; uniform vec3 uFog; uniform vec4 uLeaf; uniform float uFogDist, uFpx, uMost, uId, uAfter; uniform vec2 uView; uniform sampler2D uPal;
+// uVP: from metres off the eye onto the screen; uGrid: the set's cell 0, 0, 0 and its cell.
+// iAt: its foot from the eye, scale; iTurn: turn, which way its right lies, how much of it shows; iSway: what the wind and a push do to its top; iTint: tint, colours' row; iFx: heat, flash, fade, hangs; iHow: its height, how far it reaches over your eye (0..1), its number, 1 seen from outside it; iLeaf: a leaf's size, how many of its pixels, how fast the last grow in, wood's size.
+uniform mat4 uVP; uniform vec4 uGrid; uniform vec3 uFog; uniform float uFogDist, uFpx, uMost, uAfter; uniform vec2 uView; uniform sampler2D uPal;
 in uvec4 aCell; in vec4 aInk; in vec4 aOut; in uvec2 aWays;
+in vec4 iAt, iTurn, iSway, iTint, iFx, iHow, iLeaf;
 flat out uvec4 fOut;
 #ifdef PYRAMID
 flat out vec4 fBox;
@@ -43,27 +49,31 @@ ${SPRITE_COLOUR}${MELT}${SPRITE_GLOW}${FACING_BYTES}${COVERED}
 uint toBytes(vec4 v){ uvec4 b = uvec4(v * 255.0 + 0.5); return b.x | b.y << 8 | b.z << 16 | b.w << 24; }
 void main(){
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0;
-  vec3 c = vec3(aCell.xyz), q = uGrid.xyz + c * uGrid.w, e = uE.xyz - q;
+  float scale = iAt.w;
+  vec3 q = uGrid.xyz + vec3(aCell.xyz) * uGrid.w, e = vec3(-dot(iTurn.xy, iAt.xy), -iAt.z, (iTurn.y * iAt.x - iTurn.x * iAt.y) * iTurn.z) / scale - q;
   // From outside it, one that the rest of it always covers from this way is never drawn.
   float way = length(e.xz);
-  if (uE.w > 0.0) {
+  if (iHow.w > 0.0) {
     int round = int(floor(atan(e.z, e.x) * ${f(WAYS.round / 2 / Math.PI)} + 0.5)) & ${WAYS.round - 1};
     ${WAYS.up.map((v) => `if (e.y > way * ${f(Math.tan(v))}) round += ${WAYS.round};`).join(' ')}
     if ((aWays[round >> 5] >> (round & 31) & 1u) == 0u) return;
   }
-  float up1 = clamp(q.y / uHow.x, 0.0, 1.0);
+  float up1 = clamp(q.y / iHow.x, 0.0, 1.0);
   // What hangs swings at its foot.
-  float free = uFx.w > 0.5 ? 1.0 - up1 : up1;
-  vec4 at = uM * vec4(c, 1.0) + uBend * (up1 * up1) + uLean * (free * mix(1.0, free, 0.4));
+  float free = iFx.w > 0.5 ? 1.0 - up1 : up1;
+  float right = q.z * iTurn.z;
+  vec3 off3 = iAt.xyz + vec3(iTurn.x * q.x - iTurn.y * right, iTurn.y * q.x + iTurn.x * right, q.y) * scale;
+  off3.xy += iSway.xy * (up1 * up1) + iSway.zw * (free * mix(1.0, free, 0.4));
+  vec4 at = uVP * vec4(off3, 1.0);
   if (at.w < 0.05) return;
   int kind = int(aOut.w * 127.0 + 0.5);
   bool leaf = (kind & 1) == 1;
-  float scale = uHow.z, cell = uGrid.w * scale, h = max(cell * (leaf ? uLeaf.x : uLeaf.w) * uFpx / at.w, 1.0) * 0.5;
+  float cell = uGrid.w * scale, h = max(cell * (leaf ? iLeaf.x : iLeaf.w) * uFpx / at.w, 1.0) * 0.5;
   vec2 c0 = (at.xy / at.w * 0.5 + 0.5) * uView;
   if (any(lessThan(c0, vec2(-h))) || any(greaterThan(c0, uView + h))) return;
   float own = length(e), len = max(own * scale, 1e-3), whole = kind > 0 ? 1.0 : smoothstep(${f(POINTS.away[1])}, ${f(POINTS.away[0])}, dot(aOut.xyz, e) / own);
-  if (leaf) whole *= mix(1.0, smoothstep(${f(POINTS.clear[0])}, ${f(POINTS.clear[1])}, len), uHow.y) * clamp((uLeaf.y - float(gl_VertexID)) * uLeaf.z, 0.0, 1.0);
-  if (uHow.w < 1.0) whole *= clamp((uHow.w * 1.3 - melts(ivec2(int(aCell.x) + int(aCell.z) * 157, int(aCell.y)))) / 0.3, 0.0, 1.0);
+  if (leaf) whole *= mix(1.0, smoothstep(${f(POINTS.clear[0])}, ${f(POINTS.clear[1])}, len), iHow.y) * clamp((iLeaf.y - float(gl_VertexID)) * iLeaf.z, 0.0, 1.0);
+  if (iTurn.w < 1.0) whole *= clamp((iTurn.w * 1.3 - melts(ivec2(int(aCell.x) + int(aCell.z) * 157, int(aCell.y)))) / 0.3, 0.0, 1.0);
   if (whole <= 0.02) return;
   h *= whole;
   if (uAfter > 0.0 && covered(c0, h, at.z / at.w * 0.5 + 0.5)) return;
@@ -73,21 +83,21 @@ void main(){
   gl_PointSize = min(uMost, 2.0 * (h + max(off.x, off.y)) + 1.0);
   // How much farther (depth buffer) its rim lies: \`deep\` cells straight away from the eye.
   float w1 = at.w * (1.0 + cell * ${f(POINTS.deep)} / len);
-  fBox = vec4(c0, h, uTurn.w * (1.0 / at.w - 1.0 / w1));
+  fBox = vec4(c0, h, ${((FAR * NEAR) / (FAR - NEAR)).toFixed(6)} * (1.0 / at.w - 1.0 / w1));
 #else
   gl_PointSize = min(uMost, 2.0 * (h - max(off.x, off.y)));
 #endif
   gl_Position = vec4((c1 / uView * 2.0 - 1.0) * at.w, at.z, at.w);
-  float side = aOut.z * uTurn.z;
-  vec3 n = vec3(uTurn.x * aOut.x - uTurn.y * side, uTurn.y * aOut.x + uTurn.x * side, aOut.y);
-  vec3 alb = spriteColour(aInk, int(uTint.w));
-  float snow = fract(max(uTint.w, 0.0));
+  float side = aOut.z * iTurn.z;
+  vec3 n = vec3(iTurn.x * aOut.x - iTurn.y * side, iTurn.y * aOut.x + iTurn.x * side, aOut.y);
+  vec3 alb = spriteColour(aInk, int(iTint.w));
+  float snow = fract(max(iTint.w, 0.0));
   if (snow > 0.0) alb = mix(alb, vec3(0.88, 0.91, 0.96), snow * smoothstep(0.15, 0.55, n.z));
-  alb *= uTint.rgb;
+  alb *= iTint.rgb;
   float fog = min(0.97, 1.0 - exp(-len / uFogDist));
-  vec3 glow = glowOf(alb, uFx) * (1.0 - fog) + uFog * fog;
-  vec4 a, b; facingBytes(alb, int(uId) + ${SOLID}, n, float(aCell.w) / 255.0, a, b);
-  fOut = uvec4(toBytes(a), toBytes(b), packHalf2x16(glow.rg), packHalf2x16(vec2(glow.b, uFx.z)));
+  vec3 glow = glowOf(alb, iFx) * (1.0 - fog) + uFog * fog;
+  vec4 a, b; facingBytes(alb, int(iHow.z) + ${SOLID}, n, float(aCell.w) / 255.0, a, b);
+  fOut = uvec4(toBytes(a), toBytes(b), packHalf2x16(glow.rg), packHalf2x16(vec2(glow.b, iFx.z)));
 }`;
 const FS = `#version 300 es
 #extension GL_EXT_conservative_depth : enable
@@ -120,9 +130,11 @@ interface Held {
   buf: WebGLBuffer;
   vao: WebGLVertexArrayObject;
   used: number;
+  /** Its number, so things of one set can be put side by side. */
+  no: number;
 }
 
-const UNIFORMS = ['uM', 'uBend', 'uLean', 'uGrid', 'uE', 'uHow', 'uTint', 'uFx', 'uTurn', 'uFog', 'uLeaf', 'uFogDist', 'uFpx', 'uMost', 'uId', 'uView', 'uPal', 'uAfter', 'uCover'] as const;
+const UNIFORMS = ['uVP', 'uGrid', 'uFog', 'uFogDist', 'uFpx', 'uMost', 'uView', 'uPal', 'uAfter', 'uCover'] as const;
 type Prog = { prog: WebGLProgram; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> | null };
 
 export class GpuBodyPoints {
@@ -131,18 +143,28 @@ export class GpuBodyPoints {
   private readonly data = new Float32Array(STRIDE * POINTS.max);
   private readonly of: BodyPoints[] = [];
   private readonly order: number[] = [];
+  /** By thing: where it comes in the drawing (`place`), and whether it needs no pyramids. */
+  private readonly key = new Float64Array(POINTS.max);
+  private readonly plain = new Uint8Array(POINTS.max);
+  private readonly each = new Float32Array(EACH_N * POINTS.max);
+  private readonly eachBuf: WebGLBuffer;
+  private readonly vp = new Float32Array(16);
+  private made = 0;
   private readonly sets = new Map<BodyPoints, Held>();
-  private readonly m = new Float32Array(16);
   private readonly mostPoint: number;
   private count = 0;
   private frame = 0;
-  /** Pixels handed to the card in the last frame. */
+  /** Pixels handed to the card in the last frame, and in how many draws. */
   drawn = 0;
+  draws = 0;
 
   private readonly cover: GpuCover;
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.cover = new GpuCover(gl);
+    this.eachBuf = gl.createBuffer() as WebGLBuffer;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.eachBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, this.each.byteLength, gl.STREAM_DRAW);
     gl.getExtension('EXT_conservative_depth'); // lets the card skip hidden pyramids too, where it can
     this.progs = [{ prog: compile(gl, kind(VS, true), kind(FS, true)), u: null }, { prog: compile(gl, VS, FS), u: null }];
     this.mostPoint = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array | null)?.[1] ?? 64;
@@ -166,7 +188,8 @@ export class GpuBodyPoints {
     gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, POINT_BYTES, 4);
     gl.vertexAttribPointer(2, 4, gl.BYTE, true, POINT_BYTES, 8);
     gl.vertexAttribIPointer(3, 2, gl.UNSIGNED_INT, POINT_BYTES, 12);
-    this.sets.set(set, (h = { buf, vao, used: this.frame }));
+    for (let a = 4; a < 4 + EACH.length; a++) gl.enableVertexAttribArray(a), gl.vertexAttribDivisor(a, 1);
+    this.sets.set(set, (h = { buf, vao, used: this.frame, no: this.made++ % 4096 }));
     return h;
   }
 
@@ -198,90 +221,101 @@ export class GpuBodyPoints {
     return true;
   }
 
-  /** Nearest first, so the card can skip what they hide. */
+  /** What the card is told of thing `i`, the `at`th drawn; how many of its set's pixels it needs. */
+  private tell(i: number, at: number, eye: { x: number; y: number; z: number }, fpx: number, sway: WindSway): number {
+    const v = (k: number): number => this.data[i * STRIDE + k] as number;
+    const set = this.of[i] as BodyPoints;
+    const [x, y, z, scale] = [v(0), v(1), v(2), v(7)];
+    const off = Math.sqrt(v(19));
+    const leaf = (set.cell * scale * fpx) / Math.max(off, 0.1);
+    const fine = Math.min(1, Math.max(POINTS.least, leaf / POINTS.grain, Math.cbrt(POINTS.few / Math.max(1, set.n - set.wood))));
+    const share = fine ** 3;
+    const n = set.wood + Math.ceil((set.n - set.wood) * share);
+    const size = set.n < POINTS.wisp[0] && set.cell < POINTS.wisp[1] ? POINTS.wisp[2] : POINTS.size;
+    const [bx, by] = swayOf(sway.lean, x, y, v(11), v(18));
+    const over = Math.min(1, Math.max(0, (z + v(18) - eye.z) * 2 + 0.5));
+    this.each.set([
+      x - eye.x, y - eye.y, z - eye.z, scale,
+      v(12), v(13), v(20), v(14),
+      bx, by, v(16), v(17),
+      v(4), v(5), v(6), v(3),
+      v(8), v(9), v(10), v(21),
+      v(18) / scale, over, v(15), off > set.reach * scale ? 1 : 0,
+      size / fine, share < 1 ? n : 1e9, 1 / ((n - set.wood) * POINTS.ease + 1), size,
+    ], at * EACH_N);
+    return n;
+  }
+
+  /** Nearest first, so the card can skip what they hide; small ones alike in one ring round you together. */
   draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, sway: WindSway, drawn: Drawn): void {
-    const { gl, data: t, order } = this;
+    const { gl, data: t, order, key, plain } = this;
     this.frame++;
-    this.drawn = 0;
+    this.drawn = this.draws = 0;
     order.length = 0;
+    const fpx = drawn.h / (2 * cam.tanY);
+    const lotOf = (off: number): number => POINTS.lots.reduce((n, d) => n + Number(off > d), 0);
     for (let i = 0; i < this.count; i++) {
       if (!this.seen(i, vp)) continue;
-      t[i * STRIDE + 19] = ((t[i * STRIDE] as number) - eye.x) ** 2 + ((t[i * STRIDE + 1] as number) - eye.y) ** 2;
+      const q = i * STRIDE;
+      const set = this.of[i] as BodyPoints;
+      const h = this.hold(set);
+      h.used = this.frame;
+      const off = Math.sqrt((t[q + 19] = ((t[q] as number) - eye.x) ** 2 + ((t[q + 1] as number) - eye.y) ** 2));
+      plain[i] = (set.cell * (t[q + 7] as number) * fpx) / Math.max(off, 0.1) < POINTS.flat && (t[q + 10] as number) >= 1 ? 1 : 0;
+      key[i] = lotOf(off) * 1e4 + (set.n > POINTS.few ? off : Math.floor(off / POINTS.ring) * POINTS.ring + (plain[i] as number) * 0.1 + h.no * 1e-5);
       order.push(i);
     }
     for (const [set, h] of this.sets) if (this.frame - h.used > POINTS.rest) gl.deleteBuffer(h.buf), gl.deleteVertexArray(h.vao), this.sets.delete(set);
     if (!order.length) return;
-    order.sort((a, b) => (t[a * STRIDE + 19] as number) - (t[b * STRIDE + 19] as number));
-    const fpx = drawn.h / (2 * cam.tanY);
+    order.sort((a, b) => (key[a] as number) - (key[b] as number) || (t[a * STRIDE + 19] as number) - (t[b * STRIDE + 19] as number));
+    const need = order.map((i, at) => this.tell(i, at, eye, fpx, sway));
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.eachBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.each, 0, order.length * EACH_N);
+    for (let r = 0; r < 16; r++) this.vp[r] = r < 12 ? (vp[r] as number) : (vp[r - 12] as number) * eye.x + (vp[r - 8] as number) * eye.y + (vp[r - 4] as number) * eye.z + (vp[r] as number);
     let on: Prog | null = null;
     let last: BodyPoints | null = null;
     let lot = 0;
-    for (const i of order) {
+    let covered = 0;
+    for (let from = 0, to = 0; from < order.length; from = to) {
+      const i = order[from] as number;
       const set = this.of[i] as BodyPoints;
-      const v = (k: number): number => t[i * STRIDE + k] as number;
-      const scale = v(7);
-      const off = Math.sqrt(v(19));
-      if (off > (POINTS.lots[lot] ?? Infinity)) {
-        while (off > (POINTS.lots[lot] ?? Infinity)) lot++;
-        if (this.drawn) this.cover.take(drawn, 2);
+      const at = Math.floor((key[i] as number) / 1e4);
+      let n = 0;
+      for (to = from; to < order.length; to++) {
+        const o = order[to] as number;
+        if (this.of[o] !== set || plain[o] !== plain[i] || Math.floor((key[o] as number) / 1e4) !== at) break;
+        n = Math.max(n, need[to] as number);
+        this.drawn += need[to] as number;
+      }
+      if (at > lot) {
+        lot = at;
+        if (from) (covered = 1), this.cover.take(drawn, 2);
         on = last = null;
       }
-      const leaf = (set.cell * scale * fpx) / Math.max(off, 0.1);
-      const use = leaf < POINTS.flat && v(10) >= 1 ? this.progs[1] : this.progs[0];
+      const use = this.progs[plain[i] as 0 | 1];
       const u = (use.u ??= Object.fromEntries(UNIFORMS.map((n) => [n, loc(gl, use.prog, n)])) as NonNullable<Prog['u']>);
       if (use !== on) {
         on = use;
+        last = null;
         gl.useProgram(use.prog);
         gl.uniform1i(u.uPal, 1);
         gl.uniform1i(u.uCover, 2);
-        gl.uniform1f(u.uAfter, lot && this.drawn ? 1 : 0);
+        gl.uniform1f(u.uAfter, covered);
         gl.uniform3f(u.uFog, env.fog[0] / 255, env.fog[1] / 255, env.fog[2] / 255);
         gl.uniform1f(u.uFogDist, env.fogDist);
         gl.uniform1f(u.uFpx, fpx);
         gl.uniform1f(u.uMost, this.mostPoint);
         gl.uniform2f(u.uView, drawn.w, drawn.h);
+        gl.uniformMatrix4fv(u.uVP, false, this.vp);
       }
       if (set !== last) {
-        const h = this.hold((last = set));
-        h.used = this.frame;
-        gl.bindVertexArray(h.vao);
+        gl.bindVertexArray(this.hold((last = set)).vao);
+        gl.uniform4f(u.uGrid, set.at[0], set.at[1], set.at[2], set.cell);
       }
-      // Its own space (cells: forward, up, side) onto the screen.
-      const [x, y, z, c, s, side] = [v(0), v(1), v(2), v(12), v(13), v(20)];
-      const right = set.at[2] * side;
-      const k = set.cell * scale;
-      const { m } = this;
-      const o = [x + (c * set.at[0] - s * right) * scale, y + (s * set.at[0] + c * right) * scale, z + set.at[1] * scale] as const;
-      for (let r = 0; r < 4; r++) {
-        const [a, b, d, e] = [vp[r] as number, vp[4 + r] as number, vp[8 + r] as number, vp[12 + r] as number];
-        m[r] = (a * c + b * s) * k;
-        m[4 + r] = d * k;
-        m[8 + r] = (b * c - a * s) * k * side;
-        m[12 + r] = a * o[0] + b * o[1] + d * o[2] + e;
-      }
-      gl.uniformMatrix4fv(u.uM, false, m);
-      const [bx, by] = swayOf(sway.lean, x, y, v(11), v(18));
-      gl.uniform4f(u.uBend, ...across(vp, bx, by));
-      gl.uniform4f(u.uLean, ...across(vp, v(16), v(17)));
-      gl.uniform4f(u.uGrid, set.at[0], set.at[1], set.at[2], set.cell);
-      const [ex, ey] = [eye.x - x, eye.y - y];
-      gl.uniform4f(u.uE, (c * ex + s * ey) / scale, (eye.z - z) / scale, ((c * ey - s * ex) / scale) * side, off > set.reach * scale ? 1 : 0);
-      gl.uniform4f(u.uHow, v(18) / scale, Math.min(1, Math.max(0, (z + v(18) - eye.z) * 2 + 0.5)), scale, v(14));
-      gl.uniform4f(u.uTint, v(4), v(5), v(6), v(3));
-      gl.uniform4f(u.uFx, v(8), v(9), v(10), v(21));
-      gl.uniform4f(u.uTurn, c, s, side, (FAR * NEAR) / (FAR - NEAR));
-      gl.uniform1f(u.uId, v(15));
-      const fine = Math.min(1, Math.max(POINTS.least, leaf / POINTS.grain, Math.cbrt(POINTS.few / Math.max(1, set.n - set.wood))));
-      const share = fine ** 3;
-      const n = set.wood + Math.ceil((set.n - set.wood) * share);
-      const size = set.n < POINTS.wisp[0] && set.cell < POINTS.wisp[1] ? POINTS.wisp[2] : POINTS.size;
-      gl.uniform4f(u.uLeaf, size / fine, share < 1 ? n : 1e9, 1 / ((n - set.wood) * POINTS.ease + 1), size);
-      gl.drawArrays(gl.POINTS, 0, n);
-      this.drawn += n;
+      EACH.forEach((_, k) => gl.vertexAttribPointer(4 + k, 4, gl.FLOAT, false, EACH_N * 4, (from * EACH_N + k * 4) * 4));
+      gl.drawArraysInstanced(gl.POINTS, 0, n, to - from);
+      this.draws++;
     }
     gl.bindVertexArray(null);
   }
 }
-
-/** A step (x, y) across the land, on the screen. */
-const across = (vp: Float32Array, x: number, y: number): [number, number, number, number] => [0, 1, 2, 3].map((r) => (vp[r] as number) * x + (vp[4 + r] as number) * y) as [number, number, number, number];
