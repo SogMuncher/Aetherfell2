@@ -24,7 +24,7 @@ import { MELT, SPRITE_COLOUR, SPRITE_FADE, SPRITE_GLOW } from './gpuSpritesShade
  * `lots`: things are drawn near to far in lots parted at these distances (m); of each next lot, what those before hide whole is dropped before it is drawn.
  * A set not drawn for `rest` frames is let go.
  */
-const POINTS = { max: 1024, size: 1.58, whole: 0.72, slope: 1, deep: 3, away: [0, -0.3], clear: [0.5, 2.2], grain: 3.4, least: 0.4, ease: 0.15, flat: 4, lots: [6, 11], rest: 1800 } as const;
+const POINTS = { max: 1024, size: 1.58, whole: 0.72, slope: 1, deep: 3, away: [0, -0.3], clear: [0.5, 2.2], grain: 4.2, least: 0.45, ease: 0.15, flat: 4, lots: [6, 11], rest: 1800 } as const;
 /** Place and colours' row; tint and scale; heat, flash, fade, sway; turn (cos, sin), how much of it shows, billboard number; lean x, y, height, distance (squared) from the eye. */
 const STRIDE = 20;
 
