@@ -346,6 +346,7 @@ function frame(now: number): void {
       ? `pos ${meEntity.pos.x.toFixed(1)}, ${meEntity.pos.y.toFixed(1)}  z ${meEntity.z.toFixed(1)}\ntick ${sim.state.tick}  entities ${sim.state.entities.size}\nchunks ${sim.state.chunks.size}  lod blocks ${renderer.lod.size}\nburning ${sim.state.burning.size}  wet ${soakAt(sim.state.weather, meEntity.pos.x, meEntity.pos.y).toFixed(2)}\nframe ${st.totalMs.toFixed(1)}ms  gpu ${st.gpuMs.toFixed(1)}`
       : '',
   });
+  audio.seeDoll(running ? ui.hologram() : null);
   if (running) spread.frame(now);
   requestAnimationFrame(frame);
 }

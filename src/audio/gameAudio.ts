@@ -1,7 +1,7 @@
 // GameAudio class: reacts to sim events/state, owns ambience, steps, voices, spells, music hookup (C)
 import { HandLag, Later } from '../handLag';
 import { reachSounds } from './reachSounds';
-import type { Entity, HandAct, ItemId, MapPour, ReadonlyTiles, SimEvent, SimState, SpellPagesView, TileInfo, VoicedBeat, WeaponStats } from '../types';
+import type { Entity, HandAct, HoloHeard, ItemId, MapPour, ReadonlyTiles, SimEvent, SimState, SpellPagesView, TileInfo, VoicedBeat, WeaponStats } from '../types';
 import { CONTENT, soundShare, thingDef, weaponStats } from '../content';
 import { AudioEngine } from './engine';
 import { handled } from './handSounds';
@@ -32,6 +32,7 @@ import { CastSounds } from './castSounds';
 import { MagicSounds } from './magicSounds';
 import { MapSounds, PourSounds } from './mapSounds';
 import { PageSounds } from './pageSounds';
+import { DollSounds } from './dollSounds';
 import { AirSounds } from './airSounds';
 import { PoseSounds } from './poseSounds';
 import { ThingSounds } from './thingSounds';
@@ -87,6 +88,7 @@ export class GameAudio {
   private pages = new PageSounds();
   private bookMap = new MapSounds();
   private pour = new PourSounds();
+  private doll = new DollSounds();
   private casts = new CastSounds();
   private air = new AirSounds();
   private poses = new PoseSounds();
@@ -353,6 +355,11 @@ export class GameAudio {
   /** The runebook held open on the spells you cast lately (null: it is not). */
   readPages(v: SpellPagesView | null): void {
     this.pages.follow(this, v);
+  }
+
+  /** The paperdoll's hologram building or going home (null: it is not up). */
+  seeDoll(h: HoloHeard | null): void {
+    this.doll.follow(this, h);
   }
 
   /** The full map on its way out of your runebook or back into it (null: it is not up). */
