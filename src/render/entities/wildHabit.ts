@@ -74,10 +74,12 @@ export function likelier(h: Habit | undefined, feature: string): number {
   return by ? WILD_AXES.reduce((k, axis) => k * at(by[axis], h[axis]), 1) : 1;
 }
 
-/** No leaves lie on or under the ground: those of a tree end this high (m; of a low thing this share of its height), where beasts reach. */
-const BROWSE = { most: 0.7, share: 0.12 } as const;
+/** A tree's leaves never lie on or under the ground: they end this high (m, or this share of its height), where beasts reach. Things lower than `from` (m) grow from the ground up. */
+const BROWSE = { from: 1.3, most: 0.7, share: 0.12 } as const;
 export function browse(solids: Solid[]): void {
-  const clear = Math.min(BROWSE.most, BROWSE.share * Math.max(...solids.map((s) => s.c[1])));
+  const top = Math.max(...solids.map((s) => s.c[1]));
+  if (top < BROWSE.from) return;
+  const clear = Math.min(BROWSE.most, BROWSE.share * top);
   for (const s of solids) {
     if (s.surface !== 'leaves') continue;
     const down = -(s.a[4] ?? 1);
