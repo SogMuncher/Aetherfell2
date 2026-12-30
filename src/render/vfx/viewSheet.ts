@@ -2,8 +2,8 @@
 import { RUNE_SHOW as S } from '../../content/runeShow';
 
 /** The sheet's size for a window `w` x `h` screen pixels: whole screen pixels to each of its own, near `lines` down. */
-export function sheetSize(w: number, h: number): { w: number; h: number; px: number } {
-  const px = Math.max(1, Math.round(h / S.sheet.lines));
+export function sheetSize(w: number, h: number, lines: number = S.sheet.lines): { w: number; h: number; px: number } {
+  const px = Math.max(1, Math.round(h / lines));
   return { w: Math.max(1, Math.round(w / px)), h: Math.max(1, Math.round(h / px)), px };
 }
 
@@ -13,7 +13,10 @@ export class ViewSheet {
   private shown = false;
 
   /** `under`: the game's own canvas, whose place and size on the page this one takes. */
-  constructor(private readonly under: HTMLCanvasElement) {}
+  constructor(
+    private readonly under: HTMLCanvasElement,
+    private readonly lines?: number,
+  ) {}
 
   dispose(): void {
     this.canvas?.remove();
@@ -37,7 +40,7 @@ export class ViewSheet {
     this.shown = true;
     const { width, height } = this.under.style;
     const [w, h] = [parseFloat(width) || this.under.width, parseFloat(height) || this.under.height];
-    const size = sheetSize(w * devicePixelRatio, h * devicePixelRatio);
+    const size = sheetSize(w * devicePixelRatio, h * devicePixelRatio, this.lines);
     if (this.canvas.width !== size.w || this.canvas.height !== size.h) {
       this.canvas.width = size.w;
       this.canvas.height = size.h;

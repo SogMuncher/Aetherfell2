@@ -111,8 +111,8 @@ export class TileBillboards {
       const kind = `${formId}|${this.hand}|${keep?.join() ?? ''}`;
       const kin = this.kin.get(kind) ?? { last: null };
       this.kin.set(kind, kin);
-      const whole = new ArtBank(asm, this.hand, undefined, true, true, true, kin);
-      b = keep ? new ArtBank(thinned(asm, keep), this.hand, undefined, true, true, true, kin) : whole;
+      const whole = new ArtBank(asm, this.hand, undefined, true, true, true, undefined, kin);
+      b = keep ? new ArtBank(thinned(asm, keep), this.hand, undefined, true, true, true, undefined, kin) : whole;
       this.banks.set(key, b);
       this.ranges.set(b, rangeFor(whole.top));
     }
