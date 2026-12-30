@@ -2,6 +2,7 @@
 import type { Creature, Entity, SimContext, Temper } from '../../types';
 import { TICK_RATE } from '../../types';
 import { isFollower, looksDangerous, thingDef } from '../../content';
+import { mouthOf } from '../rally';
 
 /** Whoever it is set on, if that one may fight back (nothing growls at a hare it stalks). */
 function foeOf(ctx: SimContext, e: Creature): Entity | undefined {
@@ -47,7 +48,7 @@ export function temper(ctx: SimContext, e: Creature): void {
   t.said[mood] = tick;
   if (mood === 'roused') ai.cry = tick;
   const cry = mood !== 'roused' ? undefined : answer ? 'answer' : rallies(ctx, e) ? 'call' : undefined;
-  ctx.emit({ type: 'mood', entity: e.id, mood, ...(mood === 'roused' && foe ? { at: foe.id } : {}), ...(cry ? { cry } : {}), x: e.pos.x, y: e.pos.y, z: e.z + 1.4 });
+  ctx.emit({ type: 'mood', entity: e.id, mood, ...(mood === 'roused' && foe ? { at: foe.id } : {}), ...(cry ? { cry } : {}), ...mouthOf(ctx, e) });
 }
 
 /** One of several who talk, and nobody of theirs has raised the cry already. */

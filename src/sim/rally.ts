@@ -1,9 +1,15 @@
 // Calls to one's own side and who heeds them: a war cry brings mates to it, a war horn sends a band in, calls it off or gathers it; and the blowing of one
 import type { Creature, Entity, HornCall, ItemId, SimContext, SimEvent } from '../types';
 import { TICK_RATE, bagOf } from '../types';
-import { isDisabled, isFollower, itemDef, thingDef } from '../content';
+import { bodyOf, isDisabled, isFollower, itemDef, thingDef } from '../content';
 import { act } from './acting';
 import { facingShare } from './sight';
+
+/** Where its breath leaves it. */
+export const mouthOf = (ctx: SimContext, e: Entity): { x: number; y: number; z: number } => {
+  const b = bodyOf(ctx.content, ctx.state.tick, e);
+  return { x: e.pos.x + Math.cos(e.angle) * (b.radius + 0.15), y: e.pos.y + Math.sin(e.angle) * (b.radius + 0.15), z: e.z + b.height * 0.86 };
+};
 
 /** Lifts a horn to the lips: it sounds a breath later (`hornSystem`), unless the blower is stunned first. */
 export function blow(ctx: SimContext, e: Entity, item: ItemId, says?: HornCall): void {
@@ -37,7 +43,7 @@ export function hornSystem(ctx: SimContext): void {
     if (a?.stance === 'blow') {
       if (isDisabled(ctx.content, e.status)) delete e.actor.act;
       else if (a.says && a.item && state.tick - a.since >= H.breath) {
-        ctx.emit({ type: 'horn', entity: e.id, item: a.item, says: a.says, x: e.pos.x, y: e.pos.y, z: e.z + 1.5 });
+        ctx.emit({ type: 'horn', entity: e.id, item: a.item, says: a.says, ...mouthOf(ctx, e) });
         const r = e.ai?.raid;
         if (r?.horn && e.ai && a.says !== 'gather') {
           r.horn.blew = a.says;
