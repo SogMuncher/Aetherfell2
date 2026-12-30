@@ -145,6 +145,21 @@ export interface RingSpot {
   y: number;
 }
 
+/** Something the eye and ear follow in the paperdoll's hologram: `n` of a kind of piece (or its number `i` of them) torn free, struck home in its place, or gone back into the chest. */
+export interface HoloBeat {
+  kind: 'corner' | 'rune' | 'rail' | 'pane' | 'ring' | 'part' | 'text';
+  what: 'leave' | 'land' | 'home';
+  i: number;
+  n: number;
+}
+
+/** The hologram at work, for the ear: what flew and struck since it was last asked, and where it comes from (null: your own chest). */
+export interface HoloHeard {
+  back: boolean;
+  at: { x: number; y: number; z: number } | null;
+  beats: readonly HoloBeat[];
+}
+
 /** The full map on its way out of the book or back (render/miniMap.ts `pour`), to be heard and seen. */
 export interface MapPour {
   /** The land's middle where it stands, and how far out its growing edge is (m). */

@@ -1,6 +1,6 @@
 // GameUI: owns the HUD and every window, opens and closes them, routes sim events to them.
 import { CoverPage, type CoverView } from './cover';
-import type { BagView, ItemId, SimEvent, SimState } from '../../types';
+import type { BagView, HoloHeard, ItemId, SimEvent, SimState } from '../../types';
 import { CONTENT, itemDef, spellFor } from '../../content';
 import { pulledBy } from '../../sim/towed';
 import { LAYOUT_CSS } from './layout';
@@ -47,7 +47,9 @@ export class GameUI {
   private restEl: HTMLElement;
   private sideMode: 'journal' | null = null;
   private bag: BagWindow;
-  private bagOut = false;
+  /** What was open when the HUD last made room. */
+  private roomFor = '';
+  private dressing = false;
   private doll: PaperdollWindow;
   private store: StoreWindow;
   private trade: TradeBox;
@@ -158,7 +160,7 @@ export class GameUI {
 
   /** Opens or shuts a window, and lets the hands be heard at it: a buckle for the bag and what is worn, paper for what is read. */
   toggle(what: Parameters<GameUI['turn']>[0]): void {
-    const shown = (): [string, string] => [`${this.bag.open}${this.doll.open}${this.making.open}`, `${this.map.open}${this.sideMode}`];
+    const shown = (): [string, string] => [`${this.bag.open}${this.making.open}`, `${this.map.open}${this.sideMode}`];
     const was = shown();
     this.turn(what);
     const is = shown();
@@ -310,7 +312,11 @@ export class GameUI {
       if (this.sideMode) this.sideKey = drawJournal(this.side, f.state, this.sideKey, e);
       this.bag.update(e, f.proj, f.state, f.bagPlace);
       this.store.update(f.state, e);
-      this.doll.update(this.store.mate(f.state) ?? e);
+      const mate = this.store.mate(f.state);
+      // Opened with a follower's bag, it goes home with it.
+      if (this.dressing && !mate) this.doll.toggle(false);
+      this.dressing = !!mate;
+      this.doll.update(mate ?? e, f.proj, f.state);
     }
     this.hud.update(f.state, f.local, f.quick, f.net);
     if (this.debugOn) setText(this.debugEl, `${f.fps.toFixed(0)} fps\n${f.debug}`);
@@ -329,17 +335,36 @@ export class GameUI {
     this.hud.flash(slot);
   }
 
-  /** The open bag, for the view to show in your hands; what stands where it is held makes room. */
+  /** The open bag, for the view to show in your hands. */
   bagView(): BagView | null {
-    if (this.bag.open !== this.bagOut) {
-      this.bagOut = this.bag.open;
-      const all = this.root.getBoundingClientRect();
-      for (const el of this.root.querySelectorAll<HTMLElement>('.hud-left, .log')) {
-        const r = el.getBoundingClientRect();
-        el.classList.toggle('aside', this.bag.open && (r.height ? r.left < all.width * 0.45 && r.bottom > all.height * 0.55 : !el.style.top));
-      }
-    }
+    this.makeRoom();
     return this.bag.view();
+  }
+
+  /** The paperdoll building or going home, for the ear. */
+  hologram(): HoloHeard | null {
+    return this.doll.heard();
+  }
+
+  /** What stands where the bag is held moves up out of its way, and off the view where the paperdoll is up too. */
+  private makeRoom(): void {
+    const out = `${this.bag.open}${this.doll.seen}`;
+    if (out === this.roomFor) return;
+    this.roomFor = out;
+    const all = this.root.getBoundingClientRect();
+    for (const el of this.root.querySelectorAll<HTMLElement>('.hud-left, .log')) {
+      const was = ['aside', 'away'].filter((c) => el.classList.contains(c));
+      el.style.transition = 'none';
+      el.classList.remove(...was);
+      const r = el.getBoundingClientRect();
+      el.classList.add(...was);
+      el.getBoundingClientRect();
+      el.style.transition = '';
+      const [left, low] = r.height ? [r.left < all.width * 0.45, r.bottom > all.height * 0.55] : [true, !el.style.top];
+      const [bag, doll] = [this.bag.open && left && low, this.doll.seen && left];
+      el.classList.toggle('away', doll && (bag || !low));
+      el.classList.toggle('aside', bag && !doll);
+    }
   }
 
   /** The item picked in the open bag, for the quick keys. */

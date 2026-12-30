@@ -57,6 +57,7 @@ export const LAYOUT_CSS = `
 #ui .held-bag .bag-item:not(.lifted):hover .n { opacity: 1; }
 #ui .hud-left, #ui .log { transition: translate .22s ease-out; }
 #ui .aside { translate: 0 -46cqh; }
+#ui .away { translate: -60cqw 0; }
 #ui .bag { top: 44px; max-width: calc(100cqw - 32px); box-sizing: border-box; }
 #ui .bag .bag-title { display: flex; justify-content: space-between; align-items: center; cursor: move; touch-action: none; }
 #ui .bag .bag-title h2 { margin: 0 0 6px; }
@@ -72,30 +73,8 @@ export const LAYOUT_CSS = `
 #ui .bag-label { position: absolute; z-index: 5; transform: translate(-50%, -100%); width: 180px; font-size: 11px; pointer-events: none; }
 #ui .bag-label.under { transform: translate(-50%, 0); }
 #ui .bag-label b { display: block; color: var(--gold); font-weight: normal; font-size: 12px; }
-#ui .doll { right: 16px; top: 44px; width: min(720px, calc(100cqw - 32px)); box-sizing: border-box; max-height: calc(100cqh - 60px); overflow: auto; }
-#ui .doll .doll-title { display: flex; justify-content: space-between; align-items: center; }
-#ui .doll .doll-title h2 { margin: 0 0 6px; }
-#ui .doll .doll-title button { padding: 0 8px; font-size: 16px; line-height: 20px; }
-#ui .doll .doll-body { display: flex; gap: 14px; align-items: stretch; }
-#ui .doll .doll-stage { flex: none; display: flex; flex-direction: column; align-items: center; background: radial-gradient(ellipse at 50% 88%, var(--stage-glow), #0000 55%), radial-gradient(ellipse at 50% 40%, #0000 40%, #0006); }
-#ui .doll .doll-stage canvas { display: block; image-rendering: pixelated; touch-action: none; cursor: ew-resize; }
-#ui .doll .doll-parts small { font-size: 10px; }
-#ui .doll .doll-side { flex: 1; min-width: 0; font-size: 13px; }
-#ui .doll .doll-side h3 { margin: 8px 0 3px; font-size: 11px; color: var(--brass); text-transform: uppercase; letter-spacing: .08em; }
-#ui .doll .doll-name { font: 16px var(--serif); color: var(--gold); margin-bottom: 4px; }
-#ui .doll .doll-bar { position: relative; height: 13px; margin: 2px 0; background: var(--ink); border: 1px solid var(--edge); }
-#ui .doll .doll-bar i { position: absolute; left: 0; top: 0; bottom: 0; }
-#ui .doll .doll-bar.hp i { background: linear-gradient(var(--hp-top), var(--hp-bottom)); }
-#ui .doll .doll-bar.st i { background: linear-gradient(var(--st-top), var(--st-bottom)); }
-#ui .doll .doll-bar.mp i { background: linear-gradient(var(--mp-top), var(--mp-bottom)); }
-#ui .doll .doll-bar span { position: absolute; left: 4px; top: -1px; font-size: 10px; line-height: 14px; color: var(--bright); text-shadow: 1px 1px 0 #000; }
-#ui .doll .doll-skill { display: flex; align-items: center; gap: 6px; }
-#ui .doll .doll-skill span { width: 90px; flex: none; }
-#ui .doll .doll-skill i { flex: 1; height: 5px; background: var(--ink); border: 1px solid var(--edge); }
-#ui .doll .doll-skill b { display: block; height: 100%; background: var(--brass); }
-#ui .doll .doll-status { display: inline-block; margin: 0 4px 2px 0; padding: 0 5px; background: var(--ink); border: 1px solid var(--brass-faint); }
-#ui .doll .doll-status small { color: var(--dim); }
-#ui .doll .heavy { color: var(--warn); }
+#ui .doll { position: absolute; pointer-events: auto; touch-action: none; cursor: ew-resize; z-index: 0; }
+#ui .doll [data-close] { position: absolute; right: 0; top: 0; width: 5cqh; height: 5cqh; cursor: pointer; }
 #ui .compass { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); width: clamp(200px, calc(100cqw - 580px), 440px); height: 26px; overflow: hidden; box-sizing: border-box; }
 #ui .compass .strip { position: absolute; inset: 0; mask-image: linear-gradient(90deg, #0000 6px, #000 60px calc(100% - 60px), #0000 calc(100% - 6px)); }
 #ui .compass span { position: absolute; top: 5px; transform: translateX(-50%); font-size: 12px; white-space: nowrap; }

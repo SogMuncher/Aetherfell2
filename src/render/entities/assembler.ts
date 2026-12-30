@@ -130,6 +130,7 @@ export class ArtBank {
     /** Pictures lit by the scene (paintSolids `scene`): facing kept, no painted key light. The UI's figures pass false. */
     private readonly scene = true,
     private readonly later = false,
+    private readonly steps = BODY_STEPS,
   ) {
     this.banded = grounded && !asm.def.gait;
     this.nviews = artViews(asm.def, this.banded);
@@ -173,7 +174,7 @@ export class ArtBank {
     const nf = poseFrames(this.asm.def, pose);
     const f = ((frame % nf) + nf) % nf;
     const n = this.nviews;
-    const k = this.fine ? BODY_STEPS : 1;
+    const k = this.fine ? this.steps : 1;
     const d = n === 1 ? 0 : ((((Math.round(dir * k) / k) % n) + n) % n);
     const a = this.flows ? air : 0;
     const lean = this.banded ? Math.max(this.lean, LOW_VIEW.bands[Math.min(band, this.bands - 1)] ?? 0) : liesFlat(pose) ? lowLean(band) : this.lean;
@@ -193,6 +194,8 @@ export class ArtBank {
     const waited = away ? now - (this.asked.get(key) ?? now) : Infinity;
     if (spent || waited < LATEST) {
       this.stoodIn = true;
+      // Turned this finely a stand-in would jump back: whoever asks keeps the last one up.
+      if (this.steps > BODY_STEPS) return NOT_YET;
       const s = this.standIn(pose, a, f, d, lean, tk, nf, side) ?? (away && (spent || waited < LATE) ? this.nearestSide(side) ?? NOT_YET : undefined);
       if (s) return s;
     }
@@ -206,7 +209,7 @@ export class ArtBank {
     const key = `${pose}|${a}|${frame}|${dir}|${this.lean}|`;
     if (!this.later || !cores?.workers || this.pics.has(key) || this.asked.has(key) || performance.now() > budgetEnd) return;
     this.asked.set(key, performance.now());
-    cores.ask('paint', `paint${this.id}|${key}`, this.paintArgs(pose, frame, a, dir, this.lean), nearness, 0, (made) => this.keep(key, Math.round(dir * (this.fine ? BODY_STEPS : 1)), pose, made));
+    cores.ask('paint', `paint${this.id}|${key}`, this.paintArgs(pose, frame, a, dir, this.lean), nearness, 0, (made) => this.keep(key, Math.round(dir * (this.fine ? this.steps : 1)), pose, made));
   }
 
   private solid: BodyPoints | null = null;
@@ -260,13 +263,13 @@ export class ArtBank {
       const near = this.pics.get(`${pose}|${a}|${g}|${d}|${lean}|${tk}`) ?? this.pics.get(`${pose}|${a}|${g}|${d}|${lean}|`);
       if (near) return near;
     }
-    const drawn = this.sides[side] ?? (d % 1 ? this.sides[side - 1] ?? this.sides[(side + 1) % (n * BODY_STEPS)] : undefined);
+    const drawn = this.sides[side] ?? (d % 1 ? this.sides[side - 1] ?? this.sides[(side + 1) % (n * this.steps)] : undefined);
     return drawn?.at(-1);
   }
 
   /** The picture from the side nearest to `side` it was ever drawn from: for the moment until the right one comes. */
   private nearestSide(side: number): Sprite | undefined {
-    const all = this.nviews * (this.fine ? BODY_STEPS : 1);
+    const all = this.nviews * (this.fine ? this.steps : 1);
     for (let j = 1; j <= all / 2; j++) {
       const s = (this.sides[(side + j) % all] ?? this.sides[(side - j + all) % all])?.at(-1);
       if (s) return s;

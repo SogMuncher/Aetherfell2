@@ -23,6 +23,23 @@ const { execSync } = (await import(/* @vite-ignore */ cpName)) as { execSync(c: 
 const VIEW_FORMS = ['sword', 'dagger', 'axe', 'hammer', 'spear', 'halberd', 'staff', 'torch', 'fists', 'bow'];
 const viewAsks = (forms: readonly string[], moves: readonly string[]): [string, string][] => forms.flatMap((f) => [...(f === 'bow' ? ['shoot'] : VIEW_MOVES), 'craft'].filter((m) => !moves.length || moves.includes(m)).map((m): [string, string] => [f, m]));
 const KNOWN = 'scripts/sense/known.txt';
+const launch = async (): Promise<Browser> => {
+  const req = createRequire(import.meta.url);
+  return await req(req.resolve('playwright', { paths: [process.cwd(), execSync('npm root -g').toString().trim()] })).chromium.launch({ channel: 'chromium' });
+};
+
+// `doll [who=mate] [sheet=file.png] [from= to= every= shut= small= cols= w= h= pitch= holds=]`: the paperdoll's hologram building and going home, from the real window.
+if (process.argv[2] === 'doll') {
+  const opts = Object.fromEntries(process.argv.slice(3).map((w) => w.split('=') as [string, string]));
+  const b = await launch();
+  const p = await b.newPage();
+  await p.goto('about:blank');
+  await p.addScriptTag({ path: process.env.PAGE ?? '' });
+  const png = await p.evaluate(`filmDoll(${JSON.stringify(opts)})`);
+  fs.writeFileSync(opts.sheet ?? '/tmp/doll.png', Uint8Array.from(atob(png), (c) => c.charCodeAt(0)));
+  await b.close();
+  process.exit(0);
+}
 
 // `view [form..] [move..] [tap] [sheet=dir]`: held things in first person, filmed and measured (wound up full, or a quick `tap`).
 if (process.argv[2] === 'view') {
@@ -93,7 +110,7 @@ const words = process.argv.slice(2);
 const learn = words[0] === 'learn';
 const whole = learn || !words.length;
 /** Heard and nothing else: the world where you stand, your runebook held open. */
-const HEARD: Record<string, number> = { world: 6, recentSpells: 3.4, bookMap: 3.4, fullMap: 10 };
+const HEARD: Record<string, number> = { world: 6, recentSpells: 3.4, bookMap: 3.4, fullMap: 10, paperdoll: 3 };
 const bodies = things.filter(isBody);
 const props = things.filter((id) => !isBody(id) && CONTENT.art[thingDef(CONTENT, id).sprite ?? '']);
 const items = Object.keys(CONTENT.items).filter((id) => !id.startsWith('gear:'));
@@ -170,7 +187,7 @@ for (const a of picked) {
 }
 if (whole) {
   for (const name of Object.keys(AMBIENT_SOUNDS)) event(name, {});
-  for (const name of ['recentSpells', 'bookMap', 'fullMap']) event(name, {});
+  for (const name of ['recentSpells', 'bookMap', 'fullMap', 'paperdoll']) event(name, {});
   for (const m of Object.keys(CONTENT.materials)) event('strike', { material: m }, `strike ${m}`);
   for (const m of surfaces) event('footstep', { surface: m, who: 'villager' }, `footstep ${m}`);
   // A need (hunger, cold) is heard in the body's own noises while it lasts, not as it comes.
@@ -180,8 +197,7 @@ if (whole) {
 /** The browser that plays the sounds; none on some machines, and then all but the sounds is judged there (never on GitHub). */
 const browser = async () => {
   try {
-    const req = createRequire(import.meta.url);
-    return await req(req.resolve('playwright', { paths: [process.cwd(), execSync('npm root -g').toString().trim()] })).chromium.launch({ channel: 'chromium' });
+    return await launch();
   } catch (e) {
     if (process.env.CI || learn) throw e;
     console.log(`${sounds.length} sounds NOT judged: no browser here (GitHub judges them with the pull request)`);
