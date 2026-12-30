@@ -114,7 +114,7 @@ export class GameUI {
     this.restEl = el('div', 'resting hidden', host, '');
     this.menuEl = el('div', 'panel menu', host);
     this.settings = new SettingsMenu(host, store, { cheat: (id, v) => this.cb.cheat(id, v) });
-    buildTitleMenu(this.menuEl, slots, () => this.settings.toggle(), (a, name, code, making) => this.cb.menu(a, name, code, making), (m) => this.cb.preview(m));
+    buildTitleMenu(this.menuEl, slots, () => this.settings.toggle(), (a, name, code, making) => this.cb.menu(a, name, code, making), this.cb);
     this.cover = new CoverPage(host);
     dressPieces(host, CONTENT.ui);
     // Before the journey the game's keys are not read: Escape here closes the settings, or steps back from the new traveller.
@@ -128,6 +128,11 @@ export class GameUI {
   /** The cover over the way into a world, and the title page's line about the graphics. */
   showCover(v: CoverView | null, graphics: { done: number; total: number; failed: boolean }): void {
     this.cover.show(v, this.menuOpen, graphics);
+  }
+
+  /** The making screen fills the page. */
+  get hidesWorld(): boolean {
+    return this.menuOpen && this.menuEl.classList.contains('making');
   }
 
   closeMenu(): void {

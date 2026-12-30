@@ -208,3 +208,9 @@ export interface RuneDrawView {
   links: readonly RuneId[];
   over: RuneId | null;
 }
+
+/**
+ * What your own hands do in the windows, as it is heard: a thing set down or drawn out from among others, the bag (or
+ * whatever is worn) undone or done up, a sheet opened or folded away; and what making a traveller sounds like.
+ */
+export type HandAct = 'lay' | 'take' | 'bag' | 'paper' | 'press' | 'pen' | 'step' | 'cloth' | 'swing' | 'dye' | 'wood' | 'buckle' | 'stone' | 'dice' | 'seal';

@@ -176,7 +176,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
         const dx = e.pos.x - r.from.x;
         const dy = e.pos.y - r.from.y;
         const d = Math.hypot(dx, dy) || 1;
-        const k = (eff.force * scale * (blocked ? 0.4 : 1)) / Math.max(0.5, (def.body.mass * (rolling(content, e.status) || 1)) / 50);
+        const k = (eff.force * scale * (blocked ? 0.4 : 1)) / Math.max(0.5, (bodyOf(content, ctx.state.tick, e, def).mass * (rolling(content, e.status) || 1)) / 50);
         // A shove can have its own direction (a sweep throws sideways).
         const ux = eff.angle !== undefined ? Math.cos(eff.angle) : dx / d;
         const uy = eff.angle !== undefined ? Math.sin(eff.angle) : dy / d;
@@ -275,7 +275,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   if (winds > 0 && e.actor && !e.player?.cheats?.endless) e.actor.sheet.stamina = Math.max(0, e.actor.sheet.stamina - dmg * winds);
   if (hitLimb) hurtLimb(ctx, e, hitLimb, arm, limb.harm, limb.gap, limb.sever);
   // What weighs more than a grown man in mail stands firmer, and a blow that would only make it blink does not stop it at all.
-  const firm = Math.min(1, combat.poise.mass / thingDef(ctx.content, e.def).body.mass);
+  const firm = Math.min(1, combat.poise.mass / bodyOf(ctx.content, ctx.state.tick, e).mass);
   const rock = (id: string, ticks: number): void => {
     const t = Math.round(ticks * firm);
     if (firm === 1 || t >= combat.poise.least) addStatus(ctx, e, id, t);

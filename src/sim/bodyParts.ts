@@ -1,5 +1,5 @@
 // Where a body's parts are in the world, and which of them a blade meets first along its path: the look sets the plane it swings through, the swing's angle the way it comes
-import { bodyHeight, bodyOf, isFloored, rowAt, thingDef, valueAt } from '../content';
+import { bodyHeight, bodyOf, eyeHeight, isFloored, rowAt, thingDef, valueAt } from '../content';
 import type { BodyRegionId, Entity, SimContext, ThingDef } from '../types';
 import { limbCount } from './limbs';
 import { lostLimbs } from '../content/hands';
@@ -82,7 +82,7 @@ export function partsOf(ctx: SimContext, e: Entity, def: ThingDef = thingDef(ctx
 /** Height of a body's eyes in the world: where its look, and so its blow, starts from. */
 export function eyeOf(ctx: SimContext, e: Entity): number {
   const c = ctx.content;
-  return e.z + (e.player ? c.viewFeel.eye.height * (e.actor?.crouch ? c.rules.crouch.height : 1) : bodyHeight(c, ctx.state.tick, e) * 0.9);
+  return e.z + (e.player ? eyeHeight(c, e) * (e.actor?.crouch ? c.rules.crouch.height : 1) : bodyHeight(c, ctx.state.tick, e) * 0.9);
 }
 
 /** How far above level a body looks: a traveller's view, else where its brain aimed the swing under way. */

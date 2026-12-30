@@ -113,10 +113,16 @@ export function grownBy(c: Content, tick: number, e: Entity): number {
 
 /** A thing's body as it is now: what blows, shots, spells and other bodies meet. A child's (its def is the grown size) is as big as it is drawn. */
 export function bodyOf(c: Content, tick: number, e: Entity, d: ThingDef = thingDef(c, e.def)): ThingDef['body'] {
+  // A traveller is as tall and as heavy as they were made.
+  const l = e.player?.look;
+  if (l && (l.tall !== 1 || l.wide !== 1)) return { ...d.body, height: d.body.height * l.tall, mass: d.body.mass * l.tall * l.wide };
   if (!isYoung(e)) return d.body;
   const k = grownBy(c, tick, e);
   return { ...d.body, radius: d.body.radius * k, height: d.body.height * k };
 }
+
+/** How high a traveller's eye is over their feet, standing. */
+export const eyeHeight = (c: Content, e: Entity): number => c.viewFeel.eye.height * (e.player?.look?.tall ?? 1);
 
 /** How tall a body stands now, lower while it crouches (rules.crouch). */
 export function bodyHeight(c: Content, tick: number, e: Entity, d?: ThingDef): number {

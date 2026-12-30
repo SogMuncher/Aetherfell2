@@ -1,5 +1,6 @@
 // People: one body and one sheet for everyone, magic from the runes they know, their own likes and their own feelings (ground and 3D cells)
-import { CONTENT, itemDef } from '../src/content';
+import { CONTENT, bodyOf, bodyPace, carryLimit, eyeHeight, itemDef } from '../src/content';
+import { ROAD } from '../src/content/makingRoad';
 import type { Entity, ThingDef } from '../src/types';
 import { CUBE, STONE, check, failures, flatten, run, world } from './matterKit';
 import { tileCode } from '../src/content/tiles';
@@ -110,6 +111,17 @@ for (const raised of [false, true]) {
   check('making: unknown choices fall back to the plain kit', plain.actor?.weapon === CONTENT.rules.start.wield && !plain.actor?.inventory.some((s) => s.id === 'nope'), plain.actor?.weapon ?? '');
   const l = e.player?.look;
   check('making: the look is kept, but only to what is offered', l?.shape === 3 && l.wide === mk.wide[mk.wide.length - 1] && l.colors.skin === mk.colors.skin?.[1] && !l.colors.hair && l.features.join() === 'hair.long,beard.full', JSON.stringify(l));
+  // Height and build are felt: how high the eye is, what a shove moves, what the back bears and how fast the legs go.
+  const as = (tall: number, wide: number): Entity => previewTraveller(CONTENT, { skills: [], weapon: mk.weapons[0] ?? '', armour, look: { ...look, tall, wide } });
+  const [small, big] = [as(mk.tall[0]!, mk.wide[0]!), as(mk.tall.at(-1)!, mk.wide.at(-1)!)];
+  const pace = (x: Entity): number => bodyPace(CONTENT, { ...x, worn: {} }, { held: null, swimming: false });
+  check('making: a tall one sees from higher and is hit higher, a broad one is heavier, bears more and walks slower',
+    eyeHeight(CONTENT, big) > eyeHeight(CONTENT, small) + 0.2 && bodyOf(CONTENT, 0, big).height > bodyOf(CONTENT, 0, small).height && bodyOf(CONTENT, 0, big).mass > bodyOf(CONTENT, 0, small).mass * 1.4 && carryLimit(CONTENT, sheetOf(big)) > carryLimit(CONTENT, sheetOf(small)) * 1.2 && pace(big) < pace(small) * 0.92,
+    `${eyeHeight(CONTENT, big)} ${eyeHeight(CONTENT, small)}, ${carryLimit(CONTENT, sheetOf(big))} ${carryLimit(CONTENT, sheetOf(small))} kg, pace ${pace(big)} ${pace(small)}`);
+  // Everything on offer has a place on the road.
+  const L = ROAD.looks;
+  const heads = Object.entries(mk.styles).reduce((n, [g, w]) => n + w.length + (g === 'beard' ? 1 : 0), mk.features.length);
+  check('making: the road has room for every choice', Object.keys(CONTENT.rules.skills).length <= ROAD.skills.at.length && Object.keys(CONTENT.rules.skills).every((k) => k in ROAD.skills.hues) && Object.keys(mk.colors).length - 1 <= L.dyes.heights.length && heads <= L.busts.heights.length * 4, `${heads} heads`);
   const def = CONTENT.art.player!;
   const bodies = [0, 1, 2, 3, 4, 5].map((v) => artFeatures(def, variantSeed('player', v), lookDress(l, undefined)));
   const bare = [0, 1, 2, 3, 4, 5].map((v) => artFeatures(def, variantSeed('player', v), lookDress({ ...l!, features: ['hair.bun'] }, undefined)));

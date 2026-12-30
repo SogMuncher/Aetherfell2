@@ -7,6 +7,8 @@
  *   click[:secs]         left button (rclick: right)       wait:<secs>         let the world run
  *   point:<x>,<y>       move the freed pointer there (0..1 across and down the page); `down:click` first drags
  *   shot[:label]         one picture                       film:<count>,<secs> that many pictures, spread over the seconds
+ *   title                (first step) stay on the title page: the steps after it are done there, on a clock of its own. Only these: press:<css> presses a
+ *                        thing of the page, over:<css> points at it, key, wait, film, shot
  *   steady:<turn|walk>[,<pixels a frame, 0.25>]  how much the picture flickers as the view turns or steps aside in a halted world: the mean back-and-forth
  *                        of a pixel over 24 frames (0..255) and how many in 100 jump by over 8; adds the view and where it flickers (white) as pictures
  *   js:<code>            run in the page (window.noGrave: sim(), view(), input), e.g. to hold a moment still for its picture
@@ -138,7 +140,60 @@ try {
     let s = seed;
     Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }, [Number(process.env.SEED ?? 4242), process.env.SETTINGS ?? '{}']);
+  /** Every picture on one sheet, and what was seen said. */
+  const lay = async (shots, said, row = 0) => {
+    const page = await b.newPage();
+    const url = await page.evaluate(async ([shots, w, h, row]) => {
+      const cols = row || Math.ceil(Math.sqrt(shots.length));
+      const c = document.createElement('canvas');
+      c.width = cols * w; c.height = Math.ceil(shots.length / cols) * h;
+      const g = c.getContext('2d');
+      g.font = '16px monospace';
+      for (const [i, s] of shots.entries()) {
+        const img = new Image();
+        img.src = `data:image/png;base64,${s.data}`;
+        await img.decode();
+        const [x, y] = [(i % cols) * w, Math.floor(i / cols) * h];
+        g.drawImage(img, x, y, w, h);
+        g.lineWidth = 4;
+        g.strokeText(s.label, x + 6, y + 18);
+        g.fillStyle = '#fff';
+        g.fillText(s.label, x + 6, y + 18);
+      }
+      return c.toDataURL('image/png');
+    }, [shots, width, height, row]);
+    writeFileSync(sheet, Buffer.from(url.split(',')[1], 'base64'));
+    console.log(`${sheet}: ${shots.length} pictures; ${said}${errs.size ? `\npage errors:\n${[...errs].slice(0, 5).join('\n')}` : ''}`);
+  };
+  if (steps[0] === 'title') {
+    await p.clock.install();
+    // The world behind the page is not what is looked at: not drawn, or every frame takes a second.
+    await p.addInitScript(() => { for (const k of Object.getOwnPropertyNames(WebGL2RenderingContext.prototype)) if (/^(draw(Arrays|Elements)|blitFramebuffer|clear$|readPixels)/.test(k)) WebGL2RenderingContext.prototype[k] = () => {}; });
+  }
   await p.goto(`http://localhost:${PORT}/`);
+  if (steps[0] === 'title') {
+    // Frames are drawn by the page's own clock, so a slow machine films the motion a fast one shows.
+    const shots = [];
+    const run = async (secs) => { for (let t = 0; t < secs * 1000; t += 16) { await p.clock.runFor(16); await new Promise((r) => setTimeout(r, 6)); } };
+    const shoot = async (label) => shots.push({ label, data: (await p.screenshot({ type: 'png' })).toString('base64') });
+    await p.clock.pauseAt(await p.evaluate(() => Date.now() + 50));
+    await run(0.3);
+    for (const step of steps.slice(1)) {
+      at = step;
+      const [, kind, arg = ''] = /^(\w+)(?::([^]*))?$/.exec(step) ?? [];
+      const nums = arg.split(',').map(Number);
+      if (kind === 'press') await p.evaluate((q) => { const e = document.querySelector(q); if (!e) throw new Error(`nothing is ${q}`); const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (!e.contains(top)) throw new Error(`the mouse cannot reach ${q}: ${top?.outerHTML.slice(0, 80)} is over it`); e.click(); }, arg);
+      else if (kind === 'over') { const b = await p.locator(arg).first().boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); }
+      else if (kind === 'key') await p.keyboard.press(arg);
+      else if (kind === 'wait') await run(nums[0]);
+      else if (kind === 'shot') await shoot(arg || String(shots.length + 1));
+      else if (kind === 'film') for (let i = 0; i < nums[0]; i++) { if (i) await run((nums[1] ?? 1) / (nums[0] - 1)); await shoot(String(shots.length + 1)); }
+      else { console.log(`not a step of the title page: "${step}"`); quit(2); }
+    }
+    await lay(shots, `the title page${errs.size ? `, errors: ${[...errs].join(' | ')}` : ''}`);
+    await b.close();
+    quit(0);
+  }
   await p.click('[data-a=solo]', { noWaitAfter: true });
   await p.click('[data-m=go]', { noWaitAfter: true });
   /** The world's step; goes in through the cover whenever it is up and asks for a key. */
@@ -204,28 +259,7 @@ try {
     quit(0);
   }
   const said = await p.evaluate(() => { const s = window.noGrave.sim().state; const e = s.entities.get(Object.values(s.players)[0]); return `seed ${s.seed}, at ${e.pos.x.toFixed(0)},${e.pos.y.toFixed(0)} height ${e.z.toFixed(1)}, step ${s.tick}`; });
-  const page = await b.newPage();
-  const url = await page.evaluate(async ([shots, w, h, row]) => {
-    const cols = row || Math.ceil(Math.sqrt(shots.length));
-    const c = document.createElement('canvas');
-    c.width = cols * w; c.height = Math.ceil(shots.length / cols) * h;
-    const g = c.getContext('2d');
-    g.font = '16px monospace';
-    for (const [i, s] of shots.entries()) {
-      const img = new Image();
-      img.src = `data:image/png;base64,${s.data}`;
-      await img.decode();
-      const [x, y] = [(i % cols) * w, Math.floor(i / cols) * h];
-      g.drawImage(img, x, y, w, h);
-      g.lineWidth = 4;
-      g.strokeText(s.label, x + 6, y + 18);
-      g.fillStyle = '#fff';
-      g.fillText(s.label, x + 6, y + 18);
-    }
-    return c.toDataURL('image/png');
-  }, [[...old, ...shots], width, height, old.length]);
-  writeFileSync(sheet, Buffer.from(url.split(',')[1], 'base64'));
-  console.log(`${sheet}: ${shots.length} pictures; ${said}${errs.size ? `\npage errors:\n${[...errs].slice(0, 5).join('\n')}` : ''}`);
+  await lay([...old, ...shots], said, old.length);
   await b.close();
 } finally {
   server.kill();

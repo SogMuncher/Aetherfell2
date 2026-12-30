@@ -54,6 +54,7 @@
   `picks` skills (each starts `boost` levels ahead via `raiseSkill`, the same growth as levelling), a weapon, an armour class
   (all crude pieces, plus `wornToo`, the burlap glider), and a look (`player.look`: art variant, height/build stretch, exact colours,
   features), and where they come from (`making.origins`: stat leanings and a kit from home). `startKit(content, e, making)` checks every choice against the lists (a friend's may be anything). Check: `peopleSmoke`.
+  Height and build count (`needs.ts` eyeHeight/bodyOf, `Sheet.build`): a tall one sees and is hit higher; a broad one is heavier to shove (and on ice), bears more (`carry.perBuild`), walks slower (`pace.build`).
 - Falls: landing faster than the body row's `MotionDef.fall.safe` costs `share` of full health per m/s past it. Item `hangs` (rope, `rpg/ropes.ts`): used facing a drop it is tied at the lip as a craft-less tether (`TetherData` with no `craft`), climbed like any chain, picked up at its foot. You wake at a home you own in this realm before any town. Check: `climbSmoke`.
 - `ai/` : one thinking loop for every creature. `senses.ts` gathers what it notices; `handling.ts` = `grab`/`throw` behaviours; `carrying.ts` = `lift`/`heave`/`smash` (senses gather `props` for them). `behaviours.ts` is the library (`BehaviourDef` in `types/defs/brains.ts`);
   a creature's brain is an ordered data list in `content/living.ts`.

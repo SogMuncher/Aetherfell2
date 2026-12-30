@@ -70,7 +70,7 @@ const play = new CoopPlay(sim, net, {
 window.addEventListener('click', (ev) => {
   const b = ev.target instanceof Element ? ev.target.closest('button') : null;
   // Wares are heard by what they are made of, and shutting a window by the window.
-  if (b && !b.disabled && !b.matches('.ware, [data-close]')) audio.hands('press');
+  if (b && !b.disabled && !b.matches('.ware, .spot, .seal, [data-close]')) audio.hands('press');
 }, { capture: true });
 const ui = new GameUI(
   uiRoot,
@@ -97,6 +97,7 @@ const ui = new GameUI(
     barter: (give: ItemStack[], take: ItemStack[]) => input.queueBarter(give, take),
     craft: (recipe: string) => input.queueCraft(recipe),
     menu: (a: MenuAction, name: string, code: string, making?: Making) => startGame(a, name, code, making),
+    wake: () => audio.start(),
     preview: (m: Making) => previewTraveller(CONTENT, m),
     cheat: (id: string, value: CheatValue) => requestCheat(id, value),
   },
@@ -319,7 +320,9 @@ function frame(now: number): void {
   ui.showCover(cover ?? (arrival.covered ? { kind: 'world' } : null), { ...renderer.built, failed: renderer.failed });
   if (running && input.bookMap && ui.mapOpen) ui.toggle('map');
   renderer.miniMap.open = ui.mapOpen;
-  renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt, zoom: running ? sceneLook.zoom : 1, runes: running ? input.runeView() : null, pages: running ? input.pagesView() : null, bookMap: running && input.bookMap, bag: running ? ui.bagView() : null });
+  // On the road where a traveller is made nothing of the world is seen: once it is built, it need not be drawn.
+  if (!ui.hidesWorld || renderer.built.done < renderer.built.total) renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt, zoom: running ? sceneLook.zoom : 1, runes: running ? input.runeView() : null, pages: running ? input.pagesView() : null, bookMap: running && input.bookMap, bag: running ? ui.bagView() : null });
+  else jobs.pump(4); // drawing hands out what other cores made: the road waits for its pictures too
   // The miniature folds away by itself when you walk off from where you opened it: the map key follows.
   if (renderer.miniMap.folded) {
     renderer.miniMap.folded = false;

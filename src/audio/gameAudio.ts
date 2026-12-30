@@ -1,11 +1,10 @@
 // GameAudio class: reacts to sim events/state, owns ambience, steps, voices, spells, music hookup (C)
 import { HandLag, Later } from '../handLag';
 import { reachSounds } from './reachSounds';
-import type { Entity, ItemId, HoloHeard, MapPour, ReadonlyTiles, SimEvent, SimState, SpellPagesView, TileInfo, VoicedBeat, WeaponStats } from '../types';
+import type { Entity, HandAct, HoloHeard, ItemId, MapPour, ReadonlyTiles, SimEvent, SimState, SpellPagesView, TileInfo, VoicedBeat, WeaponStats } from '../types';
 import { CONTENT, soundShare, thingDef, weaponStats } from '../content';
 import { AudioEngine } from './engine';
 import { handled } from './handSounds';
-import type { HandAct } from './handSounds';
 import { SelfSounds } from './selfSounds';
 import { Ambience } from './ambience';
 import type { SoundWorld } from './acoustics';

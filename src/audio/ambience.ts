@@ -1,6 +1,6 @@
 // The ambient bed: wind, rain, fire, water and cave air that follow your surroundings, plus one-shots from ambientSounds.ts.
 import type { Entity, ReadonlyTiles, SimState } from '../types';
-import { CONTENT, airChill, isNight, rainAt, snowShare, soakAt, soundShare } from '../content';
+import { CONTENT, airChill, eyeHeight, isNight, rainAt, snowShare, soakAt, soundShare } from '../content';
 import type { AudioEngine } from './engine';
 import { AMBIENT_SOUNDS } from './ambientSounds';
 import { playPart } from './sfx/part';
@@ -177,7 +177,7 @@ export class Ambience {
     this.firePan.pan.setTargetAtTime(Math.max(-1, Math.min(1, side * lean * STEER.firePan)), now, 0.15);
     // Head under water (as the view shows it): the world goes dull and far away, and the water closes round you.
     const wl = tiles.waterLevel(me.pos.x, me.pos.y);
-    const eye = me.z + ((me.player?.downed ?? 0) > 0 ? CONTENT.viewFeel.eye.downed : CONTENT.viewFeel.eye.height);
+    const eye = me.z + ((me.player?.downed ?? 0) > 0 ? CONTENT.viewFeel.eye.downed : eyeHeight(CONTENT, me));
     const under = tiles.ground(me.pos.x, me.pos.y) < wl && eye < wl ? Math.min(1, (wl - eye) * 2) : 0;
     const open = this.e.ctx.sampleRate / 2;
     const asleep = !!me.player?.rest;

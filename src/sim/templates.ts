@@ -104,7 +104,10 @@ export function startKit(content: Content, e: Entity, making?: Making): void {
       e.actor.sheet.mana = e.actor.sheet.maxMana;
     }
   }
-  if (making && e.player) e.player.look = cleanLook(mk, making.look);
+  if (making && e.player) {
+    e.player.look = cleanLook(mk, making.look);
+    if (e.actor) e.actor.sheet.build = e.player.look.wide;
+  }
   for (const id of armour ? [...armour.worn, ...mk.wornToo] : st.worn) {
     const region = itemDef(content, id)?.armour?.region;
     // Each traveller's own cut (gear make): two in the same kit are not one to look at, nor to whoever is after one of them.

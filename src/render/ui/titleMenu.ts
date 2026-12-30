@@ -1,8 +1,8 @@
 // The title screen: name, which save slot, new journey or continue, host or join a friend, and the key list.
-import type { Entity, Making } from '../../types';
+import type { Making } from '../../types';
 import type { MenuAction } from './uiTypes';
 import { esc } from './pieces';
-import { buildMaking } from './making';
+import { buildMaking, type MakingCalls } from './making/making';
 
 /** The key list under the menu, one line each (markup: keys in kbd tags). */
 const KEYS: readonly string[] = [
@@ -31,7 +31,7 @@ function pickedSlot(n: number): number {
 }
 
 /** Fills the title menu panel and wires its buttons. `slots`: each save slot's line, null where empty. */
-export function buildTitleMenu(menuEl: HTMLElement, slots: readonly (string | null)[], openSettings: () => void, onMenu: (a: MenuAction, name: string, code: string, making?: Making) => void, preview: (m: Making) => Entity, typed?: { name: string; code: string }): void {
+export function buildTitleMenu(menuEl: HTMLElement, slots: readonly (string | null)[], openSettings: () => void, onMenu: (a: MenuAction, name: string, code: string, making?: Making) => void, calls: MakingCalls, typed?: { name: string; code: string }): void {
   const params = new URLSearchParams(location.search);
   const code = typed?.code ?? params.get('join') ?? '';
   const picked = pickedSlot(slots.length);
@@ -59,7 +59,7 @@ export function buildTitleMenu(menuEl: HTMLElement, slots: readonly (string | nu
       /* storage may be blocked */
     }
     const field = (id: string): string => menuEl.querySelector<HTMLInputElement>(id)?.value ?? '';
-    buildTitleMenu(menuEl, slots, openSettings, onMenu, preview, { name: field('#ng-name'), code: field('#ng-code') });
+    buildTitleMenu(menuEl, slots, openSettings, onMenu, calls, { name: field('#ng-name'), code: field('#ng-code') });
   }));
   menuEl.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
     b.addEventListener('click', () => {
@@ -83,7 +83,7 @@ export function buildTitleMenu(menuEl: HTMLElement, slots: readonly (string | nu
       }
       // A new traveller is made first; continuing goes straight on.
       if (a === 'continue') onMenu(a, name, c);
-      else buildMaking(menuEl, name, preview, (m) => (m ? onMenu(a, name, c, m) : buildTitleMenu(menuEl, slots, openSettings, onMenu, preview, { name, code: c })));
+      else buildMaking(menuEl, name, calls, (m) => (m ? onMenu(a, name, c, m) : buildTitleMenu(menuEl, slots, openSettings, onMenu, calls, { name, code: c })));
     });
   });
 }
