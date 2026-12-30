@@ -96,6 +96,8 @@ export function called(ctx: SimContext, o: Creature, ev: SimEvent): boolean {
   };
   if (ev.type === 'mood') {
     if (by.faction !== o.faction) return false;
+    // One lying in wait stays down.
+    if (o.ai.lurk) return true;
     const foe = ev.at !== undefined ? ctx.state.entities.get(ev.at) : undefined;
     if (fighting(o)) answers(ctx, o);
     else if (foe && Math.hypot(ev.x - o.pos.x, ev.y - o.pos.y) <= ctx.content.rules.temper.cry.call) come(foe.pos.x, foe.pos.y);

@@ -152,7 +152,7 @@ export const HAND_DEEDS: Readonly<Record<HandDeedId, HandDeedDef>> = {
   },
   // A horn swung up from the hip to the mouth, held there while it sounds, the head going back under it.
   blow: {
-    keys: [to(0.4, [-0.05, -0.09, 0.27], 'hold', 'grip', STOP), to(0.12, [-0.045, -0.075, 0.25], 'hold', 'grip'), to(0.95, [-0.045, -0.055, 0.27], 'hold', 'grip'), to(0.2, [-0.06, -0.1, 0.3], 'hold', 'grip'), to(0.35, HOME, 'hold', 'grip')],
+    keys: [to(0.22, [-0.05, -0.09, 0.27], 'hold', 'grip', STOP), to(0.3, [-0.045, -0.075, 0.25], 'hold', 'grip'), to(0.95, [-0.045, -0.055, 0.27], 'hold', 'grip'), to(0.2, [-0.06, -0.1, 0.3], 'hold', 'grip'), to(0.35, HOME, 'hold', 'grip')],
     item: 'keeps',
     lean: 0.25,
     lurch: { ahead: -0.03, down: -0.02, look: 0, roll: 0.006, tug: 0.12 },
