@@ -2,6 +2,7 @@
 import { HABIT_FEATURES, HABITS } from '../../content/habits';
 import { type ArtDef, type ArtPart, type HabitRule, type PartKind, WILD_AXES, type WildAxis, type WildPlace } from '../../types';
 import { rhash } from '../color';
+import type { Solid } from './artGrow';
 
 /** One step along each axis: -1 its low end, 0 halfway, 1 its high end. */
 export type Habit = Readonly<Record<WildAxis, -1 | 0 | 1>>;
@@ -71,4 +72,18 @@ export function growthOf(h: Habit, of: PartKind): Growth {
 export function likelier(h: Habit | undefined, feature: string): number {
   const by = h && HABIT_FEATURES[feature];
   return by ? WILD_AXES.reduce((k, axis) => k * at(by[axis], h[axis]), 1) : 1;
+}
+
+/** No leaves lie on or under the ground: those of a tree end this high (m; of a low thing this share of its height), where beasts reach. */
+const BROWSE = { most: 0.7, share: 0.12 } as const;
+export function browse(solids: Solid[]): void {
+  const clear = Math.min(BROWSE.most, BROWSE.share * Math.max(...solids.map((s) => s.c[1])));
+  for (const s of solids) {
+    if (s.surface !== 'leaves') continue;
+    const down = -(s.a[4] ?? 1);
+    // What hangs is bitten off, down to a fifth of it; the rest is held higher.
+    if (s.shape === 'cone' && down > 0) s.size = [s.size[0], Math.min(s.size[1], Math.max(s.size[1] * 0.2, (s.c[1] - clear) / down)), s.size[2]];
+    const under = s.shape === 'cone' ? s.size[1] * Math.max(0, down) : Math.hypot((s.a[3] ?? 0) * s.size[0], (s.a[4] ?? 1) * s.size[1], (s.a[5] ?? 0) * s.size[2]);
+    s.c = [s.c[0], Math.max(s.c[1], clear + under), s.c[2]];
+  }
 }

@@ -5,7 +5,7 @@ import { SLOT_SURFACE } from '../../content/spriteLooks';
 import { regionColours } from '../palette';
 import { inkRow } from '../spriteInk';
 import { type Curve, curveOf } from './bodyCurve';
-import { type Growth, type Habit, growthOf, kindOf, likelier } from './wildHabit';
+import { browse, type Growth, type Habit, growthOf, kindOf, likelier } from './wildHabit';
 import { IDENT, type M3, mul, rollM, tiltM, yawM } from './bodyMath';
 
 /**
@@ -348,6 +348,7 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef, habit?: Ha
       s.a = mul(tiltM(at), s.a);
     }
   }
+  if (habit) browse(solids);
   for (const s of solids) s.rest = { c: s.c, a: s.a, salt: seed % 61 };
   return { solids, joints, features: [...has].sort() };
 }

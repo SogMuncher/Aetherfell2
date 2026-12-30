@@ -5,7 +5,7 @@ import type { ArtDef, WildPlace } from '../src/types';
 import { assemble } from '../src/render/entities/assembler';
 import { solidBox } from '../src/render/entities/posing';
 import { builtOf, POINT_BYTES } from '../src/render/entities/bodyPoints';
-import { STAND, wildVariant, wildYaw } from '../src/render/entities/wildHabit';
+import { habitOf, STAND, wildVariant, wildYaw } from '../src/render/entities/wildHabit';
 import { FLORA_RANGE } from '../src/render/raycaster/tileBillboards';
 import { check, failures, world } from './smokeKit';
 
@@ -49,6 +49,19 @@ for (const id of ['oak', 'pine', 'birch', 'willow', 'deadTree']) {
   check(`${id}: however slim, its trunk is whole from its foot to over your head`, holes === 0, `${holes} rows missing in 18`);
 }
 const windy = wildVariant(form, 5, 5, { age: 0.5, room: 0.5, hard: 1, lee: 2 });
+for (const id of ['oak', 'birch', 'willow']) {
+  const def = CONTENT.art[id] as ArtDef;
+  let [low, crowded, most] = [9, 0, 0];
+  for (let habit = 0; habit < 27; habit++) {
+    const v = habit * STAND.seeds + habit * 37;
+    const { data, n, cell, at } = builtOf(assemble(id, def, v), 12);
+    most = Math.max(most, n);
+    if (habitOf(v).room < 0) crowded = Math.max(crowded, n);
+    for (let k = 0; k < n; k++) if ((data[k * POINT_BYTES + 11] ?? 0) & 1) low = Math.min(low, (data[k * POINT_BYTES + 1] ?? 0) * cell + at[1]);
+  }
+  check(`${id}: wherever it grows, its leaves end above the grass`, low > 0.15, `lowest ${m(low)}`);
+  check('  ... and it is few enough pixels to draw a wood of, fewest where they crowd', crowded < 12000 && most < 20000, `${crowded} crowded, ${most} at most`);
+}
 check('what the wind has swept lies to its lee', [0, 0.5, 1].every((any) => Math.abs(wildYaw(windy, any, 2) - 2) <= STAND.lee + 1e-9));
 
 // A walk through the world: what stands within sight, and what the whole land holds.
