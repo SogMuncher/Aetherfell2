@@ -1,5 +1,6 @@
 import type { RulesDef } from '../types';
 import { FISHING } from './fish';
+import { TEMPER } from './temper';
 
 /**
  * World-wide rules that are not one definition: how bodies react to heat, water and cold, how
@@ -184,7 +185,9 @@ export const RULES: RulesDef = {
   awake: 200,
   lod: { pace: [[32, 1], [64, 2], [120, 4], [200, 8]], rest: 8, paths: 2000 },
   crafts: { dock: { x: -60000, y: -60000, z: 64 }, spacing: 48, row: 32 },
-  coop: { timeout: 20, loadGrace: 60, joinWait: 30, retries: 8, foresee: ['swing', 'charge', 'footstep', 'jump', 'land', 'glide', 'strike', 'hit'], behind: 3, share: 30 },
+  coop: { timeout: 20, loadGrace: 60, joinWait: 30, retries: 8, foresee: ['swing', 'charge', 'footstep', 'jump', 'land', 'glide', 'strike', 'hit'],
+    hands: ['handled', 'equip', 'armour', 'pickup', 'notice', 'thrown', 'loose', 'lodge', 'chant', 'fizzle', 'spellCast', 'spellBeam', 'spellBurst', 'spellPrepared', 'runeLinked', 'bookRaised', 'bookShut', 'consumed', 'doorToggled', 'doorJammed', 'locked', 'unlocked', 'storeOpened', 'containerOpened'],
+    behind: 3, share: 30 },
   day: { minutes: 16, sunrise: 0.25, nightFrom: 0.8, nightUntil: 0.23, morningUntil: 0.45, afternoonUntil: 0.7 },
   // Folk with no routine of their own: out and about by day, the tavern or home of an evening, in out of the rain.
   routine: { night: ['home'], morning: ['square', 'marketHall', 'edge'], afternoon: ['square', 'marketHall', 'tavern', 'cathedral', 'edge'], evening: ['tavern', 'square', 'cathedral', 'home'], rain: ['home', 'tavern', 'marketHall'] },
@@ -206,9 +209,10 @@ export const RULES: RulesDef = {
   burden: { pace: 0.5, swim: 2, rest: 0.8, swing: 0.4, most: 0.6 },
   conduct: { shock: { reach: 4, keep: 0.6, jumps: 3, look: 'lightning' } },
   pace: { aged: 0.72, swim: 0.5, guard: 0.5, over: 0.55, held: 0.25, athletics: 0.03, crouch: 0.45, channel: 0.6, draw: 0.8 },
+  temper: TEMPER,
   senses: {
     voice: { calls: ['Over here!', 'Psst! This way!', 'Hey! You there!', 'Help! Somebody!', 'Look what I found!', 'Come and see this!', 'Who left this here?'], again: 3 },
-    loud: { hit: 28, impact: 18, strike: 20, swing: 16, thunder: 40, spellBurst: 30, spellCast: 16, chant: 11, growl: 22, death: 24, trapSprung: 20, switched: 14, shatter: 22, ignited: 16, tileBroken: 16, propBroken: 18, footstep: 6, runeLinked: 7, bookRaised: 5, bookShut: 9, rung: 60, tune: 20, voiceThrown: 28, living: 9 },
+    loud: { hit: 28, impact: 18, strike: 20, swing: 16, thunder: 40, spellBurst: 30, spellCast: 16, chant: 11, growl: 22, death: 24, trapSprung: 20, switched: 14, shatter: 22, ignited: 16, tileBroken: 16, propBroken: 18, footstep: 6, runeLinked: 7, bookRaised: 5, bookShut: 9, rung: 60, horn: 90, tune: 20, voiceThrown: 28, living: 9 },
     step: { pace: 4, worn: 0.025, most: 18, ground: { stone: 1.3, wood: 1.25, metal: 1.4, water: 1.3, soft: 0.6, sand: 0.7, snow: 0.5, ice: 1.1, glass: 1.3 }, crouch: 0.5 },
     crouch: 0.5,
     lightReach: 12,

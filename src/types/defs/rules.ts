@@ -16,6 +16,7 @@ import type { LifeRules, TravelRules } from './needs';
 import type { ReactionDef, SwingDef, TouchDef } from './swingRules';
 import type { CarryRules, CraftRules, GatherRules } from './recipes';
 import type { HerdRules, PaceRules, SenseRules } from './senseRules';
+import type { TemperRules } from './temper';
 import type { RuneRingRules } from './magic';
 
 export type { ReactionDef, SwingDef, TouchDef } from './swingRules';
@@ -219,6 +220,8 @@ export interface RulesDef {
     timeout: number; loadGrace: number; joinWait: number; retries: number;
     /** Event kinds a guest makes for its own traveller at once (the host's copies of them are dropped). */
     foresee: readonly string[];
+    /** Event kinds of our own hands made at once too: the host's copy is dropped only when it matches one already shown. */
+    hands: readonly string[];
     /** Ticks others are drawn behind the host's newest word, so an update is always on hand to move towards. */
     behind: number;
     /** Travellers within this many metres of a quest giver share its silver evenly (whoever hands it in gets what is left over). */
@@ -303,6 +306,8 @@ export interface RulesDef {
   /** Harm of these kinds runs on from a body that conducts (wet, metal-clad) to others within `reach` m: `keep` of it, at most `jumps` bodies, drawn as `look` (a spell id). */
   conduct: Partial<Record<DamageKind, { reach: number; keep: number; jumps: number; look: SpellId }>>;
   senses: SenseRules;
+  /** What a change of mind lets out, war cries and war horns (sim/ai/temper.ts, sim/rally.ts). */
+  temper: TemperRules;
   ring: RuneRingRules;
   /** The runebook's list of spells cast lately: `first` of them at the first level of evocation, `perLevel` more a level, never over `most`. */
   recent: { first: number; perLevel: number; most: number };
