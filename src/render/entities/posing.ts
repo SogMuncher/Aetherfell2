@@ -227,8 +227,9 @@ export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def' | 'm
   }
   const rise = post?.rise ? numAt(post.rise, pu, loop) : 0;
   if (footed && free) {
+    // By the feet, never by a long blade dipping past them: that would hoist the whole body.
     let low = Infinity;
-    for (const s of out) low = Math.min(low, s.c[1] + extentMin(s, 1));
+    for (const s of out) if (!s.card) low = Math.min(low, s.c[1] + extentMin(s, 1));
     for (const s of out) s.c[1] -= low;
   } else if (base === 'down' || rise) {
     // Down on the ground: kneeling, sitting or lying, whatever the size of the body, it neither hovers nor sinks in.

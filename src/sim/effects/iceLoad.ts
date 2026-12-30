@@ -1,6 +1,6 @@
 // Weight on the season's ice: what bears too much groans, cracks and gives way, and whoever stood there is in the water
 import { type Entity, GROUND_Z, type SimContext, Tile } from '../../types';
-import { bodyLoad, iceBears, thingDef } from '../../content';
+import { bodyLoad, bodyOf, iceBears, thingDef } from '../../content';
 
 /** Every body on the ice weighs on it with all it carries; one that lingers on thin ice wears it through, one that hurries on may get across. */
 export function bearIce(ctx: SimContext): void {
@@ -21,7 +21,7 @@ function weigh(ctx: SimContext, e: Entity): void {
   if (d.body.ghost || d.mote) return;
   const rule = content.rules.ice;
   const held = e.actor?.holding != null ? state.entities.get(e.actor.holding) : undefined;
-  const load = (d.body.mass + bodyLoad(content, e, held ? thingDef(content, held.def) : null)) * (e.actor?.crouch ? rule.low : 1);
+  const load = (bodyOf(content, state.tick, e, d).mass + bodyLoad(content, e, held ? thingDef(content, held.def) : null)) * (e.actor?.crouch ? rule.low : 1);
   const strain = load / Math.max(1e-6, iceBears(content, ice));
   if (strain < rule.groans) return;
   if (strain < 1) {

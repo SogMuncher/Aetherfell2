@@ -146,6 +146,8 @@ export class ArtBank {
   readonly banded: boolean;
   /** How many look-down views it has (1 = level only). */
   readonly bands: number;
+  /** Its pictures may take their time (scenery nobody waits for): they are never painted here, holding up the frame. */
+  patient = false;
   /** The last picture asked for was a stand-in (painting time ran out): ask again next frame. */
   stoodIn = false;
 
@@ -193,7 +195,7 @@ export class ArtBank {
     const waited = away ? now - (this.asked.get(key) ?? now) : Infinity;
     if (spent || waited < LATEST) {
       this.stoodIn = true;
-      const s = this.standIn(pose, a, f, d, lean, tk, nf, side) ?? (away && (spent || waited < LATE) ? this.nearestSide(side) ?? NOT_YET : undefined);
+      const s = this.standIn(pose, a, f, d, lean, tk, nf, side) ?? (away && (spent || waited < LATE || this.patient) ? this.nearestSide(side) ?? NOT_YET : undefined);
       if (s) return s;
     }
     this.stoodIn = false;

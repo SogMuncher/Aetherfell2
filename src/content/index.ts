@@ -113,7 +113,7 @@ export type { DayPart } from './day';
 export { hauntNow } from './routine';
 export { bloodOf, bloodOn, coloursOf, forWho, lookFeel, looksLike, looksOf, lookWords, marksOf, stainOn } from './seenLook';
 export { fromAfar, paysIn, rackOf, wardOf, waysBy, waysOf, worthIn, yieldsOf } from './folkways';
-export { bodyHeight, bodyOf, grownBy, isYoung, errandRealm, growNeeds, lasting, needSpot, pickErrand, pressing, ticksPerHour, tooFull, wantOf } from './needs';
+export { bodyHeight, bodyOf, eyeHeight, grownBy, isYoung, errandRealm, growNeeds, lasting, needSpot, pickErrand, pressing, ticksPerHour, tooFull, wantOf } from './needs';
 
 export { composeSpell, spellFor, spellKey } from './spellcraft';
 export { castBeats, castManner, castPose, castProgress, gestureOf, looseTime } from './casting';

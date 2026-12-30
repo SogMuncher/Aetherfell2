@@ -41,6 +41,8 @@ export interface Sheet {
   /** Spells a brain picks from to prepare (when and how readily); players prepare theirs in the runebook. */
   spells?: SpellHabit[];
   stats: Stats;
+  /** How broad the body is (1 = middling; travellers, as they were made): a broad one carries more and walks slower. */
+  build?: number;
   skills: Record<SkillId, Skill>;
   /** How pressing each need is (0..1, content/needs.ts); travellers have some only while the world's needs switch is on. */
   needs?: Record<string, number>;

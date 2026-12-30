@@ -140,9 +140,9 @@ export function wornWeight(c: ItemContent, worn: Readonly<Record<BodyRegionId, I
 }
 
 /** The load (kg) you carry before you slow down: the one rule the sim moves you by and the windows show. */
-export function carryLimit(c: ItemContent, sheet: { stats: { might: number }; skills: { labour: { level: number } } }): number {
+export function carryLimit(c: ItemContent, sheet: { stats: { might: number }; skills: { labour: { level: number } }; build?: number }): number {
   const cr = c.rules.carry;
-  return cr.base + sheet.stats.might * cr.perMight + (sheet.skills.labour.level - 1) * cr.perLabour;
+  return (cr.base + sheet.stats.might * cr.perMight + (sheet.skills.labour.level - 1) * cr.perLabour) * (1 + ((sheet.build ?? 1) - 1) * cr.perBuild);
 }
 
 /** The item after taking `n` blows, or null when that breaks it. */

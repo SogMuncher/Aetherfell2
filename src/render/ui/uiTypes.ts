@@ -1,5 +1,5 @@
 // The UI's shapes: what the title menu can ask for, the callbacks GameUI calls out with, and what it is given each frame.
-import type { BagPlace, BodyRegionId, CheatValue, Entity, ItemId, ItemStack, Making, NetStatus, SimState, ThrowAim } from '../../types';
+import type { BagPlace, BodyRegionId, CheatValue, Entity, HandAct, ItemId, ItemStack, Making, NetStatus, SimState, ThrowAim } from '../../types';
 import type { Projection } from '../raycaster/camera';
 import type { MiniLabel } from '../miniMap';
 
@@ -8,7 +8,7 @@ export type MenuAction = 'solo' | 'host' | 'join' | 'continue';
 export interface UiCallbacks {
   use(id: ItemId): void;
   /** Your hands at something no rule of the world hears of: a window opened or shut, goods laid on the table. */
-  hands(act: 'lay' | 'take' | 'bag' | 'paper' | 'press', item?: ItemId): void;
+  hands(act: HandAct, item?: ItemId): void;
   drop(id: ItemId): void;
   /** The bag: an item let go over the view, to be thrown toward that point. */
   throwItem(aim: ThrowAim): void;
@@ -31,6 +31,8 @@ export interface UiCallbacks {
   menu(action: MenuAction, name: string, code: string, making?: Making): void;
   /** The making screen: a traveller as the sim would make them, to show turning. */
   preview(making: Making): Entity;
+  /** The making screen opened: the game may be heard from here on. */
+  wake(): void;
   /** Settings menu, Debug cheats: ask for a cheat (the host's sim decides). */
   cheat(id: string, value: CheatValue): void;
 }
