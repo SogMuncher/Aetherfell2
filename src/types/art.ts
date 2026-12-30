@@ -161,6 +161,19 @@ export interface GaitDef {
   sway?: number;
 }
 
+/** What a place does to what grows there: how old it is, how much room it has, how hard the ground and the wind are on it. */
+export const WILD_AXES = ['age', 'room', 'hard'] as const;
+export type WildAxis = (typeof WILD_AXES)[number];
+/** A place, 0..1 along each axis, and the way (radians) its winds blow to. */
+export type WildPlace = Readonly<Record<WildAxis, number>> & { readonly lee: number };
+/** What a grown part is, by what it is made of and where it grows. */
+export type PartKind = 'trunk' | 'bough' | 'leaf' | 'stalk' | 'stone';
+/** What one axis does to one kind of part: how many times as long, thick, many... at its low and its high end. `low`: how low on their trunk boughs start; `sweep`: how far (degrees) the wind bows the whole of it. */
+export interface HabitRule extends Partial<Record<'long' | 'thick' | 'count' | 'lean' | 'spread' | 'raise' | 'low' | 'bend' | 'links' | 'sweep', readonly [low: number, high: number]>> {
+  by: WildAxis;
+  of: PartKind;
+}
+
 export interface ArtDef {
   /** Item pieces drawn in their own units: the thing's true longest side in metres (its loose sprite on the ground is drawn that big). */
   metres?: number;
@@ -183,6 +196,8 @@ export interface ArtDef {
   parts: readonly ArtPart[];
   /** How many different shapes are built (default 6). Each placed thing is one of them, in its own colours. */
   variants?: number;
+  /** It grows or weathers in the wild: every stand of them has shapes of its own, which answer their place along these axes (content/habits.ts). */
+  wild?: readonly WildAxis[];
   /** Sides it is drawn from (1..16): default 8, or 16 for a still thing standing in the world; 1 for things that look the same from everywhere. */
   views?: number;
   /** Still things standing in the world: how many of the look-down views (LOW_VIEW.bands, 1..4, default all) it has; 1 keeps it level. */

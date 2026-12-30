@@ -176,7 +176,7 @@ export class GpuBodyPoints {
   drawn = 0;
   draws = 0;
 
-  private readonly cover: GpuCover;
+  readonly cover: GpuCover;
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.cover = new GpuCover(gl);

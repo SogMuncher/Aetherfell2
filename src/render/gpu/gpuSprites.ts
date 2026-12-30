@@ -48,7 +48,7 @@ interface Band {
   held: { s: Sprite; coded: boolean; slot: Slot }[];
 }
 
-const UNIFORMS = ['uAtlas', 'uPal', 'uShape', 'uVP', 'uRight', 'uEye', 'uFog', 'uFogDist', 'uSway'] as const;
+const UNIFORMS = ['uAtlas', 'uPal', 'uShape', 'uVP', 'uRight', 'uEye', 'uFog', 'uFogDist', 'uSway', 'uCover'] as const;
 
 export class GpuSprites {
   private readonly prog: WebGLProgram;
@@ -77,6 +77,8 @@ export class GpuSprites {
   readonly points: GpuBodyPoints;
   /** Billboards drawn in the last frame. */
   drawn = 0;
+  /** What this frame draws into, kept from `drawSolid` for the cards. */
+  private before: Drawn | null = null;
   /** Last frame's billboards as shadow casters: per billboard x,y,z, atlas rect, size, flip, shade (see `draw`), and the atlas. */
   get casters(): { data: Float32Array; count: number; stride: number; atlas: WebGLTexture; pal: WebGLTexture } {
     return { data: this.data, count: this.drawn, stride: STRIDE, atlas: this.atlas, pal: this.pal };
@@ -292,6 +294,7 @@ export class GpuSprites {
     gl.bindTexture(gl.TEXTURE_2D, this.pal);
     gl.activeTexture(gl.TEXTURE0);
     this.points.draw(vp, cam, eye, env, sway, drawn, give);
+    this.before = drawn;
   }
 
   /** The cards themselves, after `drawSolid`. */
@@ -301,7 +304,9 @@ export class GpuSprites {
     if (count === 0) return;
     // Asked at the first draw: before the program is built it would wait for it.
     const u = (this.u ??= Object.fromEntries(UNIFORMS.map((n) => [n, loc(gl, this.prog, n)])) as NonNullable<typeof this.u>);
+    if (this.before) this.points.cover.take(this.before, 3);
     gl.useProgram(this.prog);
+    gl.uniform1i(u.uCover, 3);
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, count * STRIDE);

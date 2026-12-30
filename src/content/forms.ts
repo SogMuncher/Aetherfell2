@@ -40,6 +40,17 @@ function twigs(count: Span, thick: Span, long: Span): ArtPart {
   return { shape: 'cone', on: 'along', along: [0.35, 1], count, size: [thick, long, 0], lean: [25, 55], color: 'bark', surface: 'bark' };
 }
 
+/** What the years leave on a trunk: dead boughs, moss at its shady foot, shelves of fungus. */
+function years(of: { moss?: boolean; fungus?: boolean } = {}): ArtPart[] {
+  return [
+    { shape: 'cone', feature: 'snag', on: 'along', along: [0.35, 0.95], count: [1, 3], size: [[0.06, 0.1], [0.7, 1.5], 0], lean: [50, 92], color: 'bark', surface: 'bark', children: [twigs([0, 2], [0.04, 0.06], [0.4, 0.8])] },
+    ...(of.moss ? [{ shape: 'ball', feature: 'moss', on: 'foot', count: [2, 4], raise: [0.15, 1.1], spread: [0.16, 0.3], size: [[0.12, 0.22], [0.2, 0.42], 0], color: 'moss', surface: 'fur' } as const] : []),
+    ...(of.fungus ? [{ shape: 'ball', feature: 'fungus', on: 'along', along: [0.15, 0.6], count: [2, 5], size: [[0.15, 0.22], 0.06, 0], spread: [0.22, 0.32], color: 'fungus', shade: 0.12 } as const] : []),
+  ];
+}
+const MOSS = ['@moss'];
+const FUNGUS = ['#c8b090', '#a87a4a', '#d8c8a8'];
+
 /** A pile of stones (a cairn, the stones round a well, rubble), each one tipped its own way. */
 export function stones(count: [number, number], size: [number, number], spread: [number, number], color = 'stone'): ArtPart {
   return { shape: 'box', count, size: [size, [size[0] * 0.6, size[1] * 0.7], [size[0] * 0.8, size[1]]], spread, lean: [0, 35], lift: -0.05, color, surface: 'stone', shade: 0.1 };
@@ -54,10 +65,11 @@ export const STONE_GREY = ['@stone'];
 export const FORMS: Record<ArtId, ArtDef> = {
   /** Broad oak: a crooked trunk, a few big limbs with clumps of leaves, sometimes apples. */
   oak: {
+    wild: ['age', 'room', 'hard'],
     ppm: 8,
-    colors: { bark: BARK_BROWN, leaf: LEAF_GREEN, fruit: ['#b03a2a', '#c8962a'] },
+    colors: { bark: BARK_BROWN, leaf: LEAF_GREEN, fruit: ['#b03a2a', '#c8962a'], moss: MOSS, fungus: FUNGUS },
     turns: { leaf: 'broadleaf', fruit: 'fruit' },
-    features: { fruit: 0.2 },
+    features: { fruit: 0.2, snag: 0.25, moss: 0.35, fungus: 0.15 },
     vary: 0.15,
     variants: 8,
     // Round crowns: 8 sides turn smoothly enough, and keep a forest's pictures within the atlas; looked down on from all heights.
@@ -85,11 +97,13 @@ export const FORMS: Record<ArtId, ArtDef> = {
           ],
         },
         clumps([3, 5], [1.4, 1.9], [0.5, 1.4], [-1.3, -0.5]),
+        ...years({ moss: true, fungus: true }),
       ],
     }),
   },
   /** Fir: a short bare trunk under a stack of shrinking needle tiers. */
   pine: {
+    wild: ['age', 'room', 'hard'],
     still: true,
     ppm: 8,
     colors: { bark: ['#4a3524', '#56402a'], needle: ['#2f5a3e', '#2a5238', '#355f44', '#2c4f3a', '#3a6046'] },
@@ -98,8 +112,9 @@ export const FORMS: Record<ArtId, ArtDef> = {
     variants: 8,
     // Round crowns: 8 sides turn smoothly enough, and keep a forest's pictures within the atlas; looked down on from all heights.
     views: 8,
+    features: { snag: 0.35 },
     parts: [
-      { shape: 'cone', size: [[0.18, 0.26], [2.2, 2.8], 0], color: 'bark', surface: 'bark', lift: -0.1 },
+      { shape: 'cone', size: [[0.18, 0.26], [2.2, 2.8], 0], color: 'bark', surface: 'bark', lift: -0.1, children: years() },
       {
         shape: 'cone',
         raise: [1.0, 1.4],
@@ -113,9 +128,11 @@ export const FORMS: Record<ArtId, ArtDef> = {
   },
   /** Birch: a slender pale trunk with dark marks and small, light leaf clumps up high. */
   birch: {
+    wild: ['age', 'room', 'hard'],
     still: true,
     ppm: 8,
-    colors: { bark: ['#ddd8cc', '#e8e4da', '#cfc9bc'], leaf: ['#7aa040', '#86a84a', '#6e9a3e', '#a8a83a'] },
+    colors: { bark: ['#ddd8cc', '#e8e4da', '#cfc9bc'], leaf: ['#7aa040', '#86a84a', '#6e9a3e', '#a8a83a'], fungus: FUNGUS },
+    features: { snag: 0.2, fungus: 0.2 },
     turns: { leaf: 'paleleaf' },
     vary: 0.15,
     variants: 8,
@@ -139,14 +156,17 @@ export const FORMS: Record<ArtId, ArtDef> = {
           children: [clumps([2, 3], [0.6, 0.95], [0.1, 0.5], [-0.6, 0]), twigs([2, 4], [0.04, 0.05], [0.5, 0.9])],
         },
         clumps([2, 4], [0.9, 1.2], [0.2, 0.7], [-0.9, -0.2]),
+        ...years({ fungus: true }),
       ],
     }),
   },
   /** Willow: a thick, short trunk under a wide crown whose long strands hang down to the water. */
   willow: {
+    wild: ['age', 'room'],
     still: true,
     ppm: 8,
-    colors: { bark: ['#5a4a36', '#4e4232'], leaf: ['#6e9a48', '#7aa452', '#648e44'] },
+    colors: { bark: ['#5a4a36', '#4e4232'], leaf: ['#6e9a48', '#7aa452', '#648e44'], moss: MOSS },
+    features: { snag: 0.2, moss: 0.5 },
     turns: { leaf: 'willow' },
     vary: 0.12,
     variants: 6,
@@ -159,6 +179,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
       bend: [8, 18],
       children: [
         clumps([4, 6], [1.4, 1.9], [0.5, 1.6], [-0.6, 0]),
+        ...years({ moss: true }),
         // Limbs under the leaves, their long withies hanging: all that is left of the crown in winter.
         { shape: 'cone', count: [5, 7], size: [[0.1, 0.14], [1.5, 2.2], 0], lean: [35, 70], lift: -0.3, color: 'bark', surface: 'bark', children: [{ shape: 'cone', on: 'along', along: [0.5, 1], count: [3, 5], size: [[0.04, 0.06], [1.4, 2.2], 0], lean: [95, 125], color: 'bark', surface: 'bark' }] },
         { shape: 'cone', count: [14, 20], size: [[0.18, 0.3], [2.4, 3.6], 0], spread: [0.8, 2.3], lean: [170, 178], raise: [0.6, 1.0], color: 'leaf', surface: 'leaves', shade: 0.1 },
@@ -167,6 +188,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
   },
   /** What fire leaves of a tree: a blackened trunk and a few stubby limbs. */
   charredTrunk: {
+    wild: ['age', 'room', 'hard'],
     still: true,
     ppm: 8,
     colors: { bark: ['#2a2422', '#332a26', '#241f1e'] },
@@ -184,6 +206,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
   },
   /** A dead, silvered tree with bare forking branches. */
   deadTree: {
+    wild: ['age', 'room'],
     still: true,
     ppm: 8,
     colors: { bark: ['#8a8278', '#7a7268', '#958c80'] },

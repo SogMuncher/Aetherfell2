@@ -52,9 +52,11 @@ export interface BodyPoints {
   top: number;
 }
 
-/** What painting needs beside: each pixel's colour as its first individual wears it. */
+/** What painting and `pointsOf` need beside: each pixel's colour as its first individual wears it, its cell, and how many cells there are each way. Its pixels are in no order and don't say yet which ways they are seen from. */
 interface Painted extends BodyPoints {
   px: Uint32Array;
+  cells: Int16Array;
+  size: readonly [number, number, number];
 }
 
 const h2 = (x: number, y: number, z: number, s: number): number => rhash(x + z * 157, y, s);
@@ -148,7 +150,7 @@ function depthIn(s: Solid, u: readonly [number, number, number], cell: number): 
   const r = Math.hypot(x, z);
   const across = Math.min(sx, sz);
   if (s.shape === 'cone') {
-    const wide = Math.max(1 - y, (POINTS.thin * cell) / across);
+    const wide = Math.max(1 - y, ((s.surface === 'bark' ? POINTS.pole : POINTS.thin) * cell) / across);
     (nrm[0] = x / sx), (nrm[1] = (1 - y) / sy), (nrm[2] = z / sz);
     return Math.min((wide - r) * across, y * sy + cell * 0.5, (1 - y) * sy + cell * 0.5);
   }
@@ -326,20 +328,9 @@ function build(all: readonly Solid[], ppm: number, top: number): Painted {
   const aoH = Math.min(0.3, Math.max(0.06, top * 0.18));
   const cells = new Int16Array(n * 3);
   outside.forEach((o, i) => cells.set([o % nx, Math.floor(o / nx) % ny, Math.floor(o / (nx * ny))], i * 3));
-  const seen = seenFrom(cells, nx, ny, nz);
-  // Leaves in order: every other cell each way (an eighth of all), then every other cell of a chequered space (half), then the rest, then those deep in the crown that few ways see.
-  const rank = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const o = outside[i] as number;
-    const [x, y, z] = [cells[i * 3] as number, cells[i * 3 + 1] as number, cells[i * 3 + 2] as number];
-    const deep = bits(seen[i * 2] as number) + bits(seen[i * 2 + 1] as number) < POINTS.inner * 64;
-    rank[i] = full[o] === 2 ? -1 : (deep ? 3 : (x + y + z) & 1 ? 2 : (x | y | z) & 1 ? 1 : 0) + rhash(o, 9, 216);
-  }
-  const line = [...rank.keys()].sort((a, b) => (rank[a] as number) - (rank[b] as number) || a - b);
   let reach = 0;
-  line.forEach((was, i) => {
-    const o = outside[was] as number;
-    const [x, y, z] = [cells[was * 3] as number, cells[was * 3 + 1] as number, cells[was * 3 + 2] as number];
+  outside.forEach((o, i) => {
+    const [x, y, z] = [cells[i * 3] as number, cells[i * 3 + 1] as number, cells[i * 3 + 2] as number];
     const p = (owner[o] as number) - 1;
     const s = parts[p] as Solid;
     const q = [at[0] + x * cell, at[1] + y * cell, at[2] + z * cell] as const;
@@ -380,7 +371,6 @@ function build(all: readonly Solid[], ppm: number, top: number): Painted {
     px[i] = inked(row[1] ?? 0, row[1 + INK.regions] ?? 0, row[1 + INK.regions * 2] ?? 0, k, spot.patch, spot.grime);
     const b = i * POINT_BYTES;
     (data[b] = x), (data[b + 1] = y), (data[b + 2] = z), (data[b + 3] = Math.round(open * 255));
-    ints.set(seen.subarray(was * 2, was * 2 + 2), i * INTS + 3);
     ints[i * INTS + 1] = s.region > 0 ? inkCode(s.region, k, spot.patch, spot.grime) : (px[i] as number) | 0xff000000;
     for (let c = 0; c < 3; c++) data[b + 8 + c] = Math.round((f[c]! / fl) * 127) & 255;
     data[b + 11] = (leaf ? 1 : 0) + (step.some((d) => !full[o + d] && !full[o - d]) || (leaf && (s.keep ?? 1) < 1) ? 2 : 0);
@@ -390,21 +380,41 @@ function build(all: readonly Solid[], ppm: number, top: number): Painted {
     (data[b + 20] = Math.round(255 * (1 - Math.exp(-loose)))), (data[b + 21] = Math.floor(bough * 256));
     reach = Math.max(reach, Math.hypot(q[0], q[2]));
   });
-  return { n, wood: n - leaves, data, cell, at, reach: reach + cell, top: box.max[1] + cell, px };
+  return { n, wood: n - leaves, data, cell, at, reach: reach + cell, top: box.max[1] + cell, px, cells, size: [nx, ny, nz] };
 }
 
 /** Kept for as long as its solids are: a thing's pictures are all painted from the one set. */
 const made = new WeakMap<object, Painted>();
-/** The pixels of `asm` (the same object each time). */
-export function pointsOf(asm: { solids: readonly Solid[]; ppm: number }, top: number): BodyPoints {
+export function builtOf(asm: { solids: readonly Solid[]; ppm: number }, top: number): Painted {
   let p = made.get(asm);
   if (!p) made.set(asm, (p = build(asm.solids, asm.ppm, top)));
   return p;
 }
 
+/** The pixels of `asm` to be drawn as they are, put in order. Most of the work is finding which ways each is seen from, so a thing only ever seen far off (`paintPoints`) goes without. */
+export function pointsOf(asm: { solids: readonly Solid[]; ppm: number }, top: number): BodyPoints {
+  const { n, wood, data, cell, at, reach, top: high, cells, size: [nx, ny, nz] } = builtOf(asm, top);
+  const seen = seenFrom(cells, nx, ny, nz);
+  // Leaves in order: every other cell each way (an eighth of all), then every other cell of a chequered space (half), then the rest, then those deep in the crown that few ways see.
+  const rank = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const [x, y, z] = [cells[i * 3] as number, cells[i * 3 + 1] as number, cells[i * 3 + 2] as number];
+    const deep = bits(seen[i * 2] as number) + bits(seen[i * 2 + 1] as number) < POINTS.inner * 64;
+    const leaf = ((data[i * POINT_BYTES + 11] as number) & 1) === 1;
+    rank[i] = leaf ? (deep ? 3 : (x + y + z) & 1 ? 2 : (x | y | z) & 1 ? 1 : 0) + rhash(x + nx * (y + ny * z), 9, 216) : -1;
+  }
+  const from = new Uint32Array(data.buffer);
+  const to = new Uint32Array(from.length);
+  [...rank.keys()].sort((a, b) => (rank[a] as number) - (rank[b] as number) || a - b).forEach((was, i) => {
+    to.set(from.subarray(was * INTS, (was + 1) * INTS), i * INTS);
+    to.set(seen.subarray(was * 2, was * 2 + 2), i * INTS + 3);
+  });
+  return { n, wood, data: new Uint8Array(to.buffer), cell, at, reach, top: high };
+}
+
 /** The picture of `asm` from one side (as `paintSolids` paints it, canvas and all), made of its pixels: far off it is the same thing. */
 export function paintPoints(asm: { solids: readonly Solid[]; ppm: number }, psi: number, hand: number, radius: number, top: number, lean: number): Sprite {
-  const p = pointsOf(asm, top) as Painted;
+  const p = builtOf(asm, top);
   const { ppm } = asm;
   const ca = Math.cos(lean);
   const sa = Math.sin(lean);

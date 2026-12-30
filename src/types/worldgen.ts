@@ -325,6 +325,11 @@ export interface WorldGenDef {
   readonly moisture: { readonly salt: number; readonly scale: number; readonly octaves: number };
   /** Warmth 0..1: a slow noise field stretched by `contrast` round `mid`, colder by `lapse` per metre of height (biomes' `warmer`/`colder`). */
   readonly heat: { readonly salt: number; readonly scale: number; readonly octaves: number; readonly contrast: number; readonly mid: number; readonly lapse: number };
+  /**
+   * What makes a spot good or bad to grow on (sim/world/wildPlace.ts): stands of one `age`, the lie of the wind (`lee`), from how high (m)
+   * and how dry (moisture) it is hard going, and between which shares of trees to a tile a wood is thick.
+   */
+  readonly wild: { readonly age: { readonly salt: number; readonly scale: number; readonly from: number; readonly to: number }; readonly lee: { readonly salt: number; readonly scale: number }; readonly high: readonly [number, number]; readonly dry: readonly [number, number]; readonly thick: readonly [number, number] };
   readonly woods: { readonly salt: number; readonly scale: number; readonly from: number; readonly to: number; readonly min: number; readonly gain: number };
   /**
    * Roads, paths and trails join the places of the world (see sim/world/roads.ts). Each place says which grade it keeps
