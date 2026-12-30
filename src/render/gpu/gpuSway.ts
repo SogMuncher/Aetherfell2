@@ -31,6 +31,32 @@ export class WindSway {
   }
 }
 
+const hash = (x: number, y: number): number => {
+  let h = Math.imul(x & 63, 1597334677) ^ Math.imul(y & 63, 3812015801);
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  return ((h ^ (h >>> 13)) & 65535) / 65535;
+};
+const noise = (x: number, y: number): number => {
+  const [i, j] = [Math.floor(x), Math.floor(y)];
+  let [u, v] = [x - i, y - j];
+  (u *= u * (3 - 2 * u)), (v *= v * (3 - 2 * v));
+  return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v;
+};
+/** `grassGust` (below) on this side: the same gust that lays the grass over at (x, y) shakes the boughs above it. */
+export function gustAt(wave: Float32Array, x: number, y: number): number {
+  const [dx, dy, k, run] = wave as unknown as [number, number, number, number];
+  if (k <= 0) return 0;
+  const { length, across } = SWAY.wave;
+  let u = (x * dx + y * dy) / length;
+  let v = ((y * dx - x * dy) * across) / length;
+  const [wu, wv] = [noise(u * 0.5 + 7, v * 0.5 + 7), noise(u * 0.5 + 23, v * 0.5 + 23)];
+  (u += (wu - 0.5) * 1.4), (v += (wv - 0.5) * 1.4);
+  const r = run / length;
+  const n = 0.55 * noise(u - r, v) + 0.3 * noise(u * 2.3 - 2 * r, v * 2.3 + 17) + 0.15 * noise(u * 4.7 - 5 * r, v * 4.7 + 41);
+  const t = Math.min(1, Math.max(0, (n - 0.42) / 0.38));
+  return (t * t * (3 - 2 * t) - 0.3) * k;
+}
+
 /** Vertex GLSL: `swayed(p, foot, sway, height, up)` bends a picture's corner `p` (`up` 0 at its foot, 1 at its top). */
 export const SWAY_VERTEX = `
 uniform vec4 uSway;

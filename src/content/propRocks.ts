@@ -17,3 +17,9 @@ export const PROP_ROCKS: readonly PropRockDef[] = [
  * and beat vary by `vary`. `wind`: how far a hung thing (`ThingDef.hangs`) swings at its foot in a wind of `full` m/s, `still` of that indoors and in a calm.
  */
 export const ROCK = { mass: 30, heavy: 0.3, hz: 4.2, vary: 0.35, most: 0.2, wind: 0.3, full: 12, still: 0.08 } as const;
+
+/**
+ * A blow on a plant or a tree that can sway: thrown `lean` of its height at the top at a sway of 1 (by its square root: an oak
+ * shudders, a bush is knocked aside), beating at `hz` for one a metre tall (a tall one slower), over in `beats` beats. `deep`: the blow stops at its face, what was struck stands this far on (m).
+ */
+export const STRUCK = { lean: 0.09, hz: 3.2, slow: 0.45, most: 1.4, beats: 3.6, deep: 0.15 } as const;

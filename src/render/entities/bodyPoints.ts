@@ -24,8 +24,11 @@ import type { Sprite } from './sprites';
  */
 const POINTS = { thin: 0.62, pole: 0.72, faces: 0.3, carve: 0.5, hollow: 0.42, gaps: 0.3, share: 0.34, slim: [1.6, 4], boughs: 0.45, eave: [2, 7, 0.65], turned: [0.6, 0.35, 0.3, 0.45], near: 2, wide: 5, over: [8, 15], dark: [0.55, 0.4, 0.4], least: 3, inner: 0.35, most: 250 } as const;
 
-/** Bytes a pixel takes: its cell (x forward, y up, z side) and openness; its colour (spriteInk.ts code, or plain with alpha 255); its facing (-127..127), and 1 for a leaf, plus 2 for one seen from behind too (nothing backs it: a twig, a lone leaf, a thinned crown); and the ways it can be seen from at all (`WAYS`), a bit each: the lower two heights, then the upper. */
-export const POINT_BYTES = 20;
+/** Bytes a pixel takes: its cell (x forward, y up, z side) and openness; its colour (spriteInk.ts code, or plain with alpha 255); its facing (-127..127), and 1 for a leaf, plus 2 for one seen from behind too (nothing backs it: a twig, a lone leaf, a thinned crown); and the ways it can be seen from at all (`WAYS`), a bit each: the lower two heights, then the upper; then how loosely it hangs (0 rigid .. 255 limp) and its bough's number (`Solid.limb`), and two to spare (a walking body's joints). */
+export const POINT_BYTES = 24;
+const INTS = POINT_BYTES / 4;
+/** Leaves hang looser by this much a metre out from the middle of what they grow on. */
+const RIM = 0.9;
 
 /**
  * The ways a pixel is looked at from outside: `round` it (from its thing's forward) times 4 in height (the line up to the eye; `up`:
@@ -377,10 +380,14 @@ function build(all: readonly Solid[], ppm: number, top: number): Painted {
     px[i] = inked(row[1] ?? 0, row[1 + INK.regions] ?? 0, row[1 + INK.regions * 2] ?? 0, k, spot.patch, spot.grime);
     const b = i * POINT_BYTES;
     (data[b] = x), (data[b + 1] = y), (data[b + 2] = z), (data[b + 3] = Math.round(open * 255));
-    ints.set(seen.subarray(was * 2, was * 2 + 2), i * 5 + 3);
-    ints[i * 5 + 1] = s.region > 0 ? inkCode(s.region, k, spot.patch, spot.grime) : (px[i] as number) | 0xff000000;
+    ints.set(seen.subarray(was * 2, was * 2 + 2), i * INTS + 3);
+    ints[i * INTS + 1] = s.region > 0 ? inkCode(s.region, k, spot.patch, spot.grime) : (px[i] as number) | 0xff000000;
     for (let c = 0; c < 3; c++) data[b + 8 + c] = Math.round((f[c]! / fl) * 127) & 255;
     data[b + 11] = (leaf ? 1 : 0) + (step.some((d) => !full[o + d] && !full[o - d]) || (leaf && (s.keep ?? 1) < 1) ? 2 : 0);
+    const along = s.shape === 'cone' ? u[1] : u[1] * 0.5 + 0.5;
+    const [foot, tip, bough] = s.limb ?? [0, 0, 0];
+    const loose = foot + (tip - foot) * Math.min(1, Math.max(0, along)) + (leaf ? RIM * Math.hypot(u[0] * s.size[0], s.shape === 'cone' ? 0 : u[1] * s.size[1], u[2] * s.size[2]) : 0);
+    (data[b + 20] = Math.round(255 * (1 - Math.exp(-loose)))), (data[b + 21] = Math.floor(bough * 256));
     reach = Math.max(reach, Math.hypot(q[0], q[2]));
   });
   return { n, wood: n - leaves, data, cell, at, reach: reach + cell, top: box.max[1] + cell, px };
@@ -429,7 +436,7 @@ export function paintPoints(asm: { solids: readonly Solid[]; ppm: number }, psi:
     const sj = h - base - (away * sa + y * ca) * ppm;
     const d = away * ca - y * sa + back;
     const f = facingBytes(n0 * rx + n2 * rz, nf * sa + n1 * ca);
-    const c = ints[i * 5 + 1] as number;
+    const c = ints[i * INTS + 1] as number;
     for (let j = Math.max(0, Math.ceil(sj - half - 0.5)); j <= Math.min(h - 1, Math.floor(sj + half - 0.5)); j++) {
       for (let k = Math.max(0, Math.ceil(si - half - 0.5)); k <= Math.min(w - 1, Math.floor(si + half - 0.5)); k++) {
         // Of two beside each other the one whose middle is nearer the pixel's has it.

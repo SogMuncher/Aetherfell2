@@ -13,7 +13,9 @@ import { COVERED, type Drawn, GpuCover } from './gpuCover';
 import { compile, FAR, loc, NEAR } from './glUtil';
 import type { CamBasis } from './glUtil';
 import { FACING_BYTES, SOLID } from './gpuSurfaces';
-import { swayOf, type WindSway } from './gpuSway';
+import { GIVE_VERTEX, type GpuGive } from './gpuGive';
+import { gustAt, swayOf, type WindSway } from './gpuSway';
+import { LIMBS, SWAY } from '../../content/sway';
 import { MELT, SPRITE_COLOUR, SPRITE_FADE, SPRITE_GLOW } from './gpuSpritesShader';
 
 /**
@@ -30,22 +32,26 @@ const POINTS = { max: 1024, size: 1.58, whole: 0.72, slope: 1, deep: 3, away: [0
 /** Kept a thing: place and colours' row; tint and scale; heat, flash, fade, sway; turn (cos, sin), how much of it shows, billboard number; lean x, y, height, distance (squared) from the eye; which way its own right lies (-1: mirrored), hangs. */
 const STRIDE = 22;
 /** What the card is told of each thing drawn, four numbers a name (`EACH`), the rest being the set's. */
-const EACH = ['iAt', 'iTurn', 'iSway', 'iTint', 'iFx', 'iHow', 'iLeaf'] as const;
+const EACH = ['iAt', 'iTurn', 'iSway', 'iTint', 'iFx', 'iHow', 'iLeaf', 'iStir'] as const;
 const EACH_N = EACH.length * 4;
+/** Where a pixel's looseness goes in, after those. */
+const LIMB_AT = 4 + EACH.length;
 
 const f = (v: number): string => v.toFixed(3);
 const VS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 // uVP: from metres off the eye onto the screen; uGrid: the set's cell 0, 0, 0 and its cell.
-// iAt: its foot from the eye, scale; iTurn: turn, which way its right lies, how much of it shows; iSway: what the wind and a push do to its top; iTint: tint, colours' row; iFx: heat, flash, fade, hangs; iHow: its height, how far it reaches over your eye (0..1), its number, 1 seen from outside it; iLeaf: a leaf's size, how many of its pixels, how fast the last grow in, wood's size.
+// iAt: its foot from the eye, scale; iTurn: turn, which way its right lies, how much of it shows; iSway: what the wind and a push do to its top; iTint: tint, colours' row; iFx: heat, flash, fade, hangs; iHow: its height, how far it reaches over your eye (0..1), its number, 1 seen from outside it; iLeaf: a leaf's size, how many of its pixels, how fast the last grow in, wood's size;
+// iStir: how far what hangs loosest on it swings (m; 0: it keeps still), its own beat (where in it, radians a second), how far a leaf trembles (m).
 uniform mat4 uVP; uniform vec4 uGrid; uniform vec3 uFog; uniform float uFogDist, uFpx, uMost, uAfter; uniform vec2 uView; uniform sampler2D uPal;
 in uvec4 aCell; in vec4 aInk; in vec4 aOut; in uvec2 aWays;
-in vec4 iAt, iTurn, iSway, iTint, iFx, iHow, iLeaf;
+${EACH.map((name, i) => `layout(location = ${4 + i}) in vec4 ${name};`).join(' ')} layout(location = ${LIMB_AT}) in vec4 aLimb;
 flat out uvec4 fOut;
 #ifdef PYRAMID
 flat out vec4 fBox;
 #endif
-${SPRITE_COLOUR}${MELT}${SPRITE_GLOW}${FACING_BYTES}${COVERED}
+${SPRITE_COLOUR}${MELT}${SPRITE_GLOW}${FACING_BYTES}${COVERED}${GIVE_VERTEX}
+uniform vec3 uWind; // direction x strength, time
 uint toBytes(vec4 v){ uvec4 b = uvec4(v * 255.0 + 0.5); return b.x | b.y << 8 | b.z << 16 | b.w << 24; }
 void main(){
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0;
@@ -64,6 +70,18 @@ void main(){
   float right = q.z * iTurn.z;
   vec3 off3 = iAt.xyz + vec3(iTurn.x * q.x - iTurn.y * right, iTurn.y * q.x + iTurn.x * right, q.y) * scale;
   off3.xy += iSway.xy * (up1 * up1) + iSway.zw * (free * mix(1.0, free, 0.4));
+  if (iStir.x > 0.0) {
+    // Every bough in its own time, by how loosely it hangs; its leaves tremble each for itself; struck, the tips whip after the trunk.
+    float loose = aLimb.x, bough = aLimb.y * 6.2832, t = uWind.z * iStir.z + iStir.y + bough;
+    off3 += (vec3(sin(t), cos(t * 0.83 + bough), 0.7 * sin(t * 1.37 + bough * 2.0)) * 0.6 + vec3(uWind.xy * (0.4 + 0.4 * sin(t * 0.61)), 0.0)) * (iStir.x * loose);
+    off3.xy += iSway.zw * (loose * ${f(LIMBS.whip)} * cos(bough));
+    if ((int(aOut.w * 127.0 + 0.5) & 1) == 1) {
+      // A shiver that runs through the leaves, so neighbours keep together.
+      float own = dot(vec3(aCell.xyz), vec3(0.53, 0.41, 0.47)) + bough, b = uWind.z * ${f(LIMBS.beat * 2 * Math.PI)} + own;
+      off3 += vec3(sin(b), sin(b * 0.79 + own * 0.6), cos(b * 1.13)) * (iStir.w * loose);
+    }
+    off3 += givesAt(off3, off3.z - iAt.z) * loose;
+  }
   vec4 at = uVP * vec4(off3, 1.0);
   if (at.w < 0.05) return;
   int kind = int(aOut.w * 127.0 + 0.5);
@@ -134,7 +152,7 @@ interface Held {
   no: number;
 }
 
-const UNIFORMS = ['uVP', 'uGrid', 'uFog', 'uFogDist', 'uFpx', 'uMost', 'uView', 'uPal', 'uAfter', 'uCover'] as const;
+const UNIFORMS = ['uVP', 'uGrid', 'uFog', 'uFogDist', 'uFpx', 'uMost', 'uView', 'uPal', 'uAfter', 'uCover', 'uWind', 'uGive', 'uGiveW'] as const;
 type Prog = { prog: WebGLProgram; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> | null };
 
 export class GpuBodyPoints {
@@ -188,6 +206,8 @@ export class GpuBodyPoints {
     gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, POINT_BYTES, 4);
     gl.vertexAttribPointer(2, 4, gl.BYTE, true, POINT_BYTES, 8);
     gl.vertexAttribIPointer(3, 2, gl.UNSIGNED_INT, POINT_BYTES, 12);
+    gl.enableVertexAttribArray(LIMB_AT);
+    gl.vertexAttribPointer(LIMB_AT, 4, gl.UNSIGNED_BYTE, true, POINT_BYTES, 20);
     for (let a = 4; a < 4 + EACH.length; a++) gl.enableVertexAttribArray(a), gl.vertexAttribDivisor(a, 1);
     this.sets.set(set, (h = { buf, vao, used: this.frame, no: this.made++ % 4096 }));
     return h;
@@ -234,6 +254,12 @@ export class GpuBodyPoints {
     const size = set.n < POINTS.wisp[0] && set.cell < POINTS.wisp[1] ? POINTS.wisp[2] : POINTS.size;
     const [bx, by] = swayOf(sway.lean, x, y, v(11), v(18));
     const over = Math.min(1, Math.max(0, (z + v(18) - eye.z) * 2 + 0.5));
+    // How far its boughs swing: less and less as its far card takes over, and not at all where nobody could see it.
+    const k = Math.hypot(sway.lean[0] as number, sway.lean[1] as number);
+    const blown = v(11) > 0 ? SWAY.still + k * (1 - SWAY.still) + Math.max(0, gustAt(sway.wave, x, y)) * LIMBS.gust : 0;
+    const far = v(11) * v(18) * LIMBS.swing * Math.min(1, Math.sqrt(v(18) / LIMBS.tall)) * blown * v(14);
+    const stirs = far * fpx > LIMBS.least * off ? far : 0;
+    const beat = (SWAY.beat[1] + (SWAY.beat[0] - SWAY.beat[1]) * Math.min(1, v(18) / SWAY.tall)) * LIMBS.quick * 2 * Math.PI;
     this.each.set([
       x - eye.x, y - eye.y, z - eye.z, scale,
       v(12), v(13), v(20), v(14),
@@ -242,12 +268,13 @@ export class GpuBodyPoints {
       v(8), v(9), v(10), v(21),
       v(18) / scale, over, v(15), off > set.reach * scale ? 1 : 0,
       size / fine, share < 1 ? n : 1e9, 1 / ((n - set.wood) * POINTS.ease + 1), size,
+      stirs, x * 0.37 + y * 0.61, beat, set.cell * scale * (LIMBS.leaf[0] + LIMBS.leaf[1] * blown),
     ], at * EACH_N);
     return n;
   }
 
   /** Nearest first, so the card can skip what they hide; small ones alike in one ring round you together. */
-  draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, sway: WindSway, drawn: Drawn): void {
+  draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, sway: WindSway, drawn: Drawn, give: GpuGive): void {
     const { gl, data: t, order, key, plain } = this;
     this.frame++;
     this.drawn = this.draws = 0;
@@ -272,6 +299,9 @@ export class GpuBodyPoints {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.eachBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.each, 0, order.length * EACH_N);
     for (let r = 0; r < 16; r++) this.vp[r] = r < 12 ? (vp[r] as number) : (vp[r - 12] as number) * eye.x + (vp[r - 8] as number) * eye.y + (vp[r - 4] as number) * eye.z + (vp[r] as number);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, give.tex);
+    gl.activeTexture(gl.TEXTURE0);
     let on: Prog | null = null;
     let last: BodyPoints | null = null;
     let lot = 0;
@@ -300,6 +330,9 @@ export class GpuBodyPoints {
         gl.useProgram(use.prog);
         gl.uniform1i(u.uPal, 1);
         gl.uniform1i(u.uCover, 2);
+        gl.uniform1i(u.uGive, 3);
+        gl.uniform3f(u.uGiveW, eye.x - give.x, eye.y - give.y, give.on ? 1 : 0);
+        gl.uniform3f(u.uWind, sway.lean[0] as number, sway.lean[1] as number, sway.lean[2] as number);
         gl.uniform1f(u.uAfter, covered);
         gl.uniform3f(u.uFog, env.fog[0] / 255, env.fog[1] / 255, env.fog[2] / 255);
         gl.uniform1f(u.uFogDist, env.fogDist);

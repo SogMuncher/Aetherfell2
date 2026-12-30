@@ -1,4 +1,4 @@
-// How plants and grass move in the wind: rules shared by every swaying tile picture and every grassy ground surface
+// How plants and grass move in the wind and when something pushes them: rules shared by every swaying tile picture and every grassy ground surface
 /**
  * `full`: wind (m/s) that bends a plant its whole `sway` (a tile's share of its height at the top). `still`: share of that
  * kept as a slow breathing in still air; `flutter`: an uneven shiver on top, as a share of the wind's strength.
@@ -15,3 +15,31 @@ export const SWAY = {
   beat: [0.3, 1.1] as const,
   wave: { length: 7, across: 0.65, speed: 0.6, gain: 0.16, air: 4 },
 };
+
+/**
+ * Inside a near plant every bough and leaf moves by how loosely it hangs (`Solid.limb`), on top of the whole one's lean.
+ * `swing`: how far a limp tip swings in a full wind, as a share of how far the plant's top leans, all of it from `tall` m up; one rolling
+ * gust (the same that lays the grass over) adds up to `gust` of a full wind to it. `quick`: boughs swing this much faster
+ * than the trunk. `leaf`: how far (its own widths) a leaf trembles: in still air, and more in a full wind, at `beat` Hz.
+ * `whip`: how far past the trunk a limp tip goes when the whole plant is struck. `least`: under this many pixels of the screen it keeps still.
+ */
+export const LIMBS = { swing: 1.1, tall: 4, gust: 0.9, quick: 1.7, leaf: [0.12, 0.5], beat: 1.9, whip: 0.9, least: 0.4 } as const;
+
+/**
+ * What gives way when something pushes through: a square of `span` m round you, `cells` across, kept twice, for what stands `under` this
+ * height (m) over the ground and for what stands above. In each, plants are springs: `hz` how fast they come back, `calm` how soon they
+ * settle (a second), `push`: how hard moving air (vfx/fogStirs.ts gusts, m/s) shoves them, `most` how far they give (m).
+ * `body`: how hard a body holds them off itself, and how far past its own edge (m). `dips`: how much of that they go down by. `rest`: seconds it runs on after the last push.
+ */
+export const GIVE = {
+  span: 32,
+  cells: 128,
+  under: [1.2, 2.4],
+  hz: [1.6, 0.75],
+  calm: [3.6, 1.8],
+  push: [11, 5],
+  most: [0.42, 0.6],
+  body: [34, 0.4],
+  dips: 0.35,
+  rest: 5,
+} as const;

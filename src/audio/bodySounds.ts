@@ -42,6 +42,9 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       step(e, out, t, ground, { level: (ev.entity === localId ? 0.09 : 0.06) * (ent?.actor?.crouch ? CONTENT.rules.senses.step.crouch : 1), mass, wet, foot, pace, ...gaitOf(ent) });
       clink(e, out, t, ent, pace);
       const grass = a.tiles ? bladesOn(a.tiles.kind(ev.x, ev.y)) : undefined;
+      const pushed = a.tiles && speed > 0.3 ? TILES[a.tiles.kind(ev.x, ev.y)] : undefined;
+      // Pushing through a bush, ferns, reeds or standing corn: its leaves drag along the body, louder the more there is of it.
+      if (pushed?.sway && pushed.shape === 'billboard' && !pushed.solid) brush(e, out, t, 0.055 * Math.min(1.5, pace) * (ent?.actor?.crouch ? 0.5 : 1) * Math.min(1.3, 0.5 + pushed.height * 0.5), pushed.material === 'grass' ? 0.3 : 0.1);
       if (grass?.hides && Math.abs((ent?.z ?? 0) - (a.tiles?.ground(ev.x, ev.y) ?? 0)) < grass.tall[1]) brush(e, out, t, 0.05 * Math.min(1.5, pace) * (ent?.actor?.crouch ? 0.5 : 1) * Math.min(1.4, Math.sqrt(mass / 70)), grass.drier);
       break;
     }
@@ -78,6 +81,9 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const deep = { x: ev.x + (0.15 * (ev.x - from.x)) / far, y: ev.y + (0.15 * (ev.y - from.y)) / far };
       strike(e, out, t, a.wall(deep.x, deep.y, ev.z, TILES[ev.tile]), { strength, mass: 120 + (m?.hardness ?? 0.3) * 400, weapon: ev.weapon });
       if ((m?.hardness ?? 0) >= CONTENT.rules.combat.surface.spark && ev.weapon !== 'blunt') strike(e, out, t + 0.01, wielded(state.entities.get(ev.source), 'metal'), { strength: strength * 0.3, weapon: 'cut', damp: 0.8 });
+      // A tree or a bush shudders under it: the whole crown hisses a moment later, longer the taller it is.
+      const crown = TILES[ev.tile];
+      if (crown?.sway && crown.leafy) rustle(e, out, t + 0.07, 0.1 * strength * Math.min(1.5, 0.4 + crown.leafy), Math.min(0.9, 0.25 + crown.height * 0.1));
       break;
     }
     case 'tileBroken': {

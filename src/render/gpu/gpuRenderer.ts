@@ -60,6 +60,7 @@ import { camBasis, FAR, NEAR, viewProj } from './glUtil';
 import type { GpuCard } from './gpuCard';
 import { following, programReady, programsBuilt } from './gpuPrograms';
 import type { Ripples } from './gpuWater';
+import { GpuGive } from './gpuGive';
 import { GpuWaterField } from './gpuWaterWake';
 import { GpuHullWater } from './gpuHullWater';
 
@@ -189,6 +190,7 @@ export class GpuRenderer {
   private readonly surfaceFog: Follower<GpuSurfaceFog>;
   private readonly rays: Follower<GpuGodRays>;
   private readonly air: GpuAir;
+  private readonly give: Follower<GpuGive>;
   private readonly waterField: Follower<GpuWaterField>;
   private readonly hullWater: Follower<GpuHullWater>;
   private readonly runeCircle: Follower<GpuRuneCircle>;
@@ -252,6 +254,7 @@ export class GpuRenderer {
     this.eyes = gl.getExtension('EXT_color_buffer_float') ? later(() => new GpuEyes(gl)) : null;
     this.light.program(quality);
     if (quality.reflections !== 'off') following(gl, () => this.reflect.warm(quality.reflections === 'traced'));
+    this.give = later(() => new GpuGive(gl));
     this.waterField = later(() => new GpuWaterField(gl));
     this.hullWater = later(() => new GpuHullWater(gl));
     this.runeCircle = later(() => new GpuRuneCircle(gl));
@@ -364,6 +367,7 @@ export class GpuRenderer {
     const fog = this.surfaceFog.grown(f.time) > 0;
     if (fog) this.surfaceFog.pass.step(f.time, f.realm, f.env, f.weather, f.eye, this.solid, this.clouds, f.fogStirs, f.tiles);
     if (this.waterField.grown(f.time) > 0) this.waterField.pass.step(f.time, f.realm, f.eye, f.tiles, f.ripples.waders, f.ripples.drops, f.ripples.field);
+    if (this.give.grown(f.time) > 0) this.give.pass.step(f.time, f.realm, f.eye, f.tiles, f.fogStirs.gusts, f.bodies ?? NONE_NEAR);
     if (this.pause(3)) return;
     this.sky.paint();
     this.post.begin(w, h);
@@ -374,7 +378,7 @@ export class GpuRenderer {
     // Walls near the eye first, then the land, then what lies farther: little is painted that something nearer hides.
     this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time, f.moss, f.doors);
     if (this.pause(5)) return;
-    this.sprites.drawSolid(vp, cam, f.eye, f.env, f.billboards, this.sway, { depth: this.post.depthTexture, w, h, back: this.post.sceneTarget });
+    this.sprites.drawSolid(vp, cam, f.eye, f.env, f.billboards, this.sway, { depth: this.post.depthTexture, w, h, back: this.post.sceneTarget }, this.give.pass);
     this.structures.scene = this.post.sceneTarget;
     const land = (): void => {
       // Standing grass before the ground it hides.
