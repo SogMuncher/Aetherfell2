@@ -197,6 +197,8 @@ export class ArtSprites {
   constructor(
     private readonly detail = 1,
     private readonly scene = true,
+    /** Pictures between two whole sides; more than the world's, they are painted on other cores where there are any. */
+    private readonly steps = BODY_STEPS,
   ) {}
 
   /** Limb `k` of `region` of `e` alone, in what is worn there, from the side it was last seen: what flies off as it is cut. */
@@ -317,7 +319,7 @@ export class ArtSprites {
         for (let i = 0; i < BANKS / 4; i++) this.banks.delete(old[i]?.[0] ?? '');
       }
       const asm = made ?? assemble(id, def, tr.variant, dress);
-      held = { bank: new ArtBank(this.detail === 1 ? asm : { ...asm, ppm: asm.ppm * this.detail }, 1, itemCard, !thingDef(CONTENT, e.def).craft, this.scene, this.scene), used: time };
+      held = { bank: new ArtBank(this.detail === 1 ? asm : { ...asm, ppm: asm.ppm * this.detail }, 1, itemCard, !thingDef(CONTENT, e.def).craft, this.scene, this.scene || this.steps > BODY_STEPS, this.steps), used: time };
       this.banks.set(tr.key, held);
     }
     held.used = time;

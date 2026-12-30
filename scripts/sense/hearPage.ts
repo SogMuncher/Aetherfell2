@@ -5,6 +5,7 @@ import { MiniMap } from '../../src/render/miniMap';
 import { AMBIENT_SOUNDS } from '../../src/audio/ambientSounds';
 import { MOOD_CRIES } from '../../src/audio/sfx';
 import { playPart } from '../../src/audio/sfx/part';
+import { filmDoll, standDoll } from './dollFilm';
 import { type Ask, eventOf, flatWorld, stage } from './stage';
 
 const RATE = 48000;
@@ -79,6 +80,15 @@ async function play(ask: Ask, events: readonly string[], secs: number, take: num
       up = !!p?.on;
       a.pourMap(p, TICK);
     };
+  } else if (name === 'paperdoll') {
+    const doll = standDoll(640, 360);
+    fire = () => doll.toggle(true);
+    held = (at) => {
+      if (at < 0) return;
+      if (at >= secs - 1.1 && doll.open) doll.toggle(false);
+      doll.update(me, null, sim.state);
+      a.seeDoll(doll.heard());
+    };
   } else if (live) fire = () => undefined;
   else throw new Error(`'${name}' makes no sound: an event, 'voice who= what=', 'music style=', 'world', or one of ${Object.keys(AMBIENT_SOUNDS).join(', ')}`);
   // The world's bed and its birds stay out of a single sound (its own bus stays open: thunder plays there).
@@ -117,3 +127,4 @@ async function play(ask: Ask, events: readonly string[], secs: number, take: num
   return btoa(s);
 }
 (window as unknown as { hearIt: typeof play }).hearIt = play;
+(window as unknown as { filmDoll: typeof filmDoll }).filmDoll = filmDoll;
