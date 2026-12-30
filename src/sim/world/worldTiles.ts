@@ -1,4 +1,4 @@
-import type { BiomeId, Chunk, GroundMaker, ShownState, SimState, TileAccess, TileCellData, TileInfo, TileKind } from '../../types';
+import type { BiomeId, Chunk, GroundMaker, ShownState, SimState, TileAccess, TileCellData, TileInfo, TileKind, WildPlace } from '../../types';
 import { CHUNK_SIZE, SHOWN_STATES, TICK_RATE, Tile, packKey } from '../../types';
 import { TILES } from '../../content/tiles';
 import { CONTENT, YEAR } from '../../content';
@@ -11,6 +11,7 @@ import { chunkRows, emptyChunk } from './chunkgen';
 import { buildSpansChunk } from './crossings';
 import { generateLatticeChunk, roofLatticeChunk } from './underworld';
 import type { Terrain } from './terrain';
+import { wildPlaceAt } from './wildPlace';
 import { underDepth } from './underDepth';
 
 const CS = CHUNK_SIZE;
@@ -328,6 +329,10 @@ export class WorldTiles implements TileAccess {
 
   biome(x: number, y: number): BiomeId {
     return this.terrain.biomeAt(x, y, this.ground(x, y));
+  }
+
+  wild(x: number, y: number): WildPlace {
+    return wildPlaceAt(this.terrain, x, y, this.ground(x, y));
   }
 
   heat(x: number, y: number): number {

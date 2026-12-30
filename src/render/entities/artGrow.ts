@@ -5,6 +5,7 @@ import { SLOT_SURFACE } from '../../content/spriteLooks';
 import { regionColours } from '../palette';
 import { inkRow } from '../spriteInk';
 import { type Curve, curveOf } from './bodyCurve';
+import { type Growth, type Habit, growthOf, kindOf, likelier } from './wildHabit';
 import { IDENT, type M3, mul, rollM, tiltM, yawM } from './bodyMath';
 
 /**
@@ -132,19 +133,20 @@ export function shows(feature: ArtPart['feature'], has: ReadonlySet<string>): bo
 const SPREAD = 0.61803398875;
 
 /** Features of individual `seed` (its own chances, what its dress adds or takes away, then one style of each group), sorted. */
-function featuresOf(def: ArtDef, seed: number, rnd: () => number, dress?: DressDef): Set<string> {
+function featuresOf(def: ArtDef, seed: number, rnd: () => number, dress?: DressDef, habit?: Habit): Set<string> {
   // The stream once picked colours first; keep its place so every shape grows as before.
   for (let i = 0; i < Object.keys(def.colors).length; i++) rnd();
   const has = new Set<string>();
-  for (const [f, chance] of Object.entries(def.features ?? {})) if (rnd() < chance) has.add(f);
+  for (const [f, chance] of Object.entries(def.features ?? {})) if (rnd() < chance * likelier(habit, f)) has.add(f);
   for (const f of dress?.features ?? []) has.add(f);
   for (const f of dress?.without ?? []) has.delete(f);
   Object.entries(def.styles ?? {}).forEach(([group, ways], i) => {
     const names = Object.keys(ways);
     if ((group in (def.features ?? {}) && !has.has(group)) || names.some((w) => has.has(`${group}.${w}`))) return;
     // Spread evenly over the shapes rather than rolled, so the few a recipe builds wear as many styles as they can.
-    let left = ((seed * SPREAD * (i + 1)) % 1) * Object.values(ways).reduce((sum, w) => sum + w, 0);
-    has.add(`${group}.${names.find((w) => (left -= ways[w] ?? 0) < 0) ?? names[0]}`);
+    const weigh = (w: string): number => (ways[w] ?? 0) * likelier(habit, `${group}.${w}`);
+    let left = ((seed * SPREAD * (i + 1)) % 1) * names.reduce((sum, w) => sum + weigh(w), 0);
+    has.add(`${group}.${names.find((w) => (left -= weigh(w)) < 0) ?? names[0]}`);
   });
   return has;
 }
@@ -167,13 +169,13 @@ interface Link {
 /** How much looser the tip of a limb `h` m long and `r` m thick is than its foot: a trunk hardly, a twig or a stalk entirely (0 rigid, 1 and over limp). */
 const looser = (h: number, r: number): number => Math.min(LIMB.most, (h * LIMB.give) / Math.max(1e-4, r * r));
 
-/** Builds individual `seed` of an art recipe. */
-export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
+/** Builds individual `seed` of an art recipe, grown to fit its place (`habit`) if it is a wild thing. */
+export function buildArt(def: ArtDef, seed: number, dress?: DressDef, habit?: Habit): Built {
   const rnd = stream(seed + 17);
   const pick = (s: Span | undefined, dflt = 0): number => (s === undefined ? dflt : typeof s === 'number' ? s : s[0] + (s[1] - s[0]) * rnd());
   const colours = artColours(def, seed);
   const regionOf = new Map(Object.keys(def.colors).map((s, i) => [s, i + 1]));
-  const has = featuresOf(def, seed, rnd, dress);
+  const has = featuresOf(def, seed, rnd, dress, habit);
   const wanted = (p: ArtPart): boolean => shows(p.feature, has);
   /** A part's colour: a fixed one, or its region's with its own lighter or darker tone. */
   const colorOf = (c: string, shade: number): { color: number; region: number; tone: number } => {
@@ -183,11 +185,13 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
     if (region > 0 || tone === 1) return { color: base, region, tone };
     return { color: pack((base & 255) * tone, ((base >>> 8) & 255) * tone, ((base >>> 16) & 255) * tone), region, tone: 1 };
   };
-  const sizeOf = (p: ArtPart): [number, number, number] => {
-    const sf = pick(p.size[0]);
-    const su = pick(p.size[1]);
-    return [sf, su, p.size[2] === 0 ? sf : pick(p.size[2])];
+  const sizeOf = (p: ArtPart, g?: Growth | null): [number, number, number] => {
+    const sf = pick(p.size[0]) * (g?.thick ?? 1);
+    const su = pick(p.size[1]) * (g?.long ?? 1);
+    return [sf, su, p.size[2] === 0 ? sf : pick(p.size[2]) * (g?.thick ?? 1)];
   };
+  // How far the wind has bowed the whole of it (degrees at its top), toward its forward.
+  const swept = habit && def.wild?.includes('hard') ? growthOf(habit, 'trunk').sweep : 0;
   const linkOf = (shape: PartShape, c: [number, number, number], a: M3, size: [number, number, number], joint: number, limb: Limb): Link => {
     if (shape === 'cone') return { foot: [c[0], c[1], c[2]], a, h: size[1], joint, limb };
     const up = col(a, 1);
@@ -234,7 +238,9 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
   const grow = (p: ArtPart, parent: Link[] | null, depth: number): void => {
     if (!wanted(p) || depth > 6) return;
     if (p.at) return fixed(p, p.at, depth);
-    const n = Math.max(0, Math.round(pick(p.count, 1)));
+    const kind = habit ? kindOf(p, surfaceOf(p, dress), depth) : null;
+    const g = kind && habit ? growthOf(habit, kind) : null;
+    const n = Math.max(0, Math.round(pick(p.count, 1) * (p.count === undefined ? 1 : (g?.count ?? 1))));
     const around = p.around ?? true;
     const turn0 = p.align ? 0 : rnd() * 360;
     for (let i = 0; i < n; i++) {
@@ -250,7 +256,7 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
         const on = p.on ?? 'top';
         const link = on === 'along' ? parent[Math.floor(rnd() * parent.length)] : on === 'foot' ? parent[0] : parent[parent.length - 1];
         if (link) {
-          const t = on === 'along' ? pick(p.along, 0.6) : on === 'foot' ? 0 : 1;
+          const t = on === 'along' ? 1 - Math.min(0.92, (1 - pick(p.along, 0.6)) * (g?.low ?? 1)) : on === 'foot' ? 0 : 1;
           const up = col(link.a, 1);
           foot = [link.foot[0] + up[0] * link.h * t, link.foot[1] + up[1] * link.h * t, link.foot[2] + up[2] * link.h * t];
           frame = link.a;
@@ -262,7 +268,7 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
       const jitter = p.align ? 0 : (rnd() - 0.5) * (180 / Math.max(1, n));
       const turn = around ? turn0 + (i * 360) / Math.max(1, n) + jitter + pick(p.turn) : turn0 + pick(p.turn);
       let a = mul(frame, yawM(turn));
-      const spread = pick(p.spread);
+      const spread = pick(p.spread) * (g?.spread ?? 1);
       if (spread) {
         const f = col(a, 0);
         foot = [foot[0] + f[0] * spread, foot[1] + f[1] * spread, foot[2] + f[2] * spread];
@@ -274,15 +280,20 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
         const s = col(frame, 2);
         foot = [foot[0] + f[0] * of + u[0] * ou + s[0] * os, foot[1] + f[1] * of + u[1] * ou + s[1] * os, foot[2] + f[2] * of + u[2] * ou + s[2] * os];
       }
-      foot[1] += pick(p.raise);
-      a = mul(a, tiltM(pick(p.lean)));
+      foot[1] += pick(p.raise) * (g?.raise ?? 1);
+      a = mul(a, tiltM(pick(p.lean) * (g?.lean ?? 1)));
       const lift = pick(p.lift);
       if (lift) {
         const u = col(a, 1);
         foot = [foot[0] + u[0] * lift, foot[1] + u[1] * lift, foot[2] + u[2] * lift];
       }
-      let size = sizeOf(p);
-      const links = p.chain ? Math.max(1, Math.round(pick(p.chain.links))) : 1;
+      let size = sizeOf(p, g);
+      if (swept && depth > 0) {
+        // What reaches into the wind stays short.
+        const k = 1 + (swept / 90) * (a[1] ?? 0);
+        size = [size[0], size[1] * k, size[2]];
+      }
+      const links = p.chain ? Math.max(1, Math.round(pick(p.chain.links) * (g?.links ?? 1))) : 1;
       const step = p.chain?.step ?? 0.9;
       const color = colorOf(p.color, p.shade ?? 0);
       const placed: Link[] = [];
@@ -299,7 +310,7 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
           held = limb[0] + (limb[1] - limb[0]) * step;
           foot = [foot[0] + up[0] * h * step, foot[1] + up[1] * h * step, foot[2] + up[2] * h * step];
           const dir = rnd() * 360;
-          a = mul(a, mul(yawM(dir), mul(tiltM(pick(p.chain.bend)), yawM(-dir))));
+          a = mul(a, mul(yawM(dir), mul(tiltM(pick(p.chain.bend) * (g?.bend ?? 1)), yawM(-dir))));
           const sh = pick(p.chain.shrink, 1);
           size = [size[0] * sh, size[1] * sh, size[2] * sh];
         }
@@ -327,6 +338,15 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
       s.size = [s.size[0] * k(0), s.size[1] * k(1), s.size[2] * k(2)];
     }
     for (const j of joints) j.pivot = [j.pivot[0] * st[0], j.pivot[1] * st[1], j.pivot[2] * st[2]];
+  }
+  if (swept) {
+    const top = Math.max(1, ...solids.map((s) => s.c[1]));
+    for (const s of solids) {
+      const y = Math.max(0, s.c[1]);
+      const at = swept * Math.min(1, y / top);
+      s.c = [s.c[0] + (y * Math.sin((at * Math.PI) / 180)) / 2, y ? s.c[1] * Math.cos((at * Math.PI) / 270) : s.c[1], s.c[2]];
+      s.a = mul(tiltM(at), s.a);
+    }
   }
   for (const s of solids) s.rest = { c: s.c, a: s.a, salt: seed % 61 };
   return { solids, joints, features: [...has].sort() };

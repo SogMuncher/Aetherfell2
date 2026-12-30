@@ -37,6 +37,7 @@ export const WORLD: WorldGenDef = {
   moisture: { salt: 200, scale: 1100, octaves: 3 },
   // Warm and cold lands some kilometres across; height cools them, so the snow line rises in warm lands and falls in cold.
   heat: { salt: 230, scale: 5000, octaves: 3, contrast: 1.6, mid: 0.55, lapse: 0.0026 },
+  wild: { age: { salt: 310, scale: 70, from: 0.22, to: 0.58 }, lee: { salt: 311, scale: 2400 }, high: [20, 110], dry: [0.55, 0.3], thick: [0.02, 0.115] },
   woods: { salt: 300, scale: 90, from: 0.38, to: 0.66, min: 0.3, gain: 1.6 },
   // Ways join the places of the world: each place keeps a grade (content/sites.ts `way`) and a link is as good as the lesser end.
   roads: {
