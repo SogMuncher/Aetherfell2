@@ -1,8 +1,8 @@
 // What a body is doing that its picture shows (swims, gliding, climbing, in the air, casting, working, sidestepping, squared up to a foe), read from its own state so every player sees it on every body, and the body state (content/postures.ts) that plays it
-import type { BodyCue, Entity, PostureDef, ReadonlyTiles, SpellDef } from '../../types';
+import type { BodyCue, Entity, PostureDef, ReadonlyTiles, SpellDef, SwingDir } from '../../types';
 import { CONTENT, actTime, beatRow, castManner, castProgress, limps, spellFor, swims, thingDef } from '../../content';
 import type { Assembled } from './assembler';
-import { airKey } from './posing';
+import { airKey, roleOf } from './posing';
 
 /** The world round a body, as far as its picture cares. */
 export interface CueWorld {
@@ -12,6 +12,8 @@ export interface CueWorld {
   things?: ReadonlyMap<number, Entity>;
   /** The sim's tick: acts keep their time by it, in step with their sounds and motes. */
   tick?: number;
+  /** How far (0..1) the picture is past the last sim tick, for the body being drawn. */
+  ahead?: number;
 }
 
 /** Seconds off the ground before a body shows it is in the air (a step down a stair is not a jump). */
@@ -19,6 +21,7 @@ const AIR_AFTER = 0.12;
 
 const cues = new Set<BodyCue>();
 let stanceNow: string | undefined;
+let guardNow: SwingDir | null = null;
 /** The spell in hand, gathering or going, and how far along. */
 let castNow: { form: SpellDef['delivery']['type']; phase: 'gather' | 'loose'; big: boolean; u: number } | undefined;
 /** A spell this much bigger in its way than a plain one is thrown with the whole arm. */
@@ -50,11 +53,11 @@ function atFitting(e: Entity, world: CueWorld | undefined): string | undefined {
   return own ?? (def.rests && Math.abs(fit.control?.v ?? 0) < 0.05 ? def.rests : def.stance);
 }
 /** Its cues now (the set, and the stance postureFor reads, are reused: read them at once). */
-/** `sidestep`: its hips are square to where it faces while it goes sideways (bodyTurn.ts); `loosed`: a spell just let go, `u` (0..1) of the way through. */
-export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: number, sidestep = false, loosed?: { spell: SpellDef; u: number }): ReadonlySet<BodyCue> {
+/** `sidestep`: its hips are square to where it faces while it goes sideways (bodyTurn.ts); `loosed`: a spell just let go, `u` (0..1) of the way through; `planted`: its feet are set for a blow, though it still drifts. */
+export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: number, sidestep = false, loosed?: { spell: SpellDef; u: number }, planted = false): ReadonlySet<BodyCue> {
   cues.clear();
   const a = e.actor;
-  if (Math.hypot(e.vel.x, e.vel.y) > 0.3) cues.add('moving');
+  if (!planted && Math.hypot(e.vel.x, e.vel.y) > 0.3) cues.add('moving');
   if (e.player?.gliding) cues.add('gliding');
   if (e.player?.climbing) cues.add('climbing');
   const ch = a?.sheet.channel;
@@ -72,15 +75,18 @@ export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: numb
   if (e.bond?.stage === 'cowed') cues.add('cowed');
   else if (e.bond && e.bond.stage !== 'sworn') cues.add('doubting');
   if (e.ai?.cry !== undefined && world?.tick !== undefined && world.tick - e.ai.cry < SHOUT) cues.add('shouting');
-  if (sidestep) cues.add('sidestep');
+  if (sidestep && !planted) cues.add('sidestep');
   if (limps(CONTENT, e.status)) cues.add('lame');
   if ((e.status[CONTENT.rules.wind.status] ?? 0) > 0) cues.add('winded');
   // Staggered by a blow (hitstun): it reels back.
-  for (const id in e.status) if ((e.status[id] ?? 0) > 0 && CONTENT.statuses[id]?.tags?.includes('stun')) cues.add('reeling');
+  // (The jar of its own heavy blow landing is in the blow already.)
+  if (!planted) for (const id in e.status) if ((e.status[id] ?? 0) > 0 && CONTENT.statuses[id]?.tags?.includes('stun')) cues.add('reeling');
   stanceNow = manning(e, world);
   if (stanceNow) cues.add('manning');
   // Squared up, a blow keeps the guard's footing under it (the arms play the blow over it).
   if (a && !e.ai?.yielded && squaredUp(e, world)) cues.add('fighting');
+  guardNow = a?.guard ?? null;
+  if (guardNow) cues.add('guarding');
   if (world && swims(world.tiles, e)) cues.add('swimming');
   else if (a && !a.onGround && !a.aloft && offGround >= AIR_AFTER) cues.add('airborne');
   return cues;
@@ -106,9 +112,9 @@ export function postureFor(asm: Assembled, now: ReadonlySet<BodyCue>, over: bool
   if (!has) roleSets.set(asm, (has = new Set(asm.joints.map((j) => j.part.act ?? ''))));
   rows ??= Object.entries(CONTENT.postures);
   for (const [id, p] of rows) {
-    if (!!p.over !== over || !p.when.every((c) => now.has(c)) || p.unless?.some((c) => now.has(c)) || (p.stance !== undefined && p.stance !== stanceNow)) continue;
+    if (!!p.over !== over || !p.when.every((c) => now.has(c)) || p.unless?.some((c) => now.has(c)) || (p.stance !== undefined && p.stance !== stanceNow) || (p.guard && !(guardNow && p.guard.includes(guardNow)))) continue;
     if (p.cast && (!castNow || p.cast.form !== castNow.form || p.cast.phase !== castNow.phase || p.cast.big !== castNow.big)) continue;
-    if (Object.keys(p.roles).every((r) => has.has(r))) return id;
+    if (Object.keys(p.roles).every((r) => has.has(roleOf(r)))) return id;
   }
   return undefined;
 }

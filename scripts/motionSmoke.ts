@@ -10,7 +10,7 @@ import { drive } from '../src/sim/ai/gait';
 import type { SimContext } from '../src/types';
 import { turnBody } from '../src/render/entities/bodyTurn';
 import { bodyCues, postureFor } from '../src/render/entities/bodyCues';
-import { assemble, poseFrames, poseSolids } from '../src/render/entities/assembler';
+import { MOVE_AT, MOVE_FRAMES, assemble, poseFrames, poseSolids } from '../src/render/entities/assembler';
 import { outfitted } from '../src/render/entities/gearArt';
 import type { ArtDef } from '../src/types';
 import { check, failures, run, spawner, world } from './smokeKit';
@@ -190,10 +190,10 @@ for (const raised of [false, true]) {
     poseSolids(asm, pose, frame).filter((q) => joints.includes(q.joint)).map((q) => q.c.map((v) => v.toFixed(2)).join(',')).join(' ');
   const legs = [...of('leg'), ...of('shin')];
   const arm = [...of('arm'), ...of('fore')];
-  check('a blow over walking legs has a picture for each step of the legs and of the blow', poseFrames(def, 'walk*overhead') === 4 * 6 && poseFrames(def, 'sidestep*thrust') === 4 * 6, `${poseFrames(def, 'walk*overhead')}, ${poseFrames(def, 'sidestep*thrust')}`);
-  check('through a blow over walking legs the feet keep stepping', at('walk*overhead', 0 * 6 + 2, legs) !== at('walk*overhead', 2 * 6 + 2, legs));
+  check('a blow over walking legs has a picture for each step of the legs and of the blow', poseFrames(def, 'walk*overhead') === 4 * MOVE_FRAMES && poseFrames(def, 'sidestep*thrust') === 4 * MOVE_FRAMES, `${poseFrames(def, 'walk*overhead')}, ${poseFrames(def, 'sidestep*thrust')}`);
+  check('through a blow over walking legs the feet keep stepping', at('walk*overhead', MOVE_AT.strike, legs) !== at('walk*overhead', 2 * MOVE_FRAMES + MOVE_AT.strike, legs));
   const swing = (pose: string, f: number): string => poseSolids(asm, pose, f).filter((q) => arm.includes(q.joint)).length.toString();
-  check('over walking legs the arms swing the blow, not the walk', at('walk*overhead', 6 + 0, arm) !== at('walk*overhead', 6 + 2, arm) && swing('walk*overhead', 8) === swing('overhead', 2) && at('walk*overhead', 6 + 2, arm) !== at('walk', 2, arm));
+  check('over walking legs the arms swing the blow, not the walk', at('walk*overhead', MOVE_FRAMES + MOVE_AT.wound, arm) !== at('walk*overhead', MOVE_FRAMES + MOVE_AT.strike, arm) && swing('walk*overhead', MOVE_FRAMES + MOVE_AT.strike) === swing('overhead', MOVE_AT.strike) && at('walk*overhead', MOVE_FRAMES + MOVE_AT.strike, arm) !== at('walk', 2, arm));
 }
 
 // A cape hangs behind: whatever way the wind comes, standing or walking, its hem never blows out through the front of the body.

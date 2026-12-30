@@ -1,5 +1,6 @@
 // `npm run judge`: every body, prop, item, effect and sound judged from its pixels and samples; lists only failures not in known.txt (`learn` rewrites that). `npm run judge <name..> [key=value..]` gives the numbers of those
 import { castAsks, castSheet, filmCast, judgeCast } from './castFilm';
+import { blowSheet, filmBlows, judgeBlows } from './blowForm';
 import { DEED_SCENES, deedSheet, filmDeed, judgeDeed } from './deedFilm';
 import { CONTENT, spellFor, thingDef } from '../../src/content';
 import { AMBIENT_SOUNDS } from '../../src/audio/ambientSounds';
@@ -69,13 +70,30 @@ if (process.argv[2] === 'deed') {
   process.exit(0);
 }
 
+const things = Object.keys(CONTENT.things);
+/** Bodies whose blows are judged: people by what they hold, beasts by their own weapons. */
+const BLOW_ASKS: [string, string | undefined][] = [...['sword', 'axe', 'spear', 'hammer', 'dagger'].map((f): [string, string] => ['raider', `gear:${f}:iron:common`]), ['raider', undefined], ...things.filter((id) => isBody(id) && CONTENT.things[id]?.actor?.motion && CONTENT.things[id]?.actor?.motion !== 'biped' && CONTENT.things[id]?.actor?.weapon).map((id): [string, undefined] => [id, undefined])];
+
+// `blows [body..] [holds=item] [dir=0..7] [sheet=dir]`: a body's blows and guards seen from outside, through the real sim.
+if (process.argv[2] === 'blows') {
+  const all = process.argv.slice(3);
+  const opt = (k: string): string | undefined => all.find((w) => w.startsWith(`${k}=`))?.slice(k.length + 1);
+  const ask = all.filter((w) => !w.includes('='));
+  for (const [who, holds] of ask.length ? ask.map((w): [string, string | undefined] => [w, opt('holds')]) : BLOW_ASKS) {
+    const film = filmBlows(who, holds, Number(opt('dir') ?? 2));
+    const v = judgeBlows(film);
+    console.log(`${v.bad.length ? 'FAIL' : 'ok  '} blows ${who} ${holds ?? ''}: ${v.bad.length ? `${v.bad.join('; ')} | ` : ''}${v.numbers}`);
+    if (opt('sheet')) fs.writeFileSync(`${opt('sheet')}/blows_${who}_${(holds ?? 'own').replaceAll(':', '_')}.png`, blowSheet(film));
+  }
+  process.exit(0);
+}
+
 const events = (process.env.EVENTS ?? '').split(',');
 const words = process.argv.slice(2);
 const learn = words[0] === 'learn';
 const whole = learn || !words.length;
 /** Heard and nothing else: the world where you stand, your runebook held open. */
 const HEARD: Record<string, number> = { world: 6, recentSpells: 3.4, bookMap: 3.4, fullMap: 10 };
-const things = Object.keys(CONTENT.things);
 const bodies = things.filter(isBody);
 const props = things.filter((id) => !isBody(id) && CONTENT.art[thingDef(CONTENT, id).sprite ?? '']);
 const items = Object.keys(CONTENT.items).filter((id) => !id.startsWith('gear:'));
@@ -225,6 +243,11 @@ if (b) {
 if (whole) for (const [form, move] of [...viewAsks(['sword', 'bow'], []), ...viewAsks(VIEW_FORMS.filter((f) => f !== 'sword' && f !== 'bow'), ['left', 'overhead', 'thrust', 'upRight'])]) {
   const v = judgeView(filmView(form, move));
   say(`view ${form} ${move}`, v.bad, v.numbers);
+}
+
+if (whole) for (const [who, holds] of BLOW_ASKS) {
+  const v = judgeBlows(filmBlows(who, holds));
+  say(`blows ${who}${holds ? ` ${holds.split(':')[1]}` : ''}`, v.bad, v.numbers);
 }
 
 if (whole) for (const name of Object.keys(DEED_SCENES)) for (const weapon of [null, 'gear:sword:iron:common']) {

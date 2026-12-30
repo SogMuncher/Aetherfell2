@@ -69,7 +69,7 @@ export const DEEP_FOLK_ART: Record<ArtId, ArtDef> = {
       ...HOOD,
       { parent: 'foreL', shape: 'box', at: v(0.05, 0.7, 0.235), size: v(0.05, 0.075, 0.05), color: 'iron', surface: 'metal' },
       { parent: 'foreL', shape: 'box', at: v(0.103, 0.7, 0.235), size: v(0.004, 0.055, 0.012), color: 'slit', surface: 'glow' },
-      { parent: 'foreL', shape: 'cone', at: v(0.05, 0.77, 0.235), size: v(0.05, 0.05, 0.05), color: 'iron', surface: 'metal' },
+      { parent: 'foreL', shape: 'cone', at: v(0.05, 0.77, 0.235), size: v(0.05, 0.09, 0.05), color: 'iron', surface: 'metal' },
     ],
     colors: {
       skin: ['#4a4038', '#3e362e'], hair: ['#1e1a18'], eye: ['#e8e2d0'],

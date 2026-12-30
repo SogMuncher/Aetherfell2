@@ -98,6 +98,10 @@ const FLUSH = 0.003;
 /** The solid as painted: long parts thinner than a pixel widened to one (light and shadows keep the true size). */
 function drawnSize(s: Solid, ppm: number): Solid {
   const [a, b, c] = s.size;
+  if (s.least) {
+    const r = (s.least * 0.5) / ppm;
+    return { ...s, size: [Math.max(a, r), Math.max(b, r), Math.max(c, r)] };
+  }
   const lineal = s.shape === 'cone' || s.shape === 'drum' ? b : Math.max(a, b, c);
   if (lineal * ppm < 1.5) return s;
   const least = (s.shape === 'cone' ? 2 : 1) * THIN_PX / ppm;

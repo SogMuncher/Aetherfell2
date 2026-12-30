@@ -1,11 +1,12 @@
 // Picks the picture for any entity drawn from art (creature, person, prop): which individual, pose, frame and side
 import { storied, storyOf } from './storyDress';
 import type { ArtDef, ArtId, BodyLook, DressDef, Entity, SpellDef, SwingDir } from '../../types';
+import { TICK_RATE } from '../../types';
 import { CONTENT, isFloored, looseTime, motionOf, thingDef } from '../../content';
 import { rhash } from '../color';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { lowLean, viewBand } from './bodyPaint';
-import { ArtBank, type Assembled, BODY_STEPS, MOVE_FRAMES, artVariants, NOT_YET, assemble, poseFrames, variantSeed, type Pose } from './assembler';
+import { ArtBank, type Assembled, BODY_STEPS, MOVE_AT, MOVE_FRAMES, artVariants, NOT_YET, assemble, poseFrames, variantSeed, type Pose } from './assembler';
 import { liesFlat, movingLegFrames } from './posing';
 import { airFor, bodyCues, postureFor, postureFrame, type CueWorld } from './bodyCues';
 import { artColours, artFeatures } from './artGrow';
@@ -18,26 +19,46 @@ import { itemCard } from './itemCard';
 import { type BodyTurn, turnBody } from './bodyTurn';
 import type { Sprite } from './sprites';
 
+/** The first of `ends` (shares of a stretch of a blow) not yet reached at `u`, as its picture. */
+const step = (u: number, ends: readonly (readonly [number, number])[], last: number): number => ends.find(([end]) => u < end)?.[1] ?? last;
+const { wound, strain, cut, strike, follow } = MOVE_AT;
+/** After the blow lands: held a moment, carried through, eased home. */
+const HOME: readonly (readonly [number, number])[] = [[0.1, strike], [0.19, follow], [0.28, follow + 1], [0.5, follow + 2], [0.6, follow + 3], [0.71, follow + 4], [0.84, follow + 5]];
+/** Share of a full wind-up in which the body is wound right up (the rest it holds and strains: that is the warning). */
+const WOUND_BY = 0.45;
+/** Letting a blow go, a body going no faster than this (m/s) plants its feet and steps into it; faster, its legs run on. */
+const LUNGE_PACE = 2.6;
+/** A blow all but full trembles this many times a second. */
+const TREMBLE = 7;
+
 /**
- * The move a body is in and which of its pictures (assembler MOVE_FRAMES) shows now, from the sim's
- * own timing: winding up while charging (held once wound), the swing up to the tick the blow lands
- * (`strikeAt`), then follow-through and settling until it can act again (`recover`). A throw has no
- * sim timing (the item leaves at once), so it plays from the release for its move's `time`.
+ * The move a body is in and which of its pictures (posing.ts MOVE_STEPS) shows now, from the sim's own timing: winding up
+ * while charging (held once wound, straining as it nears its full strength), the swing up to the tick the blow lands
+ * (`strikeAt`), then follow-through and settling until it can act again (`recover`). `ahead` = how far past the last tick
+ * the picture is (0..1), so pictures fall between ticks too. A throw has no sim timing (the item leaves at once), so it
+ * plays from the release for its move's `time`.
  */
-export function moveFrame(e: Entity, threwAt: number | undefined, time: number): [Pose, number] | null {
+export function moveFrame(e: Entity, threwAt: number | undefined, time: number, ahead = 0): [Pose, number] | null {
   const a = e.actor;
   const sw = a?.swing;
+  const more = (e.freeze ?? 0) > 0 ? 0 : ahead;
   if (sw) {
-    if (sw.t < sw.strikeAt) return [sw.dir, sw.power > 0 || sw.t >= sw.strikeAt * 0.5 ? 2 : 1];
-    const r = (sw.t - sw.strikeAt) / Math.max(1, sw.recover - sw.strikeAt);
-    return [sw.dir, r < 0.3 ? 3 : r < 0.65 ? 4 : 5];
+    if (sw.t < sw.strikeAt) {
+      const u = (sw.t + more) / (sw.strikeAt + 1);
+      return [sw.dir, sw.power > 0 ? (u < 0.6 ? cut : cut + 1) : step(u, [[0.18, 1], [0.34, 2], [0.5, 3], [0.7, wound], [0.85, cut]], cut + 1)];
+    }
+    return [sw.dir, step((sw.t + more - sw.strikeAt) / Math.max(1, sw.recover - sw.strikeAt), HOME, MOVE_FRAMES - 1)];
   }
   const ch = a?.charge;
-  if (ch) return [ch.dir, ch.t < CONTENT.rules.combat.charge.full * 0.4 ? 0 : 1];
+  if (ch) {
+    const t = ch.t + more;
+    const full = CONTENT.rules.combat.charge.full;
+    const u = t / (full * WOUND_BY);
+    return [ch.dir, u < 1 ? step(u, [[0.16, 0], [0.38, 1], [0.66, 2]], 3) : t > full * 0.75 && ((t / TICK_RATE) * TREMBLE) % 1 < 0.5 ? strain : wound];
+  }
   if (threwAt === undefined) return null;
   const u = Number.isNaN(threwAt) ? 0 : (time - threwAt) / (CONTENT.moves.throw.time ?? 0.5);
-  if (u >= 1) return null;
-  return ['throw', u < 0.15 ? 3 : u < 0.55 ? 4 : 5];
+  return u >= 1 ? null : ['throw', step(u, HOME, MOVE_FRAMES - 1)];
 }
 
 /** What is drawn of an entity this frame. */
@@ -336,7 +357,7 @@ export class ArtSprites {
     let frame = 0;
     const flip = isMirrored(e);
     tr.mirror = flip;
-    const act = def.gait ? moveFrame(e, this.throws.get(e.id), time) : null;
+    const act = def.gait ? moveFrame(e, this.throws.get(e.id), time, world?.ahead) : null;
     if (act && flip) act[0] = mirrorDir(act[0] as SwingDir);
     let loosed: { spell: SpellDef; u: number } | undefined;
     const go = this.loosed.get(e.id);
@@ -346,7 +367,8 @@ export class ArtSprites {
       if (u >= 1 || u < 0) this.loosed.delete(e.id);
       else loosed = { spell: go.spell, u };
     }
-    const cues = def.gait ? bodyCues(e, world, tr.off, turned?.side, loosed) : undefined;
+    const planted = !!act && act[1] >= cut && act[1] <= follow + 3 && speed < LUNGE_PACE;
+    const cues = def.gait ? bodyCues(e, world, tr.off, turned?.side, loosed, planted) : undefined;
     const seed = rhash(e.id, 5, 55);
     const state = cues ? postureFor(bank.asm, cues, false) : undefined;
     const ps = state ? CONTENT.postures[state] : undefined;
@@ -354,13 +376,16 @@ export class ArtSprites {
     else if (act) {
       [pose, frame] = act;
       // A blow plays on the arms, chest and head over legs that go on walking, sidestepping or standing guard.
-      const legs = state && ps ? state : moving ? 'walk' : undefined;
+      const legs = state && ps ? state : moving && !planted ? 'walk' : undefined;
       if (legs) {
         const nl = movingLegFrames(def, legs);
         const lf = state && ps ? Math.floor((postureFrame(ps, e, time, tr.walked, tr.climbed, seed, world?.tick) * nl) / ps.frames) : Math.floor(tr.phase * nl);
         frame += (((lf % nl) + nl) % nl) * MOVE_FRAMES;
         pose = `${legs}*${pose}`;
       }
+      // The hold it had on its weapon is where the blow comes from and goes back to.
+      const hold = cues ? postureFor(bank.asm, cues, true) : undefined;
+      if (hold && CONTENT.postures[hold]?.poise) pose = `${pose}+${hold}`;
     } else if (state && ps) {
       pose = state;
       frame = postureFrame(ps, e, time, tr.walked, tr.climbed, seed, world?.tick);
@@ -419,6 +444,8 @@ export class ArtSprites {
     if (!('dir' in p)) dir = (bank.nviews - dir) % bank.nviews;
     const side = flip && bank.nviews > 1 ? mirrorSide(dir, bank.nviews) : dir;
     const twist = turned && flip ? Object.fromEntries(Object.entries(turned.twist).map(([r, a]) => [r, -a])) : turned?.twist;
+    // Winding up, the pictures of the blow to come are made ready (one a frame).
+    if (act && e.actor?.charge) bank.soon(pose, Math.floor(frame / MOVE_FRAMES) * MOVE_FRAMES + cut + (Math.floor(time * 60) % (MOVE_FRAMES - cut)), side, air);
     const seen = near && turned && twist ? bank.sprite(pose, frame, side, air, band, twist, flip && turned.key ? `${turned.key}~` : turned.key) : bank.sprite(pose, frame, side, air, band);
     if (tr.still && seen !== NOT_YET && 'cam' in p) {
       tr.solid = Math.min(1, Math.max(0, tr.solid + (time < tr.lainIn ? -dt : dt) / LIE_DOWN));
