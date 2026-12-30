@@ -17,9 +17,10 @@ import type { Sprite } from './sprites';
  * side and shows darker leaves behind. `turned`: how far a leaf's facing follows its clump, its whole crown, its own way, and the sky.
  * `near`, `wide`: the two spans (cells each way) round a pixel whose fullness says how shut in it is, `over`: how
  * far above it (cells) the wide one is looked at again, for what hangs over it; `dark`: how much each darkens it.
+ * `inner`: a leaf seen from less than this share of all ways is one of the last to be drawn.
  * `least`: a thinned crown is only this deep (cells), or every leaf inside it would be drawn.
  */
-const POINTS = { thin: 0.62, carve: 0.5, hollow: 0.42, gaps: 0.3, turned: [0.6, 0.35, 0.3, 0.45], near: 2, wide: 5, over: [8, 15], dark: [0.55, 0.4, 0.4], least: 3, most: 250 } as const;
+const POINTS = { thin: 0.62, carve: 0.5, hollow: 0.42, gaps: 0.3, turned: [0.6, 0.35, 0.3, 0.45], near: 2, wide: 5, over: [8, 15], dark: [0.55, 0.4, 0.4], least: 3, inner: 0.35, most: 250 } as const;
 
 /** Bytes a pixel takes: its cell (x forward, y up, z side) and openness; its colour (spriteInk.ts code, or plain with alpha 255); its facing (-127..127), and 1 for a leaf, plus 2 for one seen from behind too (nothing backs it: a twig, a lone leaf, a thinned crown); and the ways it can be seen from at all (`WAYS`), a bit each: the lower two heights, then the upper. */
 export const POINT_BYTES = 20;
@@ -34,7 +35,9 @@ export const POINT_BYTES = 20;
 export const WAYS = { round: 16, up: [-0.6, -0.3, 0], from: [[-1.1, -0.8, -0.6], [-0.6, -0.45, -0.3], [-0.3, -0.15, 0], [0, 0.35, 0.8, 1.2]], step: 4, over: 2, under: 2, slack: 1.2 } as const;
 
 export interface BodyPoints {
+  /** Its pixels, `wood` of them (all that is no leaf) first. The leaves after are in such an order that any first share of them lies evenly over the crown: far off fewer, bigger ones do. */
   n: number;
+  wood: number;
   data: Uint8Array;
   /** Edge of a cell (m) and the middle of cell 0, 0, 0 in the thing's [forward, up, side] metres. */
   cell: number;
@@ -72,6 +75,12 @@ function sized(s: Solid, cell: number): Solid {
   const least = POINTS.thin * cell;
   return { ...s, size: [Math.max(a, least), pole ? b : Math.max(b, least), Math.max(c, least)] };
 }
+
+const bits = (v: number): number => {
+  let n = 0;
+  for (let k = v >>> 0; k; k = (k & (k - 1)) >>> 0) n++;
+  return n;
+};
 
 /** Which ways (`WAYS`) each cell of `at` (x, y, z after each other) can be seen from: the rest never need drawing from there. */
 function seenFrom(at: Int16Array, nx: number, ny: number, nz: number): Uint32Array {
@@ -286,10 +295,20 @@ function build(all: readonly Solid[], ppm: number, top: number): Painted {
   const aoH = Math.min(0.3, Math.max(0.06, top * 0.18));
   const cells = new Int16Array(n * 3);
   outside.forEach((o, i) => cells.set([o % nx, Math.floor(o / nx) % ny, Math.floor(o / (nx * ny))], i * 3));
-  const ways = seenFrom(cells, nx, ny, nz);
-  let reach = 0;
-  outside.forEach((o, i) => {
+  const seen = seenFrom(cells, nx, ny, nz);
+  // Leaves in order: every other cell each way (an eighth of all), then every other cell of a chequered space (half), then the rest, then those deep in the crown that few ways see.
+  const rank = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const o = outside[i] as number;
     const [x, y, z] = [cells[i * 3] as number, cells[i * 3 + 1] as number, cells[i * 3 + 2] as number];
+    const deep = bits(seen[i * 2] as number) + bits(seen[i * 2 + 1] as number) < POINTS.inner * 64;
+    rank[i] = full[o] === 2 ? -1 : (deep ? 3 : (x + y + z) & 1 ? 2 : (x | y | z) & 1 ? 1 : 0) + rhash(o, 9, 216);
+  }
+  const line = [...rank.keys()].sort((a, b) => (rank[a] as number) - (rank[b] as number) || a - b);
+  let reach = 0;
+  line.forEach((was, i) => {
+    const o = outside[was] as number;
+    const [x, y, z] = [cells[was * 3] as number, cells[was * 3 + 1] as number, cells[was * 3 + 2] as number];
     const p = (owner[o] as number) - 1;
     const s = parts[p] as Solid;
     const q = [at[0] + x * cell, at[1] + y * cell, at[2] + z * cell] as const;
@@ -317,13 +336,13 @@ function build(all: readonly Solid[], ppm: number, top: number): Painted {
     px[i] = inked(row[1] ?? 0, row[1 + INK.regions] ?? 0, row[1 + INK.regions * 2] ?? 0, k, spot.patch, spot.grime);
     const b = i * POINT_BYTES;
     (data[b] = x), (data[b + 1] = y), (data[b + 2] = z), (data[b + 3] = Math.round(open * 255));
-    ints.set(ways.subarray(i * 2, i * 2 + 2), i * 5 + 3);
+    ints.set(seen.subarray(was * 2, was * 2 + 2), i * 5 + 3);
     ints[i * 5 + 1] = s.region > 0 ? inkCode(s.region, k, spot.patch, spot.grime) : (px[i] as number) | 0xff000000;
     for (let c = 0; c < 3; c++) data[b + 8 + c] = Math.round((f[c]! / fl) * 127) & 255;
     data[b + 11] = (leaf ? 1 : 0) + (step.some((d) => !full[o + d] && !full[o - d]) || (leaf && (s.keep ?? 1) < 1) ? 2 : 0);
     reach = Math.max(reach, Math.hypot(q[0], q[2]));
   });
-  return { n, data, cell, at, reach: reach + cell, top: box.max[1] + cell, px };
+  return { n, wood: n - leaves, data, cell, at, reach: reach + cell, top: box.max[1] + cell, px };
 }
 
 /** Kept for as long as its solids are: a thing's pictures are all painted from the one set. */

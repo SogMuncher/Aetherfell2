@@ -8,7 +8,7 @@ import type { Sprite } from '../entities/sprites';
  * `most`: with more of them than this before you (a thick wood) both draw in, up to `crowded` times nearer and by `ease` of the way a frame.
  * `melt`: over how much of the way to the next side (0.5 = from the middle of one to the middle of the other) the card's next side melts in.
  */
-export const STILL = { near: 22, far: 32, ask: 48, melt: 0.3, most: 45, crowded: 1.75, ease: 0.01 } as const;
+export const STILL = { near: 22, far: 32, ask: 48, melt: 0.3, most: 28, crowded: 1.75, ease: 0.01 } as const;
 
 /** How a still thing stands this frame (kept on the thing and refilled, never made anew). */
 export interface Still {

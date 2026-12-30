@@ -8,6 +8,7 @@
 import type { Billboard } from '../entities/spriteRenderer';
 import type { Sprite } from '../entities/sprites';
 import type { Env } from '../lighting';
+import type { Drawn } from './gpuCover';
 import { attrib, compile, loc, makeTexture } from './glUtil';
 import type { CamBasis } from './glUtil';
 import { type Still, cardShare, pointShare } from '../raycaster/stillness';
@@ -263,7 +264,8 @@ export class GpuSprites {
     if (points && s.near > 0 && this.points.add(b, points, o / STRIDE, d[o + 3] ?? -1, d[o + 17] ?? 1, s.turn, pointShare(s.near))) d[o + 27] = 1 - cardShare(s.near);
   }
 
-  draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, list: readonly Billboard[], sway: WindSway, height: number): void {
+  /** Writes this frame's cards, and draws those near ones that are solid sets of pixels: before the land, so none of it is painted behind them. */
+  drawSolid(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, list: readonly Billboard[], sway: WindSway, drawn: Drawn): void {
     const gl = this.gl;
     const n = Math.min(GPU_SPRITES.max, list.length);
     // Palette rows only start over between frames, and there are more rows than one frame can use.
@@ -285,6 +287,17 @@ export class GpuSprites {
       this.dirtyLo = PAL_LINES;
       this.dirtyHi = -1;
     }
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.pal);
+    gl.activeTexture(gl.TEXTURE0);
+    this.points.draw(vp, cam, eye, env, sway, drawn);
+  }
+
+  /** The cards themselves, after `drawSolid`. */
+  draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, sway: WindSway): void {
+    const gl = this.gl;
+    const count = this.drawn;
+    if (count === 0) return;
     // Asked at the first draw: before the program is built it would wait for it.
     const u = (this.u ??= Object.fromEntries(UNIFORMS.map((n) => [n, loc(gl, this.prog, n)])) as NonNullable<typeof this.u>);
     gl.useProgram(this.prog);
@@ -310,6 +323,5 @@ export class GpuSprites {
     gl.uniform3f(u.uFog, env.fog[0] / 255, env.fog[1] / 255, env.fog[2] / 255);
     gl.uniform1f(u.uFogDist, env.fogDist);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
-    this.points.draw(vp, cam, eye, env, sway, height);
   }
 }

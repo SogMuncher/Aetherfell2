@@ -66,8 +66,8 @@ export function roomFor(asm: PaintArgs['asm'], pose: Pose): Room {
 
 /** A thing that keeps still, as its solid set of pixels (bodyPoints.ts): what is sent back, without what painting keeps beside it. */
 export function makePoints({ asm }: Pick<PaintArgs, 'asm'>): BodyPoints {
-  const { n, data, cell, at, reach, top } = pointsOf(asm, roomFor(asm, 'idle').top);
-  return { n, data: data.slice(), cell, at, reach, top };
+  const { n, wood, data, cell, at, reach, top } = pointsOf(asm, roomFor(asm, 'idle').top);
+  return { n, wood, data: data.slice(), cell, at, reach, top };
 }
 
 export function paintArt(p: PaintArgs): { sprite: Sprite; room: Room } {
