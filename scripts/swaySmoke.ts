@@ -1,7 +1,16 @@
-// SWAY: plants bend with the wind by their tile's `sway`, grass ground rolls with bands by its surface's `wave`; still air barely stirs them
+// SWAY: plants bend with the wind by their tile's `sway`, grass ground rolls with bands by its surface's `wave`; boughs and leaves hang by how they grew, and give way to blows and bodies
 import { TILES } from '../src/content/tiles';
 import { SURFACES } from '../src/content/surfaces';
+import { CONTENT } from '../src/content';
+import { assemble } from '../src/render/entities/assembler';
+import { POINT_BYTES } from '../src/render/entities/bodyPoints';
+import { makePoints } from '../src/render/entities/paintJob';
+import { PropRocks } from '../src/render/entities/propRocks';
+import { shovesOf } from '../src/render/gpu/gpuGive';
 import { packFlip, WindSway } from '../src/render/gpu/gpuSway';
+import type { Gusts } from '../src/render/vfx/moteGusts';
+import type { NearBody } from '../src/render/vfx/wakes';
+import type { ReadonlyTiles, SimState } from '../src/types';
 import { check, failures } from './smokeKit';
 
 const pics = Object.values(TILES).filter((t) => t.shape === 'billboard' && t.sprite);
@@ -23,5 +32,48 @@ check('in a gale they lean downwind all the way and the bands roll on with it', 
 const run = w.wave[3] ?? 0;
 for (let t = 1; t <= 60; t++) w.update({ x: 0, y: 3 }, 13 + t / 60);
 check('  ... a breeze bends them less and rolls the bands slower', (w.lean[1] ?? 0) > 0.1 && (w.lean[1] ?? 0) < 0.5 && (w.wave[3] ?? 0) - run < 2, `lean ${w.lean[1]}, run +${((w.wave[3] ?? 0) - run).toFixed(2)}`);
+
+// How loosely each pixel of a grown thing hangs comes from how it grew, never from its row
+const loose = [...new Set(pics.filter((t) => t.sway).map((t) => t.sprite ?? ''))].map((id) => {
+  const form = CONTENT.art[id];
+  if (!form) throw new Error(`no form ${id}`);
+  const p = makePoints({ asm: assemble(id, form, 0) });
+  const [foot, tips, leaf, boughs] = [[0, 0], [0, 0], [0, 0], new Set<number>()] as [number[], number[], number[], Set<number>];
+  let most = 0;
+  for (let i = 0; i < p.n; i++) {
+    const at = i * POINT_BYTES;
+    const up = (p.at[1] + (p.data[at + 1] as number) * p.cell) / p.top;
+    const k = (p.data[at + 20] as number) / 255;
+    if (k > 0.05) boughs.add(p.data[at + 21] as number);
+    most = Math.max(most, k);
+    const into = i >= p.wood ? leaf : up < 0.12 ? foot : up > 0.6 ? tips : null;
+    if (into) (into[0] = (into[0] ?? 0) + k), (into[1] = (into[1] ?? 0) + 1);
+  }
+  const mean = (a: number[]): number => (a[1] ? (a[0] as number) / a[1] : NaN);
+  return { id, foot: mean(foot), tips: mean(tips), leaf: mean(leaf), most, boughs: boughs.size };
+});
+const why = (bad: typeof loose): string => bad.map((l) => l.id).join(',');
+const stiff = loose.filter((l) => l.foot > 0.2);
+check('every plant that bends stands on a stiff foot', stiff.length === 0, why(stiff));
+const limp = loose.filter((l) => l.most < 0.4 || l.boughs < 2 || l.tips < l.foot * 2 || l.leaf < l.foot * 2);
+check('  ... and its boughs, tips and leaves hang looser, several boughs each in its own time', limp.length === 0, why(limp));
+
+// A blow makes the whole tree shudder away from it and settle; a stone does not
+const rocks = new PropRocks();
+const state = { entities: new Map([[1, { pos: { x: 9, y: 10.5 } }]]) } as unknown as SimState;
+const blow = (id: string, x: number): void => rocks.onEvent({ type: 'strike', source: 1, x, y: 10.5, z: 1, tile: TILES[Object.values(TILES).find((t) => t.id === id)?.code ?? 0]?.code ?? 0, material: 'wood', weapon: 'cut', power: 1, recoil: false }, state, 5);
+blow('oak', 9.95);
+blow('boulder', 11.95);
+const first = rocks.plant(10.5, 10.5, 5.1)?.x ?? 0;
+check('a blow throws the tree it lands on away from whoever swung, and it comes to rest', first > 0.001 && rocks.plant(10.5, 10.5, 60) === null && rocks.plant(12.5, 10.5, 5.1) === null, `${first}`);
+
+// What shoves plants aside: whoever walks among them low down, a gust where it blows, nobody flying over
+const out = new Float32Array(48 * 8);
+const gusts: Gusts = { data: new Float32Array(8), count: 0 };
+const flat = { ground: () => 2 } as unknown as ReadonlyTiles;
+const near = (z: number, x = 10): NearBody => ({ id: 1, x, y: 10, z, vx: 0, vy: 0, radius: 0.35 });
+const walks = shovesOf(gusts, [near(2)], flat, 0, 0, out);
+check('someone wading through pushes what is low aside, and what is high less', walks === 1 && (out[3] as number) > (out[4] as number) && (out[7] as number) > 0, out.slice(0, 8).join(' '));
+check('  ... someone flying over, or far off, pushes nothing', shovesOf(gusts, [near(2, 90)], flat, 0, 0, out) === 0 && (shovesOf(gusts, [near(12)], flat, 0, 0, out) === 0 || out[3] === 0));
 if (failures()) throw new Error(`${failures()} sway check(s) failed`);
 console.log('all sway checks passed');

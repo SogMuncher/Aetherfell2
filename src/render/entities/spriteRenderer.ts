@@ -263,6 +263,8 @@ export class SpriteRenderer {
         b.sway = t.sway;
         b.snow = t.snow;
         b.rooted = true;
+        const l = t.sway > 0 ? this.rocks.plant(t.x, t.y, time) : null;
+        if (l) (b.leanX = l.x * t.sprite.worldH * t.scale), (b.leanY = l.y * t.sprite.worldH * t.scale);
         b.shade = this.cull.drawn(t, -1, fade);
       }
     });

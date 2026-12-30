@@ -1,7 +1,8 @@
-// Props rocking on their feet after a blow, a lid thrown open or a lever pulled, and hung things swinging: one lean per thing per frame
+// Props, trees and bushes rocking on their feet after a blow, a lid thrown open or a lever pulled, and hung things swinging: one lean per thing per frame
 import type { Entity, SimEvent, SimState, ThingDef } from '../../types';
 import { CONTENT, thingDef } from '../../content';
-import { PROP_ROCKS, ROCK } from '../../content/propRocks';
+import { PROP_ROCKS, ROCK, STRUCK } from '../../content/propRocks';
+import { TILES } from '../../content/tiles';
 import { rhash } from '../color';
 
 interface Rock {
@@ -19,13 +20,19 @@ export interface Lean {
   hung: boolean;
 }
 
+/** One number for a tile. */
+const spot = (x: number, y: number): number => x * 2 ** 21 + y;
+
 const vary = (): number => 1 + (Math.random() * 2 - 1) * ROCK.vary;
 
 export class PropRocks {
   private readonly live = new Map<number, Rock>();
+  /** Plants still shuddering from a blow, by tile: their throw as a share of their height. */
+  private readonly struck = new Map<number, Rock>();
   private readonly out: Lean = { x: 0, y: 0, hung: false };
 
   onEvent(e: SimEvent, state: SimState, time: number): void {
+    if (e.type === 'strike') this.strike(e, state, time);
     for (const r of PROP_ROCKS) {
       if (r.on !== e.type) continue;
       const f = e as unknown as Readonly<Record<string, number | undefined>>;
@@ -38,6 +45,29 @@ export class PropRocks {
       const throwBy = Math.min(ROCK.most, r.lean * k * vary()) * def.body.height;
       this.live.set(it.id, { at: time, secs: r.secs * vary(), hz: ROCK.hz * Math.min(1.6, k) * vary(), x: Math.cos(a) * throwBy, y: Math.sin(a) * throwBy });
     }
+  }
+
+  private strike(e: Extract<SimEvent, { type: 'strike' }>, state: SimState, time: number): void {
+    const t = TILES[e.tile];
+    if (!t?.sway) return;
+    const from = state.entities.get(e.source)?.pos ?? { x: Math.floor(e.x) * 2 + 1 - e.x, y: Math.floor(e.y) * 2 + 1 - e.y };
+    const far = Math.hypot(e.x - from.x, e.y - from.y) || 1;
+    const [dx, dy] = [(e.x - from.x) / far, (e.y - from.y) / far];
+    const hz = Math.min(STRUCK.most, STRUCK.hz / Math.max(1, t.height * STRUCK.slow)) * vary();
+    const lean = STRUCK.lean * Math.sqrt(t.sway) * (0.5 + e.power) * vary();
+    for (const [k, r] of this.struck) if (time - r.at > r.secs) this.struck.delete(k);
+    this.struck.set(spot(Math.floor(e.x + dx * STRUCK.deep), Math.floor(e.y + dy * STRUCK.deep)), { at: time, secs: STRUCK.beats / hz, hz, x: dx * lean, y: dy * lean });
+  }
+
+  /** How far (share of its height) the plant on this tile still leans from a blow, or null. */
+  plant(x: number, y: number, time: number): Lean | null {
+    const r = this.struck.size ? this.struck.get(spot(Math.floor(x), Math.floor(y))) : undefined;
+    const u = r ? (time - r.at) / r.secs : 1;
+    if (!r || u >= 1 || u < 0) return null;
+    const s = Math.sin((time - r.at) * r.hz * Math.PI * 2) * (1 - u) ** 2;
+    this.out.x = r.x * s;
+    this.out.y = r.y * s;
+    return this.out;
   }
 
   /** How far a thing leans now, or null: it stands still. */

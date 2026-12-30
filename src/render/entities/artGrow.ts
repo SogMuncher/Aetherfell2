@@ -41,6 +41,8 @@ export interface Solid {
   wear?: string;
   /** As ArtPart.least. */
   least?: number;
+  /** How loosely it hangs on what it grew from (`looser`), at its foot and at its tip, and which bough of the thing it is part of (0..1, any number): what wind and pushes do to each pixel is worked out from these alone. */
+  limb?: readonly [foot: number, tip: number, bough: number];
   /** Where it stood when built and its individual's number: its material's grain is fixed there, however it is posed since. */
   rest?: { c: readonly [number, number, number]; a: M3; salt: number };
 }
@@ -64,6 +66,8 @@ export interface Built {
   features: string[];
 }
 
+/** `give`: looseness a metre of a limb one metre thick would gain; `most` a link. A limb on something no looser than `bough` moves in its own time; on a looser one, with it. */
+const LIMB = { give: 0.004, most: 1.5, bough: 0.3 } as const;
 /** Safety limit: a runaway recipe stops growing here. */
 const MAX_SOLIDS = 220;
 /** Reflects the side axis (a mirrored copy of a part). */
@@ -150,13 +154,18 @@ export function artFeatures(def: ArtDef, seed: number, dress?: DressDef): string
   return [...featuresOf(def, seed, stream(seed + 17), dress)].sort();
 }
 
+type Limb = NonNullable<Solid['limb']>;
 /** One placed link of a part: where its foot is, which way it points, how tall, which joint it moves with. */
 interface Link {
   foot: [number, number, number];
   a: M3;
   h: number;
   joint: number;
+  limb: Limb;
 }
+
+/** How much looser the tip of a limb `h` m long and `r` m thick is than its foot: a trunk hardly, a twig or a stalk entirely (0 rigid, 1 and over limp). */
+const looser = (h: number, r: number): number => Math.min(LIMB.most, (h * LIMB.give) / Math.max(1e-4, r * r));
 
 /** Builds individual `seed` of an art recipe. */
 export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
@@ -179,10 +188,10 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
     const su = pick(p.size[1]);
     return [sf, su, p.size[2] === 0 ? sf : pick(p.size[2])];
   };
-  const linkOf = (shape: PartShape, c: [number, number, number], a: M3, size: [number, number, number], joint: number): Link => {
-    if (shape === 'cone') return { foot: [c[0], c[1], c[2]], a, h: size[1], joint };
+  const linkOf = (shape: PartShape, c: [number, number, number], a: M3, size: [number, number, number], joint: number, limb: Limb): Link => {
+    if (shape === 'cone') return { foot: [c[0], c[1], c[2]], a, h: size[1], joint, limb };
     const up = col(a, 1);
-    return { foot: [c[0] - up[0] * size[1], c[1] - up[1] * size[1], c[2] - up[2] * size[1]], a, h: size[1] * 2, joint };
+    return { foot: [c[0] - up[0] * size[1], c[1] - up[1] * size[1], c[2] - up[2] * size[1]], a, h: size[1] * 2, joint, limb };
   };
 
   const solids: Solid[] = [];
@@ -215,8 +224,9 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
       const c: [number, number, number] = [at[0], at[1], at[2] * side];
       const size = sizeOf(p);
       const lc = colorOf(p.color, p.shade ?? 0);
-      solids.push({ shape: p.shape, c, a, size, color: lc.color, region: lc.region, tone: lc.tone, surface: surfaceOf(p, dress), joint, ...(p.curve ? { curve: curveOf(p.curve) } : {}), ...(p.least ? { least: p.least } : {}), ...(p.card ? { card: p.card } : {}), ...(p.stain ? { stain: p.stain } : {}), ...(p.wear ? { wear: p.wear } : {}) });
-      const link = linkOf(p.shape, c, a, size, joint);
+      const limb = [0, looser(size[1] * (p.shape === 'cone' ? 1 : 2), Math.min(size[0], size[2])), (joint * SPREAD) % 1] as const;
+      solids.push({ shape: p.shape, c, a, size, limb, color: lc.color, region: lc.region, tone: lc.tone, surface: surfaceOf(p, dress), joint, ...(p.curve ? { curve: curveOf(p.curve) } : {}), ...(p.least ? { least: p.least } : {}), ...(p.card ? { card: p.card } : {}), ...(p.stain ? { stain: p.stain } : {}), ...(p.wear ? { wear: p.wear } : {}) });
+      const link = linkOf(p.shape, c, a, size, joint, limb);
       for (const child of p.children ?? []) grow(child, [link], depth + 1);
     }
   };
@@ -234,6 +244,8 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
       let foot: [number, number, number] = [0, 0, 0];
       let frame: M3 = IDENT;
       let joint = -1;
+      let held = 0;
+      let bough = (solids.length * SPREAD) % 1;
       if (parent && parent.length) {
         const on = p.on ?? 'top';
         const link = on === 'along' ? parent[Math.floor(rnd() * parent.length)] : on === 'foot' ? parent[0] : parent[parent.length - 1];
@@ -243,6 +255,8 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
           foot = [link.foot[0] + up[0] * link.h * t, link.foot[1] + up[1] * link.h * t, link.foot[2] + up[2] * link.h * t];
           frame = link.a;
           joint = link.joint;
+          held = link.limb[0] + (link.limb[1] - link.limb[0]) * t;
+          if (held > LIMB.bough) bough = link.limb[2];
         }
       }
       const jitter = p.align ? 0 : (rnd() - 0.5) * (180 / Math.max(1, n));
@@ -278,9 +292,11 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
         const up = col(a, 1);
         const c: [number, number, number] = p.shape === 'cone' ? [foot[0], foot[1], foot[2]] : [foot[0] + up[0] * size[1], foot[1] + up[1] * size[1], foot[2] + up[2] * size[1]];
         const lc = k === 0 || !p.shade ? color : colorOf(p.color, p.shade);
-        solids.push({ shape: p.shape, c, a, size: [size[0], size[1], size[2]], color: lc.color, region: lc.region, tone: lc.tone, surface: surfaceOf(p, dress), joint, ...(p.curve ? { curve: curveOf(p.curve) } : {}), ...(p.wear ? { wear: p.wear } : {}) });
-        placed.push({ foot: [foot[0], foot[1], foot[2]], a, h, joint });
+        const limb = [held, held + looser(h, Math.min(size[0], size[2])), bough] as const;
+        solids.push({ shape: p.shape, c, a, size: [size[0], size[1], size[2]], limb, color: lc.color, region: lc.region, tone: lc.tone, surface: surfaceOf(p, dress), joint, ...(p.curve ? { curve: curveOf(p.curve) } : {}), ...(p.wear ? { wear: p.wear } : {}) });
+        placed.push({ foot: [foot[0], foot[1], foot[2]], a, h, joint, limb });
         if (p.chain && k < links - 1) {
+          held = limb[0] + (limb[1] - limb[0]) * step;
           foot = [foot[0] + up[0] * h * step, foot[1] + up[1] * h * step, foot[2] + up[2] * h * step];
           const dir = rnd() * 360;
           a = mul(a, mul(yawM(dir), mul(tiltM(pick(p.chain.bend)), yawM(-dir))));

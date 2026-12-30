@@ -12,6 +12,7 @@ import type { Drawn } from './gpuCover';
 import { attrib, compile, loc, makeTexture } from './glUtil';
 import type { CamBasis } from './glUtil';
 import { type Still, cardShare, pointShare } from '../raycaster/stillness';
+import type { GpuGive } from './gpuGive';
 import { packFlip, type WindSway } from './gpuSway';
 import { GPU_SPRITES, PAL_PER_LINE, SPRITE_FS, SPRITE_VS } from './gpuSpritesShader';
 import { GpuBodyPoints } from './gpuBodyPoints';
@@ -265,7 +266,7 @@ export class GpuSprites {
   }
 
   /** Writes this frame's cards, and draws those near ones that are solid sets of pixels: before the land, so none of it is painted behind them. */
-  drawSolid(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, list: readonly Billboard[], sway: WindSway, drawn: Drawn): void {
+  drawSolid(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, list: readonly Billboard[], sway: WindSway, drawn: Drawn, give: GpuGive): void {
     const gl = this.gl;
     const n = Math.min(GPU_SPRITES.max, list.length);
     // Palette rows only start over between frames, and there are more rows than one frame can use.
@@ -290,7 +291,7 @@ export class GpuSprites {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.pal);
     gl.activeTexture(gl.TEXTURE0);
-    this.points.draw(vp, cam, eye, env, sway, drawn);
+    this.points.draw(vp, cam, eye, env, sway, drawn, give);
   }
 
   /** The cards themselves, after `drawSolid`. */
