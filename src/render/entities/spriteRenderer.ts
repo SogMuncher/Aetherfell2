@@ -11,6 +11,7 @@ import { floraYear } from '../raycaster/floraYear';
 import { CullFade, type CullKey } from './cullFade';
 import { castReach } from '../gpu/gpuCasters';
 import { itemSprite, missingSprite } from './sprites';
+import { eyesAt } from './eyeSpots';
 import type { Sprite } from './sprites';
 import { flightStrip } from './flightStrip';
 import { ArtSprites } from './artSprites';
@@ -194,6 +195,12 @@ export class SpriteRenderer {
     this.drawn.delete(id);
     return b && time - b.at < 0.5 ? b : null;
   }
+  /** Its eyes as its picture shows them this moment (eyeSpots.ts), as seen from `cam`. */
+  eyesOf(e: Entity, cam: { x: number; y: number; z: number }, time: number): [number, number, number][] {
+    const b = this.drawn.get(e.id);
+    const colors = CONTENT.art[thingDef(CONTENT, e.def).sprite ?? '']?.colors;
+    return b && b.at === time && colors && 'eye' in colors ? eyesAt(b, Object.keys(colors).indexOf('eye') + 1, cam) : [];
+  }
   /** Limb `k` of `region` of `e` alone, where `e` was last drawn: its crumble as it is cut off. */
   limbDrawn(e: Entity, region: string, k: number, time: number): DrawnBody | null {
     const b = this.drawn.get(e.id);
@@ -218,7 +225,7 @@ export class SpriteRenderer {
     for (const b of this.list) this.pool.push(b);
     this.list.length = 0;
     this.cull.begin(time);
-    const world = { tiles, wind: state.weather.wind, things: state.entities, tick: state.tick };
+    const world: CueWorld = { tiles, wind: state.weather.wind, things: state.entities, tick: state.tick };
     // One painting budget for the whole frame, opened before anything picks a picture: opened later,
     // creatures always found it spent and kept one picture per side (no walking, no swings).
     artPaintBudget(PAINT_BUDGET_MS);
@@ -314,6 +321,7 @@ export class SpriteRenderer {
     const art = artId !== undefined ? CONTENT.art[artId] : undefined;
     if (art && artId !== undefined) {
       artPaintNear(d);
+      world.ahead = alphaOf(e);
       const c = this.art.pick(e, artId, art, p, time, world);
       s = c.sprite;
       scale = c.scale * grownBy(CONTENT, state.tick, e);

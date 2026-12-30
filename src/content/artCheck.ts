@@ -5,7 +5,7 @@ import type { ArtDef, ArtId, ArtPart, MoveDef, MoveId, PaletteDef, PaletteId, Po
 /** Problems in the art table, for validateContent(). `extraFeatures` are ones a role's dress may give. */
 export function artProblems(art: Readonly<Record<ArtId, ArtDef>>, extraFeatures: readonly string[], palettes?: Readonly<Record<PaletteId, PaletteDef>>, moves?: Readonly<Record<MoveId, MoveDef>>, postures?: Readonly<Record<string, PostureDef>>): string[] {
   const out: string[] = [];
-  const roles = new Set([...Object.values(moves ?? {}), ...Object.values(postures ?? {})].flatMap((m) => Object.keys(m.roles)));
+  const roles = new Set([...Object.values(moves ?? {}), ...Object.values(postures ?? {})].flatMap((m) => Object.keys(m.roles).map((r) => r.replace(/\.[lr]$/, ''))));
   const hex = /^#[0-9a-fA-F]{6}$/;
   for (const [id, p] of Object.entries(postures ?? {})) {
     if (id.includes('+') || id in (moves ?? {}) || ['idle', 'walk', 'down'].includes(id)) out.push(`posture '${id}': its name is taken by a pose`);

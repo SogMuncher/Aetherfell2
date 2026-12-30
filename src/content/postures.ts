@@ -17,6 +17,24 @@ const CRAWL_FORE: Turn[] = [[-10, 0, 0], [-20, 0, 0], [-35, 0, 0], [-15, 0, 0], 
 const REACH: Turn[] = [[-168, 0, 8], [-140, 0, 6], [-100, 0, 6], [-130, 0, 8]];
 const REACH_FORE: Turn[] = [[-15, 0, 0], [-45, 0, 0], [-85, 0, 0], [-50, 0, 0]];
 
+const STANCE: Omit<PostureDef, 'when'> = {
+  unless: ['moving', 'swimming', 'airborne'],
+  poise: true,
+  frames: 4,
+  drive: 'time',
+  pace: 1.3,
+  roles: {
+    'leg.l': [[-32, 0, -10], [-35, 0, -10], [-37, 0, -10], [-34, 0, -10]],
+    'shin.l': [[34, 0, 0], [40, 0, 0], [44, 0, 0], [38, 0, 0]],
+    'leg.r': [[8, 0, -18], [6, 0, -18], [5, 0, -18], [7, 0, -18]],
+    'shin.r': [[30, 0, 0], [35, 0, 0], [38, 0, 0], [33, 0, 0]],
+    torso: [[10, -20, 0], [12, -20, 0], [13, -20, 0], [11, -20, 0]],
+    head: [[-8, 18, 0], [-9, 18, 0], [-10, 18, 0], [-9, 18, 0]],
+  },
+};
+/** A guard held up: where the weapon is says which blows it stops. */
+const held = (guard: PostureDef['guard'], roles: PostureDef['roles']): PostureDef => ({ when: ['guarding'], guard, over: true, poise: true, frames: 1, drive: 'time', pace: 1, roles });
+
 export const POSTURES: Readonly<Record<string, PostureDef>> = {
   // Astride a mount: thighs out and forward over its back, shins down its flanks, sitting tall (it does the walking).
   astride: {
@@ -300,25 +318,14 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
     tilt: [2, 5, 4, 1],
     beat: { at: 0.75, motes: { burst: 'breath', ahead: 0.6, up: 0.6 } },
   },
-  // Squared up to a foe and standing: knees bent and apart, weight forward, chin down (the arms come from 'ready').
-  stance: {
-    when: ['fighting'],
-    unless: ['moving', 'swimming', 'airborne'],
-    frames: 2,
-    drive: 'time',
-    pace: 1.4,
-    roles: {
-      leg: [[-16, 0, -8], [-18, 0, -8]],
-      shin: [[28, 0, 0], [32, 0, 0]],
-      torso: [[10, 0, 0], [12, 0, 0]],
-      head: [[-8, 0, 0], [-9, 0, 0]],
-    },
-    tilt: [3, 4],
-    at: 0.3,
-  },
+  // Squared up to a foe, or behind a raised guard, and standing: side-on, the lead foot forward, the rear one back and
+  // turned out, knees bent, weight between them, chin down (the arms come from 'ready' or the guard).
+  stance: { when: ['fighting'], ...STANCE },
+  brace: { when: ['guarding'], ...STANCE },
   // A four-legged body squared up: forelegs braced out front, haunches set back, head and neck low.
   crouch: {
     when: ['fighting'],
+    poise: true,
     unless: ['moving', 'swimming', 'airborne'],
     frames: 2,
     drive: 'time',
@@ -389,18 +396,26 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
     pace: 0.3,
     roles: { neck: [[34, 7, 0], [38, -7, 0], [32, 6, 0], [36, -6, 0]] },
   },
+  // Behind a guard: the weapon barred over the brow, stood up out to either side, or held slantwise before the chest.
+  guardHigh: held(['overhead', 'upLeft', 'upRight', 'downLeft', 'downRight'], {
+    arm: [[-128, 0, 30]], fore: [[-48, 0, 0]], grip: [[28, 80, 0]], off: [[-120, 0, -26]], offFore: [[-62, 0, 0]], torso: [[-4, 0, 0]],
+  }),
+  guardRight: held(['right'], { arm: [[-38, -20, 62]], fore: [[-70, 0, 0]], grip: [[30, 0, -8]], off: [[-46, 0, 10]], offFore: [[-84, 0, 0]], torso: [[8, -8, 0]] }),
+  guardLeft: held(['left'], { arm: [[-62, 46, -14]], fore: [[-60, 0, 0]], grip: [[56, 0, 10]], off: [[-30, 0, -34]], offFore: [[-70, 0, 0]], torso: [[8, 24, 0]] }),
+  guardStraight: held(['thrust'], { arm: [[-52, 14, 12]], fore: [[-62, 0, 0]], grip: [[70, 0, 52]], off: [[-58, 0, 0]], offFore: [[-70, 0, 0]], torso: [[12, -4, 0]] }),
   // Squared up to a foe holding a weapon: elbow bent, the weapon at the waist angled up toward the foe; the empty
   // hand hangs loose, a little bent, ready to come up. Laid over standing or stepping.
   ready: {
     when: ['fighting'],
+    poise: true,
     over: true,
     frames: 1,
     drive: 'time',
     pace: 1,
     roles: {
-      arm: [[-20, 0, 8]],
-      fore: [[-70, 0, 0]],
-      grip: [[45, 0, 0]],
+      arm: [[-22, 0, 24]],
+      fore: [[-62, 0, 0]],
+      grip: [[40, 0, 0]],
       off: [[-16, 0, -12]],
       offFore: [[-60, 0, 0]],
     },
@@ -408,6 +423,7 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
   // Squared up bare-handed: both fists up before the chest, the lead one a little further out.
   fists: {
     when: ['fighting'],
+    poise: true,
     over: true,
     frames: 1,
     drive: 'time',
@@ -422,6 +438,7 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
   // A beast squared up, standing or circling: head and neck held low toward the foe.
   prowl: {
     when: ['fighting'],
+    poise: true,
     over: true,
     frames: 1,
     drive: 'time',

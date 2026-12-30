@@ -77,7 +77,7 @@ export const DEEP_ART: Record<ArtId, ArtDef> = {
       { shape: 'ball', at: v(-0.28, 0.72, 0.09), size: v(0.045, 0.025, 0.045), color: 'moss', surface: 'glow', parent: 'body' },
       { shape: 'ball', at: v(-0.12, 0.745, -0.1), size: v(0.035, 0.022, 0.035), color: 'moss', surface: 'glow', parent: 'body' },
       { shape: 'ball', at: v(0.06, 0.745, 0.06), size: v(0.03, 0.02, 0.03), color: 'moss', surface: 'glow', parent: 'body' },
-      { shape: 'ball', id: 'neck', at: v(0.38, 0.36, 0), size: v(0.13, 0.12, 0.13), color: 'skin', surface: 'hide', act: 'neck', pivot: v(0.3, 0.4, 0), idle: 9 },
+      { shape: 'ball', id: 'neck', parent: 'body', at: v(0.38, 0.36, 0), size: v(0.13, 0.12, 0.13), color: 'skin', surface: 'hide', act: 'neck', pivot: v(0.3, 0.4, 0), idle: 9 },
       { shape: 'ball', id: 'head', parent: 'neck', at: v(0.52, 0.29, 0), size: v(0.14, 0.1, 0.1), color: 'skin', surface: 'hide', act: 'head', pivot: v(0.42, 0.34, 0) },
       { shape: 'ball', parent: 'head', at: v(0.5, 0.365, 0), size: v(0.12, 0.05, 0.1), color: 'plate', surface: 'shell' },
       { shape: 'cone', parent: 'head', at: v(0.6, 0.27, 0), size: v(0.06, 0.13, 0.06), color: 'snout', tilt: 112 },
@@ -88,7 +88,7 @@ export const DEEP_ART: Record<ArtId, ArtDef> = {
       { shape: 'ball', at: v(0.29, 0.03, 0.2), size: v(0.08, 0.03, 0.06), color: 'claw', mirror: true, parent: 'fore' },
       { shape: 'drum', at: v(-0.28, 0.14, 0.2), size: v(0.08, 0.14, 0.075), color: 'skin', surface: 'hide', mirror: true, pivot: v(-0.28, 0.28, 0.2), stride: { swing: 24, phase: 0.5, lift: 0.03 }, id: 'hind' },
       { shape: 'ball', at: v(-0.23, 0.03, 0.2), size: v(0.08, 0.03, 0.06), color: 'claw', mirror: true, parent: 'hind' },
-      { shape: 'cone', at: v(-0.44, 0.38, 0), size: v(0.07, 0.3, 0.07), color: 'rim', surface: 'shell', tilt: -118, idle: 5, pivot: v(-0.44, 0.38, 0) },
+      { shape: 'cone', at: v(-0.44, 0.38, 0), size: v(0.07, 0.3, 0.07), color: 'rim', surface: 'shell', tilt: -118, idle: 5, parent: 'body', pivot: v(-0.44, 0.38, 0) },
     ],
   },
   /** Shut: a ball of plates with the seam where nose met tail, and nothing soft showing. */

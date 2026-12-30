@@ -2,7 +2,7 @@
 // regions survive painting, and each individual wears its own colours over a shared shape.
 // Prints PASS/FAIL per check.
 import { CONTENT, dirAngle, validateContent } from '../src/content';
-import { ArtBank, artPaintBudget, artVariants, assemble, variantSeed } from '../src/render/entities/assembler';
+import { ArtBank, MOVE_AT, MOVE_FRAMES, artPaintBudget, artVariants, assemble, variantSeed } from '../src/render/entities/assembler';
 import { artColours, artFeatures } from '../src/render/entities/artGrow';
 import { curveOf, hitCurve, radiusAt } from '../src/render/entities/bodyCurve';
 import { swatch } from '../src/render/palette';
@@ -207,14 +207,14 @@ check('content (palettes, prop forms, dress colours) validates', validateContent
   const bank = new ArtBank(assemble('raider', CONTENT.art['raider'] as ArtDef, 0), 1);
   artPaintBudget(1000);
   const sig = (s: { px: Uint32Array; w: number }): string => `${s.w}:${s.px.reduce((n, c, i) => (n + ((c >>> 24) > 0 ? i * 7 : 0)) % 1000003, 0)}`;
-  const looks = (['overhead', 'thrust', 'left', 'right', 'throw'] as const).map((m) => sig(bank.sprite(m, 1, 2)));
+  const looks = (['overhead', 'thrust', 'left', 'right', 'throw'] as const).map((m) => sig(bank.sprite(m, MOVE_AT.wound, 2)));
   check('each swing direction and the throw winds up its own way', new Set(looks).size === looks.length && !looks.includes(sig(bank.sprite('idle', 0, 2))));
   const actor = (a: object): Entity => ({ actor: { swing: null, charge: null, ...a } }) as unknown as Entity;
   const sw = (t: number) => moveFrame(actor({ swing: { dir: 'left', t, strikeAt: 8, recover: 20, struck: false, power: 0 } }), undefined, 0);
   const ch = moveFrame(actor({ charge: { dir: 'overhead', t: 30, hold: 0, full: true } }), undefined, 0);
-  check('the body winds up while charging and holds it, lands its blow on the tick it strikes, then follows through', ch?.[0] === 'overhead' && ch[1] === 1 && sw(0)?.[1] === 1 && sw(8)?.[1] === 3 && sw(19)?.[1] === 5);
+  check('the body winds up while charging and holds it, lands its blow on the tick it strikes, then follows through', ch?.[0] === 'overhead' && ch[1] >= MOVE_AT.wound && ch[1] <= MOVE_AT.strain && (sw(0)?.[1] ?? 9) < MOVE_AT.wound && (sw(7)?.[1] ?? 99) < MOVE_AT.strike && sw(8)?.[1] === MOVE_AT.strike && sw(19)?.[1] === MOVE_FRAMES - 1);
   const th = moveFrame(actor({}), 10, 10.03);
-  check('a throw plays from the moment the item leaves the hand, then ends', th?.[0] === 'throw' && th[1] === 3 && moveFrame(actor({}), 10, 12) === null);
+  check('a throw plays from the moment the item leaves the hand, then ends', th?.[0] === 'throw' && th[1] === MOVE_AT.strike && moveFrame(actor({}), 10, 12) === null);
   check('every move role a body uses is known to the moves table', validateContent(CONTENT).every((p) => !p.includes('move')));
 }
 

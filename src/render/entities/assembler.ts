@@ -11,7 +11,7 @@ import { rhash } from '../color';
 import { type Manner, mannerOf } from '../../content/manners';
 import { liesFlat, poseFrames, poseSolids, type Pose } from './posing';
 
-export { MOVE_FRAMES, poseFrames, poseSolids, solidBox, type Pose } from './posing';
+export { MOVE_AT, MOVE_FRAMES, poseFrames, poseSolids, solidBox, type Pose } from './posing';
 
 /**
  * Every procedural sprite goes through here. An individual is one of a recipe's `variants` shapes
@@ -200,6 +200,15 @@ export class ArtBank {
     return this.keep(key, side, pose, paintArt({ ...this.paintArgs(pose, f, a, d, lean, twist), room: this.roomOf(pose) }));
   }
 
+  /** Has a picture made on another core before its moment comes (a blow is over too soon to wait for its pictures). */
+  soon(pose: Pose, frame: number, dir: number, air = 0): void {
+    const a = this.flows ? air : 0;
+    const key = `${pose}|${a}|${frame}|${dir}|${this.lean}|`;
+    if (!this.later || !cores?.workers || this.pics.has(key) || this.asked.has(key) || performance.now() > budgetEnd) return;
+    this.asked.set(key, performance.now());
+    cores.ask('paint', `paint${this.id}|${key}`, this.paintArgs(pose, frame, a, dir, this.lean), nearness, 0, (made) => this.keep(key, Math.round(dir * (this.fine ? BODY_STEPS : 1)), pose, made));
+  }
+
   private solid: BodyPoints | null = null;
   /** The thing as one solid set of pixels (ArtDef.still), or null until another core has made it. */
   points(): BodyPoints | null {
@@ -246,8 +255,9 @@ export class ArtBank {
       const whole = this.pics.get(`${pose}|${a}|${f}|${Math.floor(d)}|${lean}|${tk}`) ?? this.pics.get(`${pose}|${a}|${f}|${Math.ceil(d) % n}|${lean}|${tk}`);
       if (whole) return whole;
     }
-    for (let j = 1; j < nf; j++) {
-      const near = this.pics.get(`${pose}|${a}|${(f + j) % nf}|${d}|${lean}|${tk}`) ?? this.pics.get(`${pose}|${a}|${(f + j) % nf}|${d}|${lean}|`);
+    // The nearest moment, the one just past before the one to come.
+    for (let j = 1; j < nf; j++) for (const g of [(f - j + nf) % nf, (f + j) % nf]) {
+      const near = this.pics.get(`${pose}|${a}|${g}|${d}|${lean}|${tk}`) ?? this.pics.get(`${pose}|${a}|${g}|${d}|${lean}|`);
       if (near) return near;
     }
     const drawn = this.sides[side] ?? (d % 1 ? this.sides[side - 1] ?? this.sides[(side + 1) % (n * BODY_STEPS)] : undefined);

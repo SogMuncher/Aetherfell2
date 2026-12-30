@@ -39,6 +39,8 @@ export interface Solid {
   stain?: ArtPart['stain'];
   /** The body region (or hand) this part wears gear on: lets a picture say what is under each pixel. */
   wear?: string;
+  /** As ArtPart.least. */
+  least?: number;
   /** Where it stood when built and its individual's number: its material's grain is fixed there, however it is posed since. */
   rest?: { c: readonly [number, number, number]; a: M3; salt: number };
 }
@@ -213,7 +215,7 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef): Built {
       const c: [number, number, number] = [at[0], at[1], at[2] * side];
       const size = sizeOf(p);
       const lc = colorOf(p.color, p.shade ?? 0);
-      solids.push({ shape: p.shape, c, a, size, color: lc.color, region: lc.region, tone: lc.tone, surface: surfaceOf(p, dress), joint, ...(p.curve ? { curve: curveOf(p.curve) } : {}), ...(p.card ? { card: p.card } : {}), ...(p.stain ? { stain: p.stain } : {}), ...(p.wear ? { wear: p.wear } : {}) });
+      solids.push({ shape: p.shape, c, a, size, color: lc.color, region: lc.region, tone: lc.tone, surface: surfaceOf(p, dress), joint, ...(p.curve ? { curve: curveOf(p.curve) } : {}), ...(p.least ? { least: p.least } : {}), ...(p.card ? { card: p.card } : {}), ...(p.stain ? { stain: p.stain } : {}), ...(p.wear ? { wear: p.wear } : {}) });
       const link = linkOf(p.shape, c, a, size, joint);
       for (const child of p.children ?? []) grow(child, [link], depth + 1);
     }

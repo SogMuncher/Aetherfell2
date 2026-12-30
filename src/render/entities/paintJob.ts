@@ -51,10 +51,12 @@ export const flowsInAir = (asm: PaintArgs['asm']): boolean => !!asm.def.gait && 
 /** The room all frames of a pose share, so the body does not jump. */
 export function roomFor(asm: PaintArgs['asm'], pose: Pose): Room {
   const star = pose.indexOf('*');
-  if (star > 0 && !pose.includes('+')) {
+  if (star > 0) {
     // A blow over legs reaches as far as the legs' pose and the blow's do (a little spare for the two together):
     // its many pictures need not all be posed just to size its canvas.
-    const legs = roomFor(asm, pose.slice(0, star));
+    const plus = pose.indexOf('+');
+    const over = plus < 0 ? '' : pose.slice(plus);
+    const legs = roomFor(asm, pose.slice(0, star) + over);
     const blow = roomFor(asm, pose.slice(star + 1));
     return { radius: Math.max(legs.radius, blow.radius) * 1.05, top: Math.max(legs.top, blow.top) * 1.05 };
   }
