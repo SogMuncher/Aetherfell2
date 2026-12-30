@@ -1,6 +1,8 @@
 // The GPU billboards' shaders: an upright card facing the eye (bent by the wind for plants), its picture, depth and colour regions
 import { SHADE_ONE } from '../palette';
 import { INK, INK_SHADER } from '../spriteInk';
+import { COVERED_HERE } from './gpuCover';
+import { FAR, NEAR } from './glUtil';
 import { SURFACE_OUT } from './gpuSurfaces';
 import { SWAY_VERTEX } from './gpuSway';
 
@@ -54,12 +56,14 @@ void main(){
 }`;
 export const SPRITE_FS = `#version 300 es
 precision highp float;
-uniform sampler2D uAtlas, uPal, uShape; uniform mat4 uVP; uniform vec3 uEye, uFog; uniform float uFogDist;
+uniform sampler2D uAtlas, uPal, uShape; uniform vec3 uEye, uFog; uniform float uFogDist;
 ${SURFACE_OUT}
 ${SPRITE_COLOUR}
 in vec2 vUv; flat in int fId, fPal; flat in float fSnow; flat in vec4 fRect; flat in vec4 fTint; flat in vec4 fFx; flat in vec3 fBase; flat in vec3 fNear; in vec3 vWorld;
 flat in vec3 fRight, fUp, fFace; flat in vec4 fNext; layout(location = 0) out vec4 o;
-${MELT}${SPRITE_GLOW}${SPRITE_FADE}
+${MELT}${SPRITE_GLOW}${SPRITE_FADE}${COVERED_HERE}
+// How deep a spot \`len\` metres off lies once set \`pull\` of them toward the eye.
+float setNear(float pull, float len){ float k = pull / len; return gl_FragCoord.z - ${((FAR * NEAR) / (FAR - NEAR)).toFixed(6)} * gl_FragCoord.w * k / (1.0 - k); }
 // Far off, where one screen pixel covers several of the picture's, their light and dark are averaged: fine grain would sparkle as you walk.
 float farShade(vec4 c, ivec2 t, float span, vec4 rect){
   vec2 s = vec2(c.g, 1.0); int r = int(span * 0.5 + 0.5);
@@ -73,6 +77,9 @@ float farShade(vec4 c, ivec2 t, float span, vec4 rect){
 void main(){
   vec2 cells = fwidth(vUv * fRect.zw);
   float span = max(cells.x, cells.y);
+  vec3 toEye = uEye - vWorld; float len = max(length(toEye), 1e-3);
+  // Even its nearest could not show here.
+  if (coveredHere(setNear(min(fNear.x, len * 0.75), len))) discard;
   if (faded(fFx.z)) discard;
   ivec2 t = clamp(ivec2(vUv * fRect.zw), ivec2(0), ivec2(fRect.zw) - 1);
   // One that keeps still melts pixel by pixel: into its next side as you go round it far off, and out as its solid self comes near.
@@ -88,13 +95,13 @@ void main(){
   // Depth sprite: the pixel is set toward the eye to where its surface really stands (Sprite.near), so near legs win
   // over the floor in front and things meet other things part by part. Rows below the foot (a thing seen from above)
   // are kept over the ground they would sink into, never pulled past the thing's own half width.
-  vec3 toEye = uEye - vWorld; float len = max(length(toEye), 1e-3);
   vec4 sh = texelFetch(uShape, t, 0);
   float pull = sh.r * fNear.x;
   if (vWorld.z < fNear.y && toEye.z > 1e-3) pull = max(pull, min(fNear.z, (fNear.y - vWorld.z) / toEye.z * len + 0.02));
   pull = min(pull, len * 0.75);
-  if (pull > 0.0){ vec4 cp = uVP * vec4(vWorld + toEye * (pull / len), 1.0); gl_FragDepth = clamp(cp.z / cp.w * 0.5 + 0.5, 0.0, 1.0); }
-  else gl_FragDepth = gl_FragCoord.z;
+  float z = clamp(setNear(max(pull, 0.0), len), 0.0, 1.0);
+  if (coveredHere(z)) discard;
+  gl_FragDepth = z;
   if (span > 1.1 && fPal >= 0 && c.a < ${254.5 / 255}) c.g = farShade(c, t, span, rect);
   // A colour-region pixel: this individual's colour for the region, at the picture's shade there.
   c.rgb = spriteColour(c, fPal);

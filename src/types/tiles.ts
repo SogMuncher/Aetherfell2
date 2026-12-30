@@ -1,4 +1,5 @@
 export type { SurfaceLayer, SurfaceDef, BiomeWhen, BiomeDef, BiomeWeights, LandLayer, LandMask, CountryId, CountriesDef, WayGradeDef, DeckLook, ShoreRule, SurfaceRelief, WaterGenDef, WorldGenDef } from './worldgen';
+import type { WildPlace } from './art';
 import type { Location } from './world';
 import type { ShownState } from './matter';
 import type { YieldDef } from './defs/recipes';
@@ -235,6 +236,8 @@ export interface ReadonlyTiles {
   waterLevel(x: number, y: number): number;
   /** The land's biome here (content/biomes.ts), as the seed lays it. */
   biome(x: number, y: number): BiomeId;
+  /** What the spot is like for what grows there, as the seed lays it. */
+  wild(x: number, y: number): WildPlace;
   /** Warmth of the air 0..1 at the ground here (climate: latitude noise, colder up high). */
   heat(x: number, y: number): number;
   /** How deep below the land this is, 0..1 (0 at a way out, and everywhere on the surface). */

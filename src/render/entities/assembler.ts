@@ -9,6 +9,7 @@ import { artColours, buildArt, type Built } from './artGrow';
 import type { Sprite } from './sprites';
 import { rhash } from '../color';
 import { type Manner, mannerOf } from '../../content/manners';
+import { habitOf } from './wildHabit';
 import { liesFlat, poseFrames, poseSolids, type Pose } from './posing';
 
 export { MOVE_AT, MOVE_FRAMES, poseFrames, poseSolids, solidBox, type Pose } from './posing';
@@ -61,7 +62,7 @@ export function variantSeed(id: ArtId, variant: number): number {
 /** Builds shape `variant` of recipe `id` (dress from a job adds features and colour choices). */
 export function assemble(id: ArtId, def: ArtDef, variant: number, dress?: DressDef): Assembled {
   const seed = variantSeed(id, variant);
-  const built = buildArt(def, seed, dress);
+  const built = buildArt(def, seed, dress, def.wild ? habitOf(variant) : undefined);
   return { ...built, key: `${id}|${variant}|${built.features.join(',')}`, def, colours: artColours(def, seed, dress), ppm: def.ppm ?? DEFAULT_PPM, ...(def.gait ? { manner: mannerOf((k) => rhash(seed, k, 311)) } : {}) };
 }
 
@@ -97,9 +98,16 @@ export function artPaintNear(d: number): void {
 const LATE = 250;
 /** With something to show meanwhile it may take this long (ms): painting it here would stop the frame. */
 const LATEST = 1500;
+/** And a thing that keeps still this long: another side of it, or another of its kind, will do for a tree far off. */
+const LATEST_STILL = 8000;
 let banksMade = 0;
 /** Stands for a picture still being painted, of a thing never drawn before: draw nothing yet. */
 export const NOT_YET: Sprite = { w: 1, h: 1, px: new Uint32Array(1), worldW: 0, worldH: 0 };
+
+/** Individuals of one form: the one painted last stands in for those that have no picture at all yet. */
+export interface Kin {
+  last: ArtBank | null;
+}
 
 /**
  * Every picture of one individual, painted the first time it is needed. Frames of a pose share one
@@ -131,6 +139,7 @@ export class ArtBank {
     private readonly scene = true,
     private readonly later = false,
     private readonly steps = BODY_STEPS,
+    private readonly kin?: Kin,
   ) {
     this.banded = grounded && !asm.def.gait;
     this.nviews = artViews(asm.def, this.banded);
@@ -194,11 +203,13 @@ export class ArtBank {
       cores?.ask('paint', `paint${this.id}|${key}`, args, nearness, 0, (made) => this.keep(key, side, pose, made));
     }
     const waited = away ? now - (this.asked.get(key) ?? now) : Infinity;
-    if (spent || waited < LATEST || (away && this.patient)) {
+    const still = away && !!this.asm.def.still;
+    if (spent || waited < (still ? LATEST_STILL : LATEST) || (away && this.patient)) {
       this.stoodIn = true;
       // Turned this finely a stand-in would jump back: whoever asks keeps the last one up.
       if (this.steps > BODY_STEPS) return NOT_YET;
-      const s = this.standIn(pose, a, f, d, lean, tk, nf, side) ?? (away && (spent || waited < LATE || this.patient) ? this.nearestSide(side) ?? NOT_YET : undefined);
+      const soon = away && (spent || waited < LATE || this.patient);
+      const s = this.standIn(pose, a, f, d, lean, tk, nf, side) ?? (soon || still ? this.nearestSide(side) ?? this.alike(side) : undefined) ?? (soon ? NOT_YET : undefined);
       if (s) return s;
     }
     this.stoodIn = false;
@@ -234,6 +245,8 @@ export class ArtBank {
     if (had) return had;
     this.pics.set(key, s);
     (this.sides[side] ??= []).push(s);
+    this.like = null;
+    if (this.kin) this.kin.last = this;
     return s;
   }
 
@@ -267,6 +280,13 @@ export class ArtBank {
     }
     const drawn = this.sides[side] ?? (d % 1 ? this.sides[side - 1] ?? this.sides[(side + 1) % (n * this.steps)] : undefined);
     return drawn?.at(-1);
+  }
+
+  private like: ArtBank | null = null;
+  /** The same side of another of its kind, always the same other. */
+  private alike(side: number): Sprite | undefined {
+    this.like ??= this.kin?.last ?? null;
+    return this.like?.sides[side]?.at(-1) ?? this.like?.nearestSide(side);
   }
 
   /** The picture from the side nearest to `side` it was ever drawn from: for the moment until the right one comes. */

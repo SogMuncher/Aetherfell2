@@ -1,4 +1,4 @@
-// What this frame's nearest things hide of the rest: the farthest depth of every few pixels, taken between two lots of them and asked by the vertex shaders of what comes after
+// What this frame's nearer things hide of the rest: the farthest depth of every few pixels, taken between two lots and asked by the shaders of what comes after
 import { compile, loc, makeTexture } from './glUtil';
 
 /** Screen pixels to a cell of the cover, each way. */
@@ -16,15 +16,24 @@ void main(){
   gl_FragDepth = m;
 }`;
 
-/** GLSL (vertex): whether a square of half width `h` (pixels) round `c` with its nearest at depth `z` is wholly hidden; one wider than a cell never is. */
+/** Squares up to this many cells across are asked for; a bigger one is a pixel right before you. */
+const ASK = 4;
+
+/** GLSL (vertex): whether a square of half width `h` (pixels) round `c` with its nearest at depth `z` is wholly hidden: its middle is asked first, as it shows most. */
 export const COVERED = `
 uniform sampler2D uCover;
 bool covered(vec2 c, float h, float z){
-  ivec2 a = ivec2((c - h) / ${CELL}.0), b = ivec2((c + h) / ${CELL}.0), last = textureSize(uCover, 0) - 1;
-  if (h > ${CELL / 2}.0) return false;
-  a = clamp(a, ivec2(0), last); b = clamp(b, ivec2(0), last);
-  return z > max(max(texelFetch(uCover, a, 0).r, texelFetch(uCover, b, 0).r), max(texelFetch(uCover, ivec2(a.x, b.y), 0).r, texelFetch(uCover, ivec2(b.x, a.y), 0).r));
+  if (h > ${(CELL * ASK) / 2}.0) return false;
+  ivec2 last = textureSize(uCover, 0) - 1, a = clamp(ivec2((c - h) / ${CELL}.0), ivec2(0), last), b = clamp(ivec2((c + h) / ${CELL}.0), ivec2(0), last);
+  if (z <= texelFetch(uCover, (a + b) / 2, 0).r) return false;
+  for (int y = a.y; y <= b.y; y++) for (int x = a.x; x <= b.x; x++) if (z <= texelFetch(uCover, ivec2(x, y), 0).r) return false;
+  return true;
 }`;
+
+/** GLSL (fragment): whether everything on the screen round this pixel lies nearer than depth `z`. */
+export const COVERED_HERE = `
+uniform highp sampler2D uCover;
+bool coveredHere(float z){ return z > texelFetch(uCover, ivec2(gl_FragCoord.xy) / ${CELL}, 0).r; }`;
 
 /** What a pass that takes a cover part way through needs: the depth drawn so far, its size and where drawing goes on. */
 export interface Drawn {

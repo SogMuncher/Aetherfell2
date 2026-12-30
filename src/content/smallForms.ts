@@ -1,11 +1,18 @@
 // Bushes, rocks, plants and rubble grown from parts, like trees (forms.ts); yard things are in smallFormsYard.ts
-import type { ArtDef, ArtId } from '../types';
+import type { ArtDef, ArtId, ArtPart } from '../types';
 import { stones, BARK_BROWN, LEAF_GREEN, STONE_GREY } from './forms';
 import { YARD_FORMS } from './smallFormsYard';
+
+/** Moss on top of a stone and lichen down its sides, on those that have them. */
+const GROWN_OVER: readonly ArtPart[] = [
+  { shape: 'ball', feature: 'moss', size: [[0.4, 0.6], [0.12, 0.18], [0.35, 0.55]], on: 'top', lift: -0.26, color: 'moss', surface: 'fur' },
+  { shape: 'ball', feature: 'lichen', on: 'along', along: [0.3, 0.8], count: [2, 5], size: [[0.08, 0.14], 0.02, 0], spread: [0.5, 0.7], lean: [50, 80], color: 'lichen', surface: 'fur' },
+];
 
 /** Smaller world objects: same growth rules and helpers as the trees in forms.ts. A tile names one in `sprite`. */
 export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   bush: {
+    wild: ['room', 'hard'],
     still: true,
     ppm: 14,
     colors: { leaf: LEAF_GREEN, bloom: ['#f0e8e0', '#e8a0c0', '#f0d050'], twig: BARK_BROWN },
@@ -34,6 +41,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   },
   /** Hung thick with fruit when the year brings it. */
   berryBush: {
+    wild: ['room', 'hard'],
     still: true,
     ppm: 14,
     colors: { leaf: LEAF_GREEN, berry: ['#a02a3a', '#3a3a8a', '#c04020'], bloom: ['#f0e8e0', '#e8a0c0', '#f0d050'], twig: BARK_BROWN },
@@ -63,31 +71,27 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   },
   /** A boulder: a big rounded stone with a few broken chunks against it, maybe mossy on top. */
   boulder: {
+    wild: ['age', 'hard'],
     still: true,
     ppm: 12,
     colors: { stone: STONE_GREY, moss: ['@moss'], lichen: ['#b8b070', '#c8c0a0', '#a8a050'] },
     features: { moss: 0.4, lichen: 0.45 },
+    // How it lies: rolled round, bedded in slabs, standing in jagged teeth, or burst in two by frost.
+    styles: { lie: { round: 4, slab: 2, crag: 2, split: 1.5 } },
     build: { tall: [0.7, 1.25], wide: [0.85, 1.25] },
-    vary: 0.2,
-    variants: 8,
+    vary: 0.25,
+    variants: 10,
     parts: [
-      {
-        shape: 'ball',
-        size: [[0.7, 1.0], [0.55, 0.75], [0.6, 0.9]],
-        lean: [0, 12],
-        lift: -0.2,
-        color: 'stone',
-        surface: 'stone',
-        children: [
-          { shape: 'ball', feature: 'moss', size: [[0.45, 0.6], [0.12, 0.18], [0.4, 0.55]], on: 'top', lift: -0.3, color: 'moss', surface: 'leaves' },
-          { shape: 'ball', feature: 'lichen', on: 'along', along: [0.3, 0.8], count: [3, 6], size: [[0.08, 0.14], 0.02, 0], spread: [0.55, 0.7], lean: [50, 80], color: 'lichen', surface: 'fur' },
-        ],
-      },
-      stones([1, 3], [0.25, 0.45], [0.6, 1.0]),
+      { shape: 'ball', feature: 'lie.round', size: [[0.7, 1.0], [0.55, 0.75], [0.6, 0.9]], lean: [0, 12], lift: -0.2, color: 'stone', surface: 'stone', children: GROWN_OVER },
+      { shape: 'box', feature: 'lie.slab', size: [[0.75, 1.0], [0.2, 0.28], [0.55, 0.8]], lean: [4, 16], lift: -0.08, color: 'stone', surface: 'stone', shade: 0.08, chain: { links: [2, 4], shrink: [0.72, 0.94], bend: [0, 9], step: 0.92 }, children: GROWN_OVER },
+      { shape: 'box', feature: 'lie.crag', count: [2, 4], size: [[0.24, 0.42], [0.42, 0.75], [0.22, 0.38]], spread: [0.12, 0.42], lean: [2, 22], lift: -0.15, color: 'stone', surface: 'stone', shade: 0.1, children: GROWN_OVER },
+      { shape: 'ball', feature: 'lie.split', count: 2, size: [[0.3, 0.42], [0.55, 0.75], [0.6, 0.85]], spread: [0.4, 0.5], lean: [4, 13], lift: -0.18, color: 'stone', surface: 'stone', shade: 0.08, children: GROWN_OVER },
+      stones([1, 5], [0.12, 0.42], [0.6, 1.05]),
     ],
   },
   /** A weathered outcrop stained green with copper and streaked rust-red with iron: ore close under the turf. */
   oreOutcrop: {
+    wild: ['age', 'hard'],
     still: true,
     ppm: 12,
     colors: { stone: STONE_GREY, verdigris: ['#4e8a72', '#5f9c80', '#3f7a64'], rust: ['#9a5428', '#b0682e', '#86482a'] },
@@ -137,6 +141,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   },
   /** A fallen log in the grass, with a stub of a branch and a ring of moss. */
   log: {
+    wild: ['age', 'hard'],
     still: true,
     ppm: 12,
     colors: { bark: BARK_BROWN, moss: ['@moss'], fungus: ['#c8b090', '#a87a4a', '#d8c8a8'] },
@@ -163,6 +168,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   },
   /** An old stump: sawn flat (pale rings on top) or snapped jagged, roots reaching out, maybe moss or shelf fungus. */
   stump: {
+    wild: ['age', 'hard'],
     still: true,
     ppm: 16,
     colors: { bark: BARK_BROWN, cut: ['#b89a6c', '#a88a5c', '#8a7454'], moss: ['@moss'], fungus: ['#c8b090', '#a87a4a', '#d8c8a8'] },
@@ -182,6 +188,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   },
   /** Fronds of fern arching out of the forest floor. */
   fern: {
+    wild: ['room', 'hard'],
     still: true,
     ppm: 16,
     colors: { leaf: ['#4a7a34', '#568838', '#3e6e30', '#6a8a3a'] },
@@ -207,6 +214,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   },
   /** Nightshade: dull dark leaves, small violet flowers and glossy black berries hanging in ones and twos. */
   nightshade: {
+    wild: [],
     still: true,
     ppm: 18,
     colors: { leaf: ['#2e4a34', '#365238', '#28402e'], stem: ['#4a3a4a', '#54404e'], bloom: ['#7a4ab0', '#8a5ac0'], berry: ['#1c1026', '#241432'] },
@@ -227,6 +235,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   },
   /** A clump of mushrooms: pale stems under round caps; a few glow in the dark. */
   mushrooms: {
+    wild: [],
     still: true,
     ppm: 18,
     colors: { cap: ['#a8402e', '#8a5a36', '#d8cbb0', '#b0884a'], stem: ['#e0d6c0', '#d2c6aa'] },
@@ -252,6 +261,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   },
   /** Wild flowers: thin stems with bright heads, all one kind per patch. */
   flowers: {
+    wild: ['room', 'hard'],
     still: true,
     ppm: 18,
     colors: { stem: ['#4e7a34', '#5a8438'], bloom: ['#e8d040', '#d84a5a', '#f0f0f0', '#8a6ad8', '#e88a3a', '#e0a0c8'] },
@@ -277,6 +287,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   },
   /** Reeds and bulrushes standing in the wet. */
   reeds: {
+    wild: ['age'],
     still: true,
     ppm: 14,
     colors: { reed: ['#7a8a4a', '#8a9a52', '#6a7e44'], head: ['#5a3a24', '#66442a'] },
@@ -312,6 +323,7 @@ export const SMALL_FORMS: Record<ArtId, ArtDef> = {
   },
   /** A cluster of crystals pushing out of the rock, catching the light. */
   crystals: {
+    wild: [],
     still: true,
     ppm: 14,
     colors: { gem: ['#9a6ad8', '#5ac8d8', '#d86ab0', '#7ad8a0'], stone: STONE_GREY },

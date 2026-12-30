@@ -57,7 +57,7 @@ if (still?.points) {
     leaves++;
     low = Math.min(low, data[i * POINT_BYTES + 1] ?? 255);
   }
-  check('it is wood and leaves, few enough to draw a wood of', leaves > n / 2 && leaves < n && n < 12000, `${n} pixels, ${leaves} of them leaves`);
+  check('it is wood and leaves, no more than a great one alone may have (shapesSmoke: those of a wood)', leaves > n / 2 && leaves < n && n < 20000, `${n} pixels, ${leaves} of them leaves`);
   check('  ... and no leaf lies about under the crown', low * still.points.cell + still.points.at[1] > 0.5, `lowest ${(low * still.points.cell + still.points.at[1]).toFixed(2)} m`);
   check(`by ${STILL.far} m it is the plain card`, seen(0.3, STILL.far + 3)?.still?.near === 0);
 }

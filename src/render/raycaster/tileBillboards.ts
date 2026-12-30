@@ -6,11 +6,12 @@ import { rhash } from '../color';
 import { missingSprite } from '../entities/sprites';
 import type { Sprite } from '../entities/sprites';
 import type { DrawnBody } from '../vfx/crumble';
-import { ArtBank, artVariants, NOT_YET, artPaintNear, assemble, thinned } from '../entities/assembler';
+import { ArtBank, type Kin, artVariants, NOT_YET, artPaintNear, assemble, thinned } from '../entities/assembler';
 import { viewBand } from '../entities/bodyPaint';
 import { artColours } from '../entities/artGrow';
 import { keepStill, turnedBy } from '../entities/keepStill';
 import { type Still, STILL, crowdOf, fineness, newStill } from './stillness';
+import { wildVariant, wildYaw } from '../entities/wildHabit';
 import { type FloraYear, yearLook, yearStep } from './floraYear';
 
 /** Trees and rocks are drawn as pictures out to this distance (m)... */
@@ -60,14 +61,15 @@ export interface TileBillboard {
   still: Still | null;
 }
 
+/** Every so many frames woods farther than `beyond` m past what is drawn go, and every individual that then stands nowhere. */
+const SWEEP = { every: 120, beyond: 64 } as const;
+
 interface ChunkFlora {
   chunk: Chunk;
   version: number;
   /** Step of the year its colours were worked out for. */
   step: number;
   items: TileBillboard[];
-  /** The pass over the woods it was last asked for in. */
-  used: number;
 }
 
 const NO_FLORA: Pick<ChunkFlora, 'items'> = { items: [] };
@@ -90,8 +92,9 @@ export class TileBillboards {
   private cache = new Map<number, ChunkFlora>();
   /** Grown individuals by form, variant and screen handedness. */
   private banks = new Map<string, ArtBank>();
-  /** Draw range per form (from the height of its first individual). */
-  private ranges = new Map<string, number>();
+  /** How far off each is drawn (`rangeFor` its height), and by form the one that stands in for those not painted yet, so a wood never has holes. */
+  private ranges = new WeakMap<ArtBank, number>();
+  private kin = new Map<string, Kin>();
   private hand = 1;
   private pass = 0;
   /** Still things this frame near enough to be solid, and how thick that makes the wood (stillness.ts). */
@@ -105,10 +108,13 @@ export class TileBillboards {
     let b = this.banks.get(key);
     if (!b) {
       const asm = assemble(formId, form, variant);
-      const whole = new ArtBank(asm, this.hand, undefined, true, true, true);
-      b = keep ? new ArtBank(thinned(asm, keep), this.hand, undefined, true, true, true) : whole;
+      const kind = `${formId}|${this.hand}|${keep?.join() ?? ''}`;
+      const kin = this.kin.get(kind) ?? { last: null };
+      this.kin.set(kind, kin);
+      const whole = new ArtBank(asm, this.hand, undefined, true, true, true, undefined, kin);
+      b = keep ? new ArtBank(thinned(asm, keep), this.hand, undefined, true, true, true, undefined, kin) : whole;
       this.banks.set(key, b);
-      if (!this.ranges.has(formId)) this.ranges.set(formId, rangeFor(whole.top));
+      this.ranges.set(b, rangeFor(whole.top));
     }
     return b;
   }
@@ -135,7 +141,7 @@ export class TileBillboards {
       t.snow = year ? tiles.shown('snow', x, y) / 255 : 0;
       const bank = this.bank(id, form, t.variant, look?.keep ?? null);
       if (bank !== t.bank) (t.bank = bank), ((t.shown = -1), t.still && (t.still.nextShown = t.still.castShown = -1));
-      t.range = this.ranges.get(id) ?? FLORA_RANGE;
+      t.range = this.ranges.get(bank) ?? FLORA_RANGE;
     }
   }
 
@@ -154,7 +160,6 @@ export class TileBillboards {
     const k = packKey(cx, cy);
     const step = year ? yearStep(year.phase) : -1;
     const hit = this.cache.get(k);
-    if (hit) hit.used = this.pass;
     if (hit && hit.chunk === c && hit.version === c.version) {
       // One chunk a frame, so a wood turns tree by tree and no frame pays for all of it.
       if (hit.step !== step && !this.turned) (this.turned = true), (hit.step = step), this.turn(tiles, hit.items, year);
@@ -174,27 +179,41 @@ export class TileBillboards {
         const jy = (rhash(x, y, 2) - 0.5) * 0.4;
         const form = CONTENT.art[info.sprite];
         let variant = 0;
+        let yaw = rhash(x, y, 5) * Math.PI * 2;
         let sprite: Sprite = NOT_YET;
         let scale = 1;
         let colours: Uint32Array | null = null;
         if (form) {
           colours = artColours(form, Math.floor(rhash(x, y, 9) * 0x7fffffff));
-          variant = Math.floor(rhash(x, y, 3) * artVariants(form));
+          if (form.wild) {
+            const at = tiles.wild(x + 0.5, y + 0.5);
+            variant = wildVariant(form, x, y, at);
+            yaw = wildYaw(variant, rhash(x, y, 5), at.lee);
+          } else variant = Math.floor(rhash(x, y, 3) * artVariants(form));
           scale = 1 + (rhash(x, y, 4) - 0.5) * 2 * (form.vary ?? 0.12);
         } else sprite = missingSprite();
         // Each one a touch warmer, cooler, lighter or darker than its neighbours.
         const tint = { r: 255 - rhash(x, y, 6) * 26, g: 255 - rhash(x, y, 7) * 18, b: 255 - rhash(x, y, 8) * 30 };
-        const it: TileBillboard = { kind: c.kind[idx] ?? 0, x: x + 0.5 + jx, y: y + 0.5 + jy, z: tiles.ground(x + 0.5, y + 0.5), sprite, scale, chunk: c, idx, bank: null, yaw: rhash(x, y, 5) * Math.PI * 2, colours, own: colours, variant, snow: 0, tint, range: FLORA_RANGE, sway: info.sway ?? 0, band: -1, shown: -1, still: form?.still ? (prev?.get(idx)?.still ?? newStill()) : null };
+        const it: TileBillboard = { kind: c.kind[idx] ?? 0, x: x + 0.5 + jx, y: y + 0.5 + jy, z: tiles.ground(x + 0.5, y + 0.5), sprite, scale, chunk: c, idx, bank: null, yaw, colours, own: colours, variant, snow: 0, tint, range: FLORA_RANGE, sway: info.sway ?? 0, band: -1, shown: -1, still: form?.still ? (prev?.get(idx)?.still ?? newStill()) : null };
         const old = prev?.get(idx);
         items.push(old && old.kind === it.kind ? Object.assign(old, it) : it);
       }
     }
     this.turn(tiles, items, year);
-    const entry = { chunk: c, version: c.version, step, items, used: this.pass };
+    const entry = { chunk: c, version: c.version, step, items };
     this.cache.set(k, entry);
-    // Only woods left behind go: a tree in view given a new object would lose its shadow and grow it again.
-    if (this.cache.size > 400) for (const [key, f] of this.cache) if (f.used < this.pass - 600) this.cache.delete(key);
     return entry;
+  }
+
+  /** Lets go of what was left behind. A wood only behind you stays: given new objects its trees would lose their shadows and grow them again. */
+  private sweep(camX: number, camY: number): void {
+    const far = FLORA_RANGE + SWEEP.beyond;
+    const stands = new Set<ArtBank | null>();
+    for (const [key, f] of this.cache) {
+      if (Math.hypot((f.chunk.cx + 0.5) * CHUNK_SIZE - camX, (f.chunk.cy + 0.5) * CHUNK_SIZE - camY) > far) this.cache.delete(key);
+      else for (const t of f.items) stands.add(t.bank);
+    }
+    for (const [key, b] of this.banks) if (!stands.has(b)) this.banks.delete(key);
   }
 
   /**
@@ -213,7 +232,7 @@ export class TileBillboards {
       this.hand = hand;
       this.cache.clear();
     }
-    if (this.banks.size > 1500) this.banks.clear();
+    if (this.pass % SWEEP.every === 0) this.sweep(camX, camY);
     // Which way the right vector turns from forward: the same turn gives each object's own "right".
     const turn = fx * ry - fy * rx > 0 ? 1 : -1;
     const camCx = Math.floor(camX / CHUNK_SIZE);
