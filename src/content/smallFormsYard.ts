@@ -25,7 +25,8 @@ export const YARD_FORMS: Record<ArtId, ArtDef> = {
     ppm: 14,
     colors: { stalk: ['#c8a850', '#d4b45a', '#b8983e'], ear: ['#d8b860', '#c8a44a', '#e0c46a'] },
     features: { bent: 0.5 },
-    views: 1,
+    still: true,
+    views: 8,
     variants: 6,
     vary: 0.15,
     parts: [
@@ -39,7 +40,8 @@ export const YARD_FORMS: Record<ArtId, ArtDef> = {
   sprouts: {
     ppm: 16,
     colors: { leaf: ['#6a9a3a', '#7aaa44', '#5a8a34'] },
-    views: 1,
+    still: true,
+    views: 8,
     variants: 4,
     vary: 0.2,
     parts: [{ shape: 'cone', count: [10, 16], size: [0.012, [0.12, 0.25], 0], spread: [0, 0.48], lean: [0, 30], color: 'leaf', surface: 'leaves', shade: 0.1 }],
