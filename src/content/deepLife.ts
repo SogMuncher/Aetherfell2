@@ -43,7 +43,7 @@ export const DEEP_CREATURES: Record<ThingId, ThingDef> = {
   /** Strings a narrow way with webs and waits by them in the dark. It feels what blunders in, or hears it, and comes. */
   webSpinner: {
     name: 'web spinner',
-    eyes: { at: [0.42, 0.05, 0.5], fx: 'eyeShine' },
+    eyes: { fx: 'eyeShine' },
     body: { radius: 0.5, height: 0.85, mass: 48, solid: true },
     material: 'flesh',
     health: { hp: 75, armor: 1 },

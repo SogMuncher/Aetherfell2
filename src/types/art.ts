@@ -83,6 +83,8 @@ export interface ArtPart {
   roll?: number;
   /** Also add a copy on the other side (side, yaw and roll mirrored; half a stride out of step); 'only' that copy, not this one. */
   mirror?: boolean | 'only';
+  /** Painted at least this many pixels across however small it is: an eye that must never fall between two pixels. */
+  least?: number;
   /** Hangs or stands plumb from its pivot whatever the limb holding it does (a walking stick, a robe's skirt). */
   plumb?: boolean;
 
@@ -220,7 +222,7 @@ export type Turn = readonly [number, number, number];
 export type MoveId = SwingDir | 'throw';
 
 /** What a body is doing that its picture can show, read from its own state (render/entities/bodyCues.ts): any body, player or not. */
-export type BodyCue = 'moving' | 'airborne' | 'swimming' | 'gliding' | 'climbing' | 'casting' | 'working' | 'sidestep' | 'fighting' | 'manning' | 'reeling' | 'crouching' | 'yielding' | 'bound' | 'laden' | 'riding' | 'sleeping' | 'aged' | 'lame' | 'winded' | 'doubting' | 'cowed' | 'shouting';
+export type BodyCue = 'moving' | 'airborne' | 'swimming' | 'gliding' | 'climbing' | 'casting' | 'working' | 'sidestep' | 'fighting' | 'manning' | 'reeling' | 'crouching' | 'yielding' | 'bound' | 'laden' | 'riding' | 'sleeping' | 'aged' | 'lame' | 'winded' | 'doubting' | 'cowed' | 'shouting' | 'guarding';
 
 /**
  * A body state seen from outside (content/postures.ts). It shows on a body carrying every role it lists, when every cue in
@@ -233,6 +235,10 @@ export interface PostureDef {
   /** Not while any of these hold. */
   unless?: readonly BodyCue[];
   over?: boolean;
+  /** How a fighter stands or holds its weapon between blows: a blow starts from it and comes back to it, and its own footwork may take the legs. */
+  poise?: boolean;
+  /** Shown only while guarding against these ways of striking (cue 'guarding'). */
+  guard?: readonly SwingDir[];
   /** Shown only by a body manning a fitting whose `stance` (or its post's) is this (cue 'manning'). */
   stance?: string;
   /** Shown only while gathering or letting go a spell of this form; `big`: of a spell with a big way about it. */
@@ -271,10 +277,11 @@ export interface BeatDef {
 export type VoicedBeat = 'effort' | 'sob' | 'laugh' | 'snore' | 'yawn' | 'wail' | 'gasp';
 
 /**
- * A body move. Each joint with an `act` role passes through three key turns: wound up (and held
+ * A body move. It starts from whatever the body was doing and comes back to it. Each joint with an `act` role passes through three key turns: wound up (and held
  * while charging), the release (the blow lands, the item leaves the hand) and the follow-through.
  * The sim's own timing picks the moment (charge, swing.strikeAt, swing.recover), so the picture
- * lands with the blow at any weapon speed. Roles a body does not have are skipped.
+ * lands with the blow at any weapon speed. Roles a body does not have are skipped. A role ending in `.l` or `.r` is that
+ * joint on the body's left or right only (the leading and the rear leg). Legs play only while the feet are free (not walking).
  */
 export interface MoveDef {
   roles: Readonly<Record<string, { windup: Turn; strike: Turn; follow: Turn }>>;

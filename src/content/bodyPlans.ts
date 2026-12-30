@@ -61,12 +61,12 @@ export function fourLegs(p: FourLegs): ArtPart[] {
   const b = p.body;
   const limb = (id: string, at: number, thick: number, phase: number): ArtPart[] => [
     { id, shape: 'box', at: v(at, (cy + knee) / 2, p.legApart), size: v(thick * 1.3, (cy - knee) / 2 + thick * 0.5, thick), pivot: v(at, cy, p.legApart), color: 'coat', surface: 'fur', mirror: true, wear: 'legs', stride: { swing: p.swing, phase, lift: 0.05 }, act: id },
-    { id: `${id}Low`, parent: id, shape: 'box', at: v(at, knee / 2 + p.leg * 0.3, p.legApart), size: v(thick * 0.7, knee / 2, thick * 0.7), pivot: v(at, knee, p.legApart), color: 'legs', surface: 'fur', mirror: true, wear: 'legs', stride: { swing: p.swing * 1.2, phase: phase + 0.12, fold: true } },
+    { id: `${id}Low`, parent: id, shape: 'box', at: v(at, knee / 2 + p.leg * 0.3, p.legApart), size: v(thick * 0.7, knee / 2, thick * 0.7), pivot: v(at, knee, p.legApart), color: 'legs', surface: 'fur', mirror: true, wear: 'legs', stride: { swing: p.swing * 1.2, phase: phase + 0.12, fold: true }, act: `${id}Low` },
     { parent: `${id}Low`, shape: 'box', at: v(at + p.leg * 0.25, p.leg * 0.32, p.legApart), size: v(p.leg * 0.95, p.leg * 0.32, p.leg * 0.75), color: p.foot, surface: 'smooth', mirror: true, wear: 'legs' },
   ];
   const parts: ArtPart[] = [
     // The barrel is a block (reads side-on or head-on), rounded off by a deep chest and a haunch.
-    { id: 'body', shape: 'box', at: v(0, cy, 0), size: v(b[0] * 0.62, b[1] * 0.72, b[2] * 0.8), color: 'coat', surface: 'fur', idle: 1.5 },
+    { id: 'body', shape: 'box', at: v(0, cy, 0), size: v(b[0] * 0.62, b[1] * 0.72, b[2] * 0.8), pivot: v(-b[0] * 0.6, cy, 0), color: 'coat', surface: 'fur', idle: 1.5, act: 'trunk' },
     { parent: 'body', shape: 'ball', at: v(b[0] * 0.55, cy, 0), size: v(b[0] * 0.42, b[1] * 0.98, b[2] * 1.0), color: 'coat', surface: 'fur' },
     { parent: 'body', shape: 'ball', at: v(-b[0] * 0.6, cy + b[1] * 0.08, 0), size: v(b[0] * 0.42, b[1] * 0.98, b[2] * 1.0), color: 'coat', surface: 'fur' },
     { parent: 'body', shape: 'box', at: v(0.05, cy - b[1] * 0.45, 0), size: v(b[0] * 0.45, b[1] * 0.35, b[2] * 0.7), color: 'belly', surface: 'fur' },
@@ -74,10 +74,11 @@ export function fourLegs(p: FourLegs): ArtPart[] {
     // Legs trot in diagonal pairs; the lower half folds back as it lifts.
     ...limb('foreleg', p.legAt, p.leg, 0),
     ...limb('hindleg', -p.legAt, p.leg * 1.2, 0.5),
-    { id: 'neck', shape: 'box', at: neckMid, size: v(p.neckThick, p.neck * 0.62, p.neckThick * 0.8), tilt: p.neckTilt, pivot: neckBase, color: 'coat', surface: 'fur', wear: 'head', idle: 3, act: 'neck' },
+    { id: 'neck', parent: 'body', shape: 'box', at: neckMid, size: v(p.neckThick, p.neck * 0.62, p.neckThick * 0.8), tilt: p.neckTilt, pivot: neckBase, color: 'coat', surface: 'fur', wear: 'head', idle: 3, act: 'neck' },
     { id: 'head', parent: 'neck', shape: 'ball', at: h, size: p.head, color: 'coat', surface: 'fur', wear: 'head' },
     { parent: 'head', shape: 'box', at: v(h[0] - p.head[0] * 0.1, h[1] + p.head[1] * 0.3, 0), size: v(p.head[0] * 0.8, p.head[1] * 0.55, p.head[2] * 0.85), color: 'back', surface: 'fur' },
-    { parent: 'head', shape: 'ball', at: v(h[0] + p.head[0] * 0.55, h[1] + p.head[1] * 0.4, p.head[2] * 0.58), size: v(p.eyeSize, p.eyeSize, p.eyeSize), color: 'eye', surface: 'glow', mirror: true },
+    // On the brow's front corner, clear of the skull's cap (inside it they never showed). Eyes too small to speak of may be lost.
+    { parent: 'head', shape: 'ball', at: v(h[0] + p.head[0] * 0.76, h[1] + p.head[1] * 0.42, p.head[2] * 0.52), size: v(p.eyeSize, p.eyeSize, p.eyeSize), color: 'eye', surface: 'glow', mirror: true, ...(p.eyeSize > 0.01 ? { least: 1.3 } : {}) },
     { parent: 'head', shape: 'cone', at: v(h[0] - p.head[0] * 0.25, h[1] + p.head[1] * 0.65, p.head[2] * 0.55), size: p.ears, roll: 18, tilt: -10, color: 'coat', surface: 'fur', mirror: true },
     { parent: 'body', shape: 'cone', at: v(-b[0] * 0.98, cy + b[1] * 0.45, 0), size: p.tail, tilt: -p.tailDroop, pivot: v(-b[0] * 0.98, cy + b[1] * 0.45, 0), color: 'tail', surface: 'fur', idle: 12, stride: { swing: 8, phase: 0.25 } },
   ];
@@ -96,7 +97,7 @@ export function fourLegs(p: FourLegs): ArtPart[] {
 export function hopper(size: number): ArtPart[] {
   const p = (f: number, u: number, s: number): Vec3 => [f * size, u * size, s * size];
   return [
-    { id: 'body', shape: 'ball', at: p(-0.04, 0.2, 0), size: p(0.25, 0.16, 0.22), color: 'coat', surface: 'scales', idle: 2 },
+    { id: 'body', shape: 'ball', at: p(-0.04, 0.2, 0), size: p(0.25, 0.16, 0.22), color: 'coat', surface: 'scales', idle: 2, pivot: p(-0.1, 0.1, 0), act: 'trunk' },
     { parent: 'body', shape: 'ball', at: p(0.02, 0.13, 0), size: p(0.24, 0.1, 0.19), color: 'belly', surface: 'hide' },
     { parent: 'body', shape: 'ball', at: p(-0.1, 0.3, 0.08), size: p(0.05, 0.03, 0.05), color: 'belly', surface: 'scales', mirror: true },
     { id: 'head', parent: 'body', shape: 'ball', at: p(0.16, 0.24, 0), size: p(0.14, 0.11, 0.18), pivot: p(0.05, 0.2, 0), color: 'coat', surface: 'scales', wear: 'head', act: 'neck' },
@@ -104,10 +105,10 @@ export function hopper(size: number): ArtPart[] {
     { parent: 'head', shape: 'ball', at: p(0.225, 0.35, 0.115), size: p(0.022, 0.03, 0.02), color: 'pupil', surface: 'glow', mirror: true },
     { parent: 'head', shape: 'box', at: p(0.25, 0.2, 0), size: p(0.04, 0.008, 0.14), color: 'pupil', surface: 'smooth' },
     { parent: 'head', shape: 'ball', at: p(0.2, 0.15, 0), size: p(0.1, 0.05, 0.13), color: 'belly', surface: 'hide', idle: 6 },
-    { id: 'haunch', shape: 'ball', at: p(-0.12, 0.12, 0.19), size: p(0.15, 0.09, 0.07), pivot: p(-0.08, 0.18, 0.17), color: 'coat', surface: 'scales', mirror: true, stride: { swing: 30, phase: 0 } },
+    { id: 'haunch', shape: 'ball', at: p(-0.12, 0.12, 0.19), size: p(0.15, 0.09, 0.07), pivot: p(-0.08, 0.18, 0.17), color: 'coat', surface: 'scales', mirror: true, stride: { swing: 30, phase: 0 }, act: 'hindleg' },
     { parent: 'haunch', shape: 'box', at: p(0.04, 0.02, 0.24), size: p(0.12, 0.02, 0.06), color: 'coat', surface: 'scales', mirror: true },
-    { shape: 'box', at: p(0.15, 0.07, 0.12), size: p(0.028, 0.075, 0.028), pivot: p(0.15, 0.15, 0.12), color: 'coat', surface: 'scales', mirror: true, stride: { swing: 20, phase: 0.5 } },
-    { shape: 'box', at: p(0.18, 0.01, 0.13), size: p(0.045, 0.01, 0.035), color: 'belly', surface: 'hide', mirror: true },
+    { id: 'foreleg', shape: 'box', at: p(0.15, 0.07, 0.12), size: p(0.028, 0.075, 0.028), pivot: p(0.15, 0.15, 0.12), color: 'coat', surface: 'scales', mirror: true, stride: { swing: 20, phase: 0.5 }, act: 'foreleg' },
+    { parent: 'foreleg', shape: 'box', at: p(0.18, 0.01, 0.13), size: p(0.045, 0.01, 0.035), color: 'belly', surface: 'hide', mirror: true },
   ];
 }
 
@@ -135,7 +136,7 @@ export function bird(size: number, beak = 1): ArtPart[] {
     { parent: 'head', shape: 'ball', at: p(0.076, 0.138, 0.02), size: p(0.007, 0.007, 0.007), color: 'eye', surface: 'smooth', mirror: true },
     { parent: 'body', shape: 'box', at: p(-0.085, 0.1, 0), size: p(0.04, 0.006, 0.022), tilt: 12, pivot: p(-0.05, 0.1, 0), color: 'wing', surface: 'feather', idle: 6 },
     // Hangs at the flank from the shoulder; each beat lifts it from there to above level.
-    { shape: 'box', at: p(0, 0.086, 0.045), size: p(0.042, 0.005, 0.04), roll: 75, pivot: p(0, 0.125, 0.035), color: 'wing', surface: 'feather', mirror: true, stride: { swing: -55, phase: 0, roll: true } },
+    { shape: 'box', at: p(0, 0.086, 0.045), size: p(0.042, 0.005, 0.04), roll: 75, pivot: p(0, 0.125, 0.035), color: 'wing', surface: 'feather', mirror: true, stride: { swing: -55, phase: 0, roll: true }, act: 'wing' },
     { shape: 'box', at: p(0, 0.027, 0.014), size: p(0.007, 0.027, 0.006), color: 'legs', surface: 'hide', mirror: true },
   ];
 }

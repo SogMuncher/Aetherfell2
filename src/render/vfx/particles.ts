@@ -3,7 +3,7 @@ import { type BurstDef, type CastGather, GROUND_Z, type MoteLook, type ParticleK
 import { CONTENT, composeSpell, heldLight, itemDef, spellFor, thingDef } from '../../content';
 import type { Env } from '../lighting';
 import { emitFire, type FireSink } from './fireEmitter';
-import { emitThings, type MoteSink } from './thingEmitters';
+import { emitThings, type EyesOf, type MoteSink } from './thingEmitters';
 import { emitGlideTrails } from './glideTrails';
 import { emitKitGhosts } from './kitGhost';
 import { BeatMotes } from './beatMotes';
@@ -97,6 +97,12 @@ export class Particles implements FireSink, MoteSink, SpellSink {
     const to = d.colourTo ?? d.colour;
     const ch = (sh: number): number => ((d.colour >> sh) & 255) * (1 - k) + ((to >> sh) & 255) * k;
     this.spawn({ kind: d.kind, x, y, z, vx, vy, vz, life: d.life * lifeMul, size: d.size * sizeMul, r: ch(16), g: ch(8), b: ch(0), glow: !!d.glow });
+  }
+
+  /** A point of light for this picture alone, its own small size: whatever it sits on, it is put there afresh in the next. */
+  glint(d: BurstDef, x: number, y: number, z: number, dt: number): void {
+    const [r, g, b] = [((d.colour >> 16) & 255) / 255, ((d.colour >> 8) & 255) / 255, (d.colour & 255) / 255];
+    this.motes.add({ kind: d.kind, x, y, z, vx: 0, vy: 0, vz: 0, life: dt * 1.5, size: d.size, r, g, b, glow: 1, opacity: 3, lift: 0 });
   }
 
   private burst(kind: ParticleKind, x: number, y: number, z: number, n: number, speed: number, r: number, g: number, b: number, glow: boolean, life = 0.6, size = 0.12): void {
@@ -272,12 +278,12 @@ export class Particles implements FireSink, MoteSink, SpellSink {
   }
 
   /** Feed continuous emitters (burning tiles, burning bodies, torches, projectiles, rapids, kit ghosts, rain splashes). */
-  emit(state: SimState, tiles: ReadonlyTiles, camX: number, camY: number, dt: number, env: Env): void {
+  emit(state: SimState, tiles: ReadonlyTiles, camX: number, camY: number, dt: number, env: Env, eyesOf?: EyesOf): void {
     this.tiles = tiles;
     this.camX = camX;
     this.camY = camY;
     emitFire(this, state, tiles, camX, camY, dt);
-    emitThings(this, state, camX, camY, dt);
+    emitThings(this, state, camX, camY, dt, eyesOf);
     emitGlideTrails(this, state, camX, camY);
     emitKitGhosts(this, state, camX, camY, dt);
     this.work.emit(this, state, camX, camY);

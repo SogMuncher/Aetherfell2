@@ -10,11 +10,19 @@ import type { Assembled } from './assembler';
  * roles it names over the rest of the body walking, sidestepping or standing guard) or `base+state` (a state laid over a pose).
  */
 export type Pose = string;
-/** Pictures along a move: half wound, wound up (held while charging), mid-swing, release, follow-through, settling back. */
-export const MOVE_FRAMES = 6;
 const POSE_FRAMES: Readonly<Record<string, number>> = { idle: 4, walk: 8, down: 1 };
-/** Each move frame as [from key, to key, share]: key -1 = at rest, 0 wound up, 1 release, 2 follow-through. */
-const MOVE_STEPS: readonly (readonly [number, number, number])[] = [[-1, 0, 0.5], [0, 0, 0], [0, 1, 0.5], [1, 1, 0], [2, 2, 0], [2, -1, 0.5]];
+/**
+ * Pictures along a move, each [from key, to key, share]: key -1 = what the body was doing, 0 wound up, 1 release, 2 follow-through.
+ * Spaced as a blow is: slow into the wind-up, held (and strained a little past, share over 1), few pictures in the cut, eased out of the follow-through.
+ */
+const MOVE_STEPS: readonly (readonly [number, number, number])[] = [
+  [-1, 0, 0.22], [-1, 0, 0.5], [-1, 0, 0.74], [-1, 0, 0.91], [-1, 0, 1], [-1, 0, 1.07],
+  [0, 1, 0.3], [0, 1, 0.7], [1, 1, 0],
+  [1, 2, 0.55], [1, 2, 0.9], [1, 2, 1.06], [2, -1, 0.2], [2, -1, 0.45], [2, -1, 0.7], [2, -1, 0.88],
+];
+export const MOVE_FRAMES = MOVE_STEPS.length;
+/** Named pictures among them: wound up, straining, let go, landed, and carried through. */
+export const MOVE_AT = { wound: 4, strain: 5, cut: 6, strike: 8, follow: 9 } as const;
 const isMove = (pose: string): pose is MoveId => Object.hasOwn(CONTENT.moves, pose);
 
 /** A pose's own part and the state laid over it. */
@@ -30,7 +38,7 @@ function layers(base: string): [string, string | undefined] {
   return i < 0 ? [base, undefined] : [base.slice(0, i), base.slice(i + 1)];
 }
 const plainFrames = (base: string): number => POSE_FRAMES[base] ?? (isMove(base) ? MOVE_FRAMES : (CONTENT.postures[base]?.frames ?? 1));
-const legKeys = (legs: string): number => Math.min(LEG_KEYS, plainFrames(legs));
+const legKeys = (legs: string): number => (CONTENT.postures[legs]?.poise ? 1 : Math.min(LEG_KEYS, plainFrames(legs)));
 function baseFrames(base: string): number {
   const [legs, move] = layers(base);
   return move ? legKeys(legs) * MOVE_FRAMES : plainFrames(base);
@@ -87,8 +95,16 @@ function numAt(keys: readonly number[] | undefined, u: number, loop: boolean): n
 const ZERO: Turn = [0, 0, 0];
 /** Roles a big or small gesture shows in. */
 const REACHES = new Set(['arm', 'fore', 'off', 'offFore']);
-/** Key k of a move for one role (-1 = at rest). */
-const keyTurn = (keys: { windup: Turn; strike: Turn; follow: Turn } | undefined, k: number): Turn => (!keys || k < 0 ? ZERO : k === 0 ? keys.windup : k === 1 ? keys.strike : keys.follow);
+/** Key k of a move for one role. */
+const keyTurn = (keys: { windup: Turn; strike: Turn; follow: Turn }, k: number): Turn => (k === 0 ? keys.windup : k === 1 ? keys.strike : keys.follow);
+/** What stands on the ground: a move turns these only while the feet are free. */
+const FEET: ReadonlySet<string> = new Set(['leg', 'shin', 'foreleg', 'forelegLow', 'hindleg', 'hindlegLow']);
+/** What walking (or flying) keeps busy. */
+const BUSY: ReadonlySet<string> = new Set([...FEET, 'wing']);
+/** A joint's row in a table of roles: its own side's (`leg.l`), else its role's. */
+const rowOf = <T>(rows: Readonly<Record<string, T>>, role: string, side: number): T | undefined => rows[`${role}${side < 0 ? '.r' : '.l'}`] ?? rows[role];
+/** The role a row turns, whichever side it is for. */
+export const roleOf = (row: string): string => row.replace(/\.[lr]$/, '');
 const standing = new WeakMap<object, number>();
 
 /** Places every solid for frame `frame` of `pose` in air `air` (airKey), parts turned over the hips by `twist` (degrees per role): joints swing about their pivots, the body bounces, lunges, tips or lies down. */
@@ -117,7 +133,10 @@ export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def' | 'm
   const breath = move ? 0 : Math.sin(pu * Math.PI * 2);
   const mn = asm.manner;
   // Awake and on its feet, it carries itself as it always does; a blow is thrown the one way it lands.
-  const upright = !!mn && base !== 'down' && !move && asm.joints.some((j) => j.part.act === 'arm');
+  const upright = !!mn && base !== 'down' && asm.joints.some((j) => j.part.act === 'arm');
+  // Walking, sidestepping or swimming, the legs have work of their own; standing (squared up or not) they step into the blow.
+  const free = !layered || !!post?.poise;
+  let footed = false;
   const placed: (Xform | undefined)[] = new Array<Xform | undefined>(asm.joints.length);
   const place = (j: number, depth: number): Xform => {
     const hit = placed[j];
@@ -130,30 +149,33 @@ export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def' | 'm
     let turn = ZERO;
     const role = p.act ?? '';
     const wave = Math.sin((t + jt.phase) * Math.PI * 2);
-    const laid = over && p.act ? over.roles[p.act] : undefined;
-    // A move played over legs turns only the roles it names; the rest walk, step or stand as they were.
-    const moved = !!move && !!p.act && (!layered || !!move.roles[p.act]);
+    const laid = over && p.act ? rowOf(over.roles, p.act, jt.side) : undefined;
+    const keys = move && p.act && (free || !BUSY.has(p.act)) ? rowOf(move.roles, p.act, jt.side) : undefined;
+    if (FEET.has(role) && (keys || post?.poise)) footed = true;
     if (laid) turn = turnAt(laid, ou, !oneWay);
-    else if (moved) {
-      const keys = move.roles[p.act!];
-      const a = keyTurn(keys, step[0]);
-      const b = keyTurn(keys, step[1]);
-      turn = [mix(a[0], b[0], step[2]), mix(a[1], b[1], step[2]), mix(a[2], b[2], step[2])];
-    } else {
+    else {
       if (base === 'walk' && p.stride?.roll) flap = p.stride.swing * (1 + wave) * jt.side;
       else if (base === 'walk' && p.stride) swing += p.stride.swing * (mn?.stride ?? 1) * (p.stride.fold ? Math.max(0, wave) : wave);
       if (base === 'idle' && p.idle) swing += p.idle * wave;
-      const own = post && p.act ? post.roles[p.act] : undefined;
+      const own = post && p.act ? rowOf(post.roles, p.act, jt.side) : undefined;
       if (own) turn = turnAt(own, pu, loop);
       else if (post?.stride && p.stride && !p.stride.roll) {
         const w = Math.sin((pu + jt.phase) * Math.PI * 2);
         swing += p.stride.swing * post.stride * (p.stride.fold ? Math.max(0, w) : w);
       }
     }
-    if (mn && !move) {
+    if (mn) {
       const k = REACHES.has(role) ? mn.reach : role === 'torso' ? mn.bend : 1;
       if (k !== 1 && turn !== ZERO) turn = [turn[0] * k, turn[1] * k, turn[2] * k];
       if (upright && base !== 'asleep') swing += role === 'torso' ? mn.stoop : role === 'head' ? mn.nod - mn.stoop : 0;
+    }
+    // A blow leaves from the turn the joint had and comes back to it.
+    if (keys) {
+      const had: Turn = [turn[0] + swing, turn[1], turn[2] + flap];
+      const a = step[0] < 0 ? had : keyTurn(keys, step[0]);
+      const b = step[1] < 0 ? had : keyTurn(keys, step[1]);
+      turn = [mix(a[0], b[0], step[2]), mix(a[1], b[1], step[2]), mix(a[2], b[2], step[2])];
+      swing = flap = 0;
     }
     // Cloth and hair: blown downwind (a hanging part's top tipping forward swings its end back), fluttering as it goes.
     if (p.flow && airSpeed > 0) {
@@ -204,7 +226,11 @@ export function poseSolids(asm: Pick<Assembled, 'solids' | 'joints' | 'def' | 'm
     out.push({ ...s, c: [c[0] + x.b[0], c[1] + x.b[1], c[2] + x.b[2]], a: mul(x.a, s.a) });
   }
   const rise = post?.rise ? numAt(post.rise, pu, loop) : 0;
-  if (base === 'down' || rise) {
+  if (footed && free) {
+    let low = Infinity;
+    for (const s of out) low = Math.min(low, s.c[1] + extentMin(s, 1));
+    for (const s of out) s.c[1] -= low;
+  } else if (base === 'down' || rise) {
     // Down on the ground: kneeling, sitting or lying, whatever the size of the body, it neither hovers nor sinks in.
     let low = 0;
     if (rise <= 0 && !post?.hangs) {

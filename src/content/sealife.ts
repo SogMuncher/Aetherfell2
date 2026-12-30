@@ -175,7 +175,7 @@ const v = (f: number, u: number, s: number): Vec3 => [f, u, s];
 /** The serpent's back: humps hung one behind the other, each lifting a beat after the one before it. */
 const COILS = [[1.1, 0.62, 0.62], [0.1, 0.66, 0.6], [-0.95, 0.62, 0.54], [-1.95, 0.56, 0.46], [-2.85, 0.5, 0.36], [-3.65, 0.44, 0.25], [-4.3, 0.4, 0.15]] as const;
 const coils = (): ArtPart[] => COILS.flatMap(([f, u, r], i): ArtPart[] => [
-  { id: `coil${i}`, ...(i ? { parent: `coil${i - 1}` } : {}), shape: 'ball', at: v(f, u, 0), size: v(Math.max(r * 1.25, 0.52), r * 0.95, r * 0.8), pivot: v(f + 0.55, u, 0), color: i % 2 ? 'coat' : 'back', surface: 'scales', idle: 3, stride: { swing: 11, phase: i * 0.21 } },
+  { id: `coil${i}`, ...(i ? { parent: `coil${i - 1}` } : { act: 'breach' }), shape: 'ball', at: v(f, u, 0), size: v(Math.max(r * 1.25, 0.52), r * 0.95, r * 0.8), pivot: v(f + 0.55, u, 0), color: i % 2 ? 'coat' : 'back', surface: 'scales', idle: 3, stride: { swing: 11, phase: i * 0.21 } },
   { parent: `coil${i}`, shape: 'ball', at: v(f, u - r * 0.35, 0), size: v(r * 1.1, r * 0.62, r * 0.66), color: 'belly', surface: 'scales' },
   { parent: `coil${i}`, shape: 'cone', at: v(f - 0.1, u + r * 0.8, 0), size: v(r * 0.5, r * 0.9, 0.05), tilt: -32, color: 'fin', surface: 'leaves' },
 ]);
@@ -184,7 +184,7 @@ export const SEA_ART: Record<ArtId, ArtDef> = {
   seal: {
     ppm: 24,
     parts: [
-      { id: 'body', shape: 'ball', at: v(0, 0.3, 0), size: v(0.62, 0.27, 0.27), color: 'coat', surface: 'fur', idle: 2, stride: { swing: 5, phase: 0 } },
+      { id: 'body', shape: 'ball', at: v(0, 0.3, 0), size: v(0.62, 0.27, 0.27), color: 'coat', surface: 'fur', idle: 2, stride: { swing: 5, phase: 0 }, pivot: v(-0.45, 0.15, 0), act: 'breach' },
       { parent: 'body', shape: 'ball', at: v(0.05, 0.2, 0), size: v(0.55, 0.2, 0.24), color: 'belly', surface: 'fur' },
       { parent: 'body', shape: 'ball', at: v(-0.55, 0.22, 0), size: v(0.34, 0.15, 0.15), color: 'coat', surface: 'fur' },
       { parent: 'body', shape: 'ball', at: v(-0.92, 0.16, 0.09), size: v(0.17, 0.04, 0.09), yaw: 14, color: 'flipper', surface: 'hide', mirror: true, idle: 5, stride: { swing: 16, phase: 0.4 } },
@@ -204,7 +204,7 @@ export const SEA_ART: Record<ArtId, ArtDef> = {
   shark: {
     ppm: 20,
     parts: [
-      { id: 'body', shape: 'ball', at: v(0.1, 0.42, 0), size: v(0.95, 0.27, 0.26), color: 'back', surface: 'hide' },
+      { id: 'body', shape: 'ball', at: v(0.1, 0.42, 0), size: v(0.95, 0.27, 0.26), pivot: v(-0.6, 0.42, 0), color: 'back', surface: 'hide', act: 'breach' },
       { parent: 'body', shape: 'ball', at: v(0.15, 0.33, 0), size: v(0.88, 0.21, 0.23), color: 'belly', surface: 'hide' },
       { parent: 'body', shape: 'cone', at: v(0.05, 0.62, 0), size: v(0.2, 0.42, 0.03), tilt: -34, color: 'fin', surface: 'hide' },
       { parent: 'body', shape: 'cone', at: v(0.35, 0.28, 0.2), size: v(0.14, 0.48, 0.03), tilt: -30, roll: -112, color: 'fin', surface: 'hide', mirror: true },
@@ -225,7 +225,7 @@ export const SEA_ART: Record<ArtId, ArtDef> = {
   candlejaw: {
     ppm: 20,
     parts: [
-      { id: 'body', shape: 'ball', at: v(0, 0.45, 0), size: v(0.8, 0.36, 0.34), color: 'coat', surface: 'hide' },
+      { id: 'body', shape: 'ball', at: v(0, 0.45, 0), size: v(0.8, 0.36, 0.34), pivot: v(-0.6, 0.44, 0), color: 'coat', surface: 'hide', act: 'breach' },
       { parent: 'body', shape: 'ball', at: v(0.05, 0.33, 0), size: v(0.72, 0.27, 0.3), color: 'belly', surface: 'hide' },
       { parent: 'body', shape: 'cone', at: v(-0.15, 0.78, 0), size: v(0.4, 0.4, 0.03), tilt: -30, color: 'fin', surface: 'leaves' },
       { parent: 'body', shape: 'cone', at: v(0.2, 0.28, 0.3), size: v(0.16, 0.42, 0.03), tilt: -30, roll: -115, color: 'fin', surface: 'leaves', mirror: true },

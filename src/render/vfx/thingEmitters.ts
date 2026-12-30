@@ -4,9 +4,13 @@ import { CONTENT, castBeats, gestureOf, heldLight, isDark, offHanded, spellFor, 
 import { fx } from './particleKinds';
 import { shipsAbout, thingsNear } from '../../nearby';
 
+/** Where a body's eyes are in the picture just drawn of it. */
+export type EyesOf = (e: Entity) => readonly (readonly [number, number, number])[];
+
 /** Where the motes go (the particle system). */
 export interface MoteSink {
   one(d: BurstDef, x: number, y: number, z: number, vx: number, vy: number, vz: number, lifeMul?: number, sizeMul?: number): void;
+  glint(d: BurstDef, x: number, y: number, z: number, dt: number): void;
   spellTrail(look: SpellLook, id: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, dt: number): void;
   spellGather(look: SpellLook, g: CastGather, x: number, y: number, z: number, angle: number, ready: number, lit: number, dt: number): void;
   spellGlow(look: SpellLook, x: number, y: number, z: number, radius: number, height: number, dt: number): void;
@@ -34,7 +38,7 @@ function firesOf(state: SimState, camX: number, camY: number): { x: number; y: n
 const NEAR = 80;
 
 /** Feeds the motes of every thing near the eye. */
-export function emitThings(out: MoteSink, state: SimState, camX: number, camY: number, dt: number): void {
+export function emitThings(out: MoteSink, state: SimState, camX: number, camY: number, dt: number, eyesOf?: EyesOf): void {
   const wind = state.weather.wind;
   let fires: { x: number; y: number; r: number }[] | undefined;
   const give = (e: Entity): void => {
@@ -52,12 +56,10 @@ export function emitThings(out: MoteSink, state: SimState, camX: number, camY: n
       out.one(fx('torchFlame'), e.pos.x + Math.cos(e.angle) * lean + (Math.random() - 0.5) * w, e.pos.y + Math.sin(e.angle) * lean + (Math.random() - 0.5) * w, e.z + d.body.height * (d.body.radius > 0.3 ? 0.3 : 1) + 0.05, wind.x * 0.05, wind.y * 0.05, 0.8 + Math.random() * 0.6, 1, d.body.radius > 0.3 ? 1.7 : 1);
     }
     // Eyes in the dark give a flame's light back to whoever they look towards.
-    if (d.eyes && dx * dx + dy * dy < 1600 && Math.random() < dt * 40 && Math.cos(e.angle) * dx + Math.sin(e.angle) * dy < 0 && isDark(CONTENT, state.realm, state.weather)) {
+    if (d.eyes && eyesOf && dx * dx + dy * dy < 1600 && Math.cos(e.angle) * dx + Math.sin(e.angle) * dy < 0 && isDark(CONTENT, state.realm, state.weather)) {
       fires ??= firesOf(state, camX, camY);
       if (fires.some((f) => (f.x - e.pos.x) ** 2 + (f.y - e.pos.y) ** 2 < f.r * f.r)) {
-        const [ahead, side, up] = d.eyes.at;
-        const [c, sn] = [Math.cos(e.angle), Math.sin(e.angle)];
-        for (const k of [-side, side]) out.one(fx(d.eyes.fx), e.pos.x + c * ahead - sn * k, e.pos.y + sn * ahead + c * k, e.z + up, 0, 0, 0);
+        for (const [x, y, z] of eyesOf(e)) out.glint(fx(d.eyes.fx), x, y, z, dt);
       }
     }
     // Fires that smoke (hearths, campfires) send it up from their vent, when near enough to see.
