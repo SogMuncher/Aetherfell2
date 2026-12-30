@@ -31,6 +31,8 @@ function farFade(d: number): number {
 const PAINT_BUDGET_MS = 4;
 /** Nearer than this (m) a thing is always drawn: the depth grid is a frame or two old. */
 const HIDE_NEAR = 4;
+/** How far round its foot (share of its height) must be out of sight too before it is left out, or a shadow you see would vanish with it. */
+const SHADE_ROUND = 1.2;
 /** Metres beyond the edges of the view a thing is still drawn (its picture's half width, with room to spare). */
 const VIEW_MARGIN = 4;
 /** Things dither out over the last `farFade` share of their `far` (culled ones fade by time: cullFade.ts). */
@@ -235,7 +237,7 @@ export class SpriteRenderer {
       const ahead = dx * p.FX + dy * p.FY;
       if (!def.craft && !e.tether && (ahead < -VIEW_MARGIN || Math.abs(dx * p.RX + dy * p.RY) > ((ahead + VIEW_MARGIN) * p.W) / (2 * p.F) + VIEW_MARGIN)) continue;
       // Wholly behind walls (a dense city hides most of its folk): a box a little bigger than the body, for what it holds.
-      if (hidden && !def.craft && !e.tether && dx * dx + dy * dy > HIDE_NEAR * HIDE_NEAR && hidden(x, y, z, def.body.radius + 0.5, def.body.height * 1.3 + 0.5)) continue;
+      if (hidden && !def.craft && !e.tether && dx * dx + dy * dy > HIDE_NEAR * HIDE_NEAR && hidden(x, y, z, Math.max(def.body.radius, def.body.height * SHADE_ROUND) + 0.5, def.body.height * 1.3 + 0.5)) continue;
       // Held by a blow (hitstop), a body trembles side to side.
       const fz = (e.freeze ?? 0) > 0 ? Math.sin(time * CONTENT.viewmodel.bite.body.hz * 2 * Math.PI) * CONTENT.viewmodel.bite.body.shake : 0;
       this.entity(e, def, x + p.RX * fz, y + p.RY * fz, z, Math.hypot(dx, dy), p, state, alphaOf, time, hitFlash, world);

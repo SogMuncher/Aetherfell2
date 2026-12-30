@@ -3,7 +3,7 @@
  * own place in the world; only its square faces you, as big as a pixel of its far picture is there. A square lies like a low
  * pyramid, highest in its middle, so two beside each other share a border that slides as you walk and never trade places at once;
  * one turning away from you, melting into the far card or right before your eye shrinks to nothing instead of going out.
- * One buffer a set, one draw for all things of that shape in view.
+ * One buffer a set, one draw a thing, nearest first.
  */
 import type { Billboard } from '../entities/spriteRenderer';
 import { type BodyPoints, POINT_BYTES, WAYS } from '../entities/bodyPoints';
@@ -31,7 +31,7 @@ const STRIDE = 20;
 const f = (v: number): string => v.toFixed(3);
 const VS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-// uM: from its own space (cells) onto the screen; uBend, uLean: what the wind and a push do there to its top; uE: the eye in its own space (m), uHow: its height, reach and scale, how much of it shows.
+// uM: from its own space (cells) onto the screen; uBend, uLean: what the wind and a push do there to its top; uE: the eye in its own space (m), uHow: its height, nothing, its scale, how much of it shows.
 uniform mat4 uM; uniform vec4 uBend, uLean, uGrid, uE, uHow, uTint, uFx, uTurn; uniform vec3 uFog, uLeaf; uniform float uFogDist, uFpx, uMost, uId, uAfter; uniform vec2 uView; uniform sampler2D uPal;
 in uvec4 aCell; in vec4 aInk; in vec4 aOut; in uvec2 aWays;
 flat out uvec4 fOut;
@@ -222,7 +222,6 @@ export class GpuBodyPoints {
         if (this.drawn) this.cover.take(drawn, 2);
         on = last = null;
       }
-      const near = Math.max(0.1, off - set.reach * scale);
       const leaf = (set.cell * scale * fpx) / Math.max(off, 0.1);
       const use = leaf < POINTS.flat && v(10) >= 1 ? this.progs[1] : this.progs[0];
       const u = (use.u ??= Object.fromEntries(UNIFORMS.map((n) => [n, loc(gl, use.prog, n)])) as NonNullable<Prog['u']>);
@@ -262,7 +261,7 @@ export class GpuBodyPoints {
       gl.uniform4f(u.uGrid, set.at[0], set.at[1], set.at[2], set.cell);
       const [ex, ey] = [eye.x - x, eye.y - y];
       gl.uniform4f(u.uE, (c * ex + s * ey) / scale, (eye.z - z) / scale, (c * ey - s * ex) / scale, off > set.reach * scale ? 1 : 0);
-      gl.uniform4f(u.uHow, v(18) / scale, near, scale, v(14));
+      gl.uniform4f(u.uHow, v(18) / scale, 0, scale, v(14));
       gl.uniform4f(u.uTint, v(4), v(5), v(6), v(3));
       gl.uniform4f(u.uFx, v(8), v(9), v(10), 0);
       gl.uniform4f(u.uTurn, c, s, 0, (FAR * NEAR) / (FAR - NEAR));
