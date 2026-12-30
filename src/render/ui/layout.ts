@@ -175,7 +175,7 @@ export const LAYOUT_CSS = `
 #ui .menu .sub { color: var(--dim); margin-bottom: 14px; }
 #ui .menu input { width: 160px; }
 #ui .menu .row { margin: 8px 0; }
-#ui .menu.making { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; max-height: none; transform: none; overflow: hidden; background: #07060b !important; border: 0 !important; padding: 0 !important; filter: none; }
+#ui .menu.making { pointer-events: auto; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; max-height: none; transform: none; overflow: hidden; background: #07060b !important; border: 0 !important; padding: 0 !important; filter: none; }
 #ui .making canvas.road { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 #ui .making .curtain { position: absolute; inset: 0; background: #07060b; pointer-events: none; transition: opacity .7s ease-out; }
 #ui .making .curtain.up { opacity: 0; }

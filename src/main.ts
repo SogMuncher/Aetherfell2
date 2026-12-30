@@ -322,6 +322,7 @@ function frame(now: number): void {
   renderer.miniMap.open = ui.mapOpen;
   // On the road where a traveller is made nothing of the world is seen: once it is built, it need not be drawn.
   if (!ui.hidesWorld || renderer.built.done < renderer.built.total) renderer.render({ state: sim.state, tiles: sim.tiles, localId: me, alpha, selfAlpha: sinceTick, yaw: running ? input.mouse.yaw : menuYaw, pitch: running ? input.mouse.pitch : -0.05, dt, zoom: running ? sceneLook.zoom : 1, runes: running ? input.runeView() : null, pages: running ? input.pagesView() : null, bookMap: running && input.bookMap, bag: running ? ui.bagView() : null });
+  else jobs.pump(4); // drawing hands out what other cores made: the road waits for its pictures too
   // The miniature folds away by itself when you walk off from where you opened it: the map key follows.
   if (renderer.miniMap.folded) {
     renderer.miniMap.folded = false;

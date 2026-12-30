@@ -182,7 +182,7 @@ try {
       at = step;
       const [, kind, arg = ''] = /^(\w+)(?::([^]*))?$/.exec(step) ?? [];
       const nums = arg.split(',').map(Number);
-      if (kind === 'press') await p.evaluate((q) => { const e = document.querySelector(q); if (!e) throw new Error(`nothing is ${q}`); e.click(); }, arg);
+      if (kind === 'press') await p.evaluate((q) => { const e = document.querySelector(q); if (!e) throw new Error(`nothing is ${q}`); const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (!e.contains(top)) throw new Error(`the mouse cannot reach ${q}: ${top?.outerHTML.slice(0, 80)} is over it`); e.click(); }, arg);
       else if (kind === 'over') { const b = await p.locator(arg).first().boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); }
       else if (kind === 'key') await p.keyboard.press(arg);
       else if (kind === 'wait') await run(nums[0]);
