@@ -223,6 +223,22 @@ function build(all: readonly Solid[], ppm: number, top: number): Painted {
     const eaten = POINTS.carve * Math.max(0, (n - 0.38) * 2.4);
     if (d > eaten && !(d - eaten < cell * 1.2 && h2(x, y, z, 213) < POINTS.gaps)) full[o] = 1;
   }
+  const step = [1, nx, nx * ny];
+  // Where one length of wood tapers out and the next begins, a nick one cell deep would show what is behind: filled in as the wood beside it.
+  const nicks: number[] = [];
+  for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
+    const o = x + nx * (y + ny * z);
+    if (full[o] === 2) continue;
+    let beside = 0;
+    let between = 0;
+    for (const s of step) {
+      const both = Number(full[o + s] === 2) + Number(full[o - s] === 2);
+      beside += both;
+      if (both === 2) between = s;
+    }
+    if (between && beside > 2) nicks.push(o, owner[o + between] as number);
+  }
+  for (let i = 0; i < nicks.length; i += 2) (full[nicks[i] as number] = 2), (owner[nicks[i] as number] = nicks[i + 1] as number);
   // A leaf that hangs on nothing falls: only what is joined to the wood stays.
   if (wood) {
     const held = new Uint8Array(count);
@@ -247,7 +263,6 @@ function build(all: readonly Solid[], ppm: number, top: number): Painted {
   const wide = fullness(full, nx, ny, nz, POINTS.wide);
   const mid = [0, 0, 0];
   let leaves = 0;
-  const step = [1, nx, nx * ny];
   const aslant = [1 + nx, 1 - nx, 1 + nx * ny, 1 - nx * ny, nx + nx * ny, nx - nx * ny];
   const outside: number[] = [];
   for (let z = 1, o; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
