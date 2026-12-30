@@ -16,6 +16,8 @@ export interface Sprite {
   shape?: Uint8Array;
   /** Radians it was painted looking down: the billboard leans back as much, so the picture faces such a view. */
   lean?: number;
+  /** The angle it was painted from (radians round the thing, bodyPaint.ts `psi`): what stands still in the world is set at it. */
+  psi?: number;
   /**
    * Colour regions, when the picture has them: per pixel its region, brightness and material patterns (spriteInk.ts
    * `inkCode`), or 0 for its own colour in `px`. The drawer fills them from the individual's colours.

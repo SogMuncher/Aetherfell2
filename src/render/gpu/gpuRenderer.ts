@@ -387,7 +387,7 @@ export class GpuRenderer {
     if (this.hullWater.grown(f.time) > 0) this.hullWater.pass.draw(vp, f.eye, f.env, f.time, f.ripples);
     this.farBuildings.draw(vp, cam, f.eye, f.env, f.volume, f.hearts?.spent ?? NONE);
     this.hiz.capture(this.post.depthTexture, w, h, vp, f.eye, NEAR, FAR, this.post.sceneTarget);
-    this.sprites.draw(vp, cam, f.eye, f.env, f.billboards, this.sway);
+    this.sprites.draw(vp, cam, f.eye, f.env, f.billboards, this.sway, h);
     this.motes.drawLit(vp, cam, f.env, h, f.motes);
     this.post.surfaces(false);
     if (this.pause(7)) return;

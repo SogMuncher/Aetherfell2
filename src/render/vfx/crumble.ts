@@ -2,6 +2,8 @@
 import type { ReadonlyVolume, SwingDir } from '../../types';
 import type { Motes } from './motes';
 import type { Sprite } from '../entities/sprites';
+import type { Still } from '../raycaster/stillness';
+import { nearOf } from '../entities/paintShape';
 import { codeColour } from '../spriteInk';
 import { thrustShare } from '../../content/swingAngle';
 
@@ -28,6 +30,8 @@ export interface DrawnBody {
   scale: number;
   flip: boolean;
   colours: Uint32Array | null;
+  /** How it stood, if it keeps still as you walk round it: it falls apart from there, not from a card facing the eye. */
+  still?: Still | null;
   /** How fast it was moving (m/s); its crumbs carry this on. */
   vx?: number;
   vy?: number;
@@ -75,8 +79,9 @@ export function crumble(m: Motes, b: DrawnBody, eyeX: number, eyeY: number, volu
   const tx = b.x - eyeX;
   const ty = b.y - eyeY;
   const tl = Math.hypot(tx, ty) || 1;
-  const rx = -ty / tl;
-  const ry = tx / tl;
+  const rx = b.still?.rx ?? -ty / tl;
+  const ry = b.still?.ry ?? tx / tl;
+  const deep = s.shape ? (b.still?.deep ?? 0) * b.scale : 0;
   const v = m.vel;
   for (let j = 0; j < s.h; j++) {
     for (let i = 0; i < s.w; i++) {
@@ -87,10 +92,12 @@ export function crumble(m: Motes, b: DrawnBody, eyeX: number, eyeY: number, volu
       const qx = (b.flip ? 1 - u : u) - 0.5;
       const qy = 1 - (j + 0.5) / s.h;
       const up = qy * H - foot;
-      const x = b.x + rx * qx * W + ry * up * sa;
-      const y = b.y + ry * qx * W - rx * up * sa;
+      const near = deep && s.shape ? nearOf(s.shape[k * 4] ?? 0, s.worldW, s.worldH) * deep : 0;
+      const x = b.x + rx * qx * W + ry * (up * sa - near * ca);
+      const y = b.y + ry * qx * W - rx * (up * sa - near * ca);
+      const z = b.z + up * ca + near * sa;
       const life = CRUMBLE.life[0] + Math.random() * (CRUMBLE.life[1] - CRUMBLE.life[0]);
-      const n = m.add({ kind: 'crumb', x, y, z: b.z + up * ca, vx: 0, vy: 0, vz: 0, life, size, r: (c & 255) / 255, g: ((c >> 8) & 255) / 255, b: ((c >> 16) & 255) / 255 });
+      const n = m.add({ kind: 'crumb', x, y, z, vx: 0, vy: 0, vz: 0, life, size, r: (c & 255) / 255, g: ((c >> 8) & 255) / 255, b: ((c >> 16) & 255) / 255 });
       if (n < 0) return;
       // Out from the middle of the body and a little up; the top lets go last, as if it crumbles from the feet.
       const out = (Math.random() - 0.5) * CRUMBLE.spread;

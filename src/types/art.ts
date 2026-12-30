@@ -185,6 +185,8 @@ export interface ArtDef {
   views?: number;
   /** Still things standing in the world: how many of the look-down views (LOW_VIEW.bands, 1..4, default all) it has; 1 keeps it level. */
   above?: number;
+  /** Stands still as you walk round it: near the eye each of its pixels is a square at its own true place, one side melting into the next (render/raycaster/stillness.ts). */
+  still?: boolean;
   /** Each placed one is this much bigger or smaller at most (0.15 = ±15%). */
   vary?: number;
   /** It walks: animated walk/rest/attack poses, and it faces where it goes. */

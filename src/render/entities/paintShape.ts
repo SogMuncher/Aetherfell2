@@ -5,8 +5,8 @@ export const PAINT_SHAPE = { reach: 0.07, dark: 0.55, step: 0.04, full: 0.35 } a
 
 /**
  * Per pixel, 4 bytes: [near, facing x, facing y, openness].
- * near: how far along the view the surface stands in front of the picture's plane through the foot, 0..255 of
- * (half the width + the height); the GPU puts each pixel at that depth, so a table's near legs stand over the floor in
+ * near: how far along the view the surface stands from the picture's plane through the foot, 0..255 from half the
+ * width behind it to half the width plus the height before it (`nearOf`); the GPU puts each pixel at that depth, so a table's near legs stand over the floor in
  * front of it and a body passing behind or beside it is hidden part by part.
  * facing (scene pictures only, 0 = none): the surface's direction in the picture (x right, y up, toward the viewer
  * implied), 1..255 for -1..1, so the light pass lights it from where the sun and lamps really are.
@@ -14,12 +14,12 @@ export const PAINT_SHAPE = { reach: 0.07, dark: 0.55, step: 0.04, full: 0.35 } a
  */
 export function shapeOf(px: Uint32Array, depth: Float32Array, facing: Uint8Array | null, w: number, h: number, ppm: number, back: number): Uint8Array {
   const out = new Uint8Array(w * h * 4);
-  const k = (255 * ppm) / (w / 2 + h);
+  const k = (255 * ppm) / (w + h);
+  const behind = w / 2 / ppm;
   for (let o = 0; o < w * h; o++) {
     out[o * 4 + 3] = 255;
     if (!px[o]) continue;
-    const n = back - (depth[o] ?? back);
-    if (n > 0) out[o * 4] = Math.min(255, Math.round(n * k));
+    out[o * 4] = Math.min(255, Math.max(0, Math.round((back - (depth[o] ?? back) + behind) * k)));
   }
   if (!facing) return out;
   const r1 = Math.max(1, Math.round(PAINT_SHAPE.reach * ppm));
@@ -47,6 +47,11 @@ export function shapeOf(px: Uint32Array, depth: Float32Array, facing: Uint8Array
     }
   }
   return out;
+}
+
+/** How far (m) a pixel of near byte `b` stands before a picture's plane (below 0 behind it), for a picture `w` by `h` m. */
+export function nearOf(b: number, w: number, h: number): number {
+  return (b / 255) * (w + h) - w / 2;
 }
 
 /** A unit facing in the picture (x right, y up), as two bytes 1..255. */

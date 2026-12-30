@@ -6,6 +6,7 @@ import { CONTENT, grownBy, isFloored, itemDef, mended, parseGear, thingDef } fro
 import { lerp } from '../lighting';
 import { sideFrom, type Projection } from '../raycaster/camera';
 import { TileBillboards, type TileBillboard } from '../raycaster/tileBillboards';
+import type { Still } from '../raycaster/stillness';
 import { floraYear } from '../raycaster/floraYear';
 import { CullFade, type CullKey } from './cullFade';
 import { castReach } from '../gpu/gpuCasters';
@@ -68,6 +69,8 @@ export interface Billboard {
   rooted?: boolean;
   /** Snow on what faces up of it, 0..1. */
   snow?: number;
+  /** How it stands, when it keeps still as you walk round it (raycaster/stillness.ts). */
+  still?: Still | null;
 }
 
 /**
@@ -95,7 +98,7 @@ function shotTint(e: Entity): { r: number; g: number; b: number } | null {
 }
 
 export class SpriteRenderer {
-  private flora = new TileBillboards();
+  readonly flora = new TileBillboards();
   /** Turn so far of each spinning fitting (a propeller) and when it was last drawn. */
   private spins = new Map<number, { turn: number; at: number }>();
   private list: Billboard[] = [];
@@ -136,6 +139,7 @@ export class SpriteRenderer {
     b.hung = false;
     b.snow = 0;
     b.rooted = false;
+    b.still = null;
     this.list.push(b);
     return b;
   }
@@ -246,6 +250,7 @@ export class SpriteRenderer {
         b.sway = t.sway;
         b.snow = t.snow;
         b.rooted = true;
+        b.still = t.still;
         b.shade = this.cull.drawn(t, -1, fade);
       }
     });
@@ -255,6 +260,7 @@ export class SpriteRenderer {
       b.snow = k.snow ?? 0;
       b.shade = shade;
       b.rooted = id < 0;
+      b.still = k.still ?? null;
     });
     for (const b of this.list) b.shade *= castReach(b.x - p.cam.x, b.y - p.cam.y);
     return this.list;
