@@ -21,15 +21,17 @@ import type { Sprite } from './sprites';
  */
 const POINTS = { thin: 0.62, carve: 0.5, hollow: 0.42, gaps: 0.3, turned: [0.6, 0.35, 0.3, 0.45], near: 2, wide: 5, over: [8, 15], dark: [0.55, 0.4, 0.4], least: 3, most: 250 } as const;
 
-/** Bytes a pixel takes: its cell (x forward, y up, z side) and openness; its colour (spriteInk.ts code, or plain with alpha 255); its facing (-127..127), and 1 for a leaf, plus 2 for one seen from behind too (nothing backs it: a twig, a lone leaf, a thinned crown); and the ways it can be seen from at all (`WAYS`), a bit each. */
-export const POINT_BYTES = 16;
+/** Bytes a pixel takes: its cell (x forward, y up, z side) and openness; its colour (spriteInk.ts code, or plain with alpha 255); its facing (-127..127), and 1 for a leaf, plus 2 for one seen from behind too (nothing backs it: a twig, a lone leaf, a thinned crown); and the ways it can be seen from at all (`WAYS`), a bit each: the lower two heights, then the upper. */
+export const POINT_BYTES = 20;
 
 /**
- * The ways a pixel is looked at from outside: 8 round it (from its thing's forward, each an eighth of a turn wide) times 4 in height
- * (the line up to the eye; `up`: between them, radians). `from`: the heights each is tried at, all round in 16; `step`: a cell in
- * tries; `slack`: a pixel this little (cells) behind what covers it still counts as seen.
+ * The ways a pixel is looked at from outside: `round` it (from its thing's forward) times 4 in height (the line up to the eye; `up`:
+ * between them, radians). `from`: the heights each is tried at, in the middle and at both edges of every way round. `step`: tries a
+ * cell; what covers reaches `over` of them each way (about its square's flat middle), what is covered shows if any of it `under` tries
+ * from its middle does. `slack`: a pixel this little (cells) behind what covers it still counts as seen. Looser leaves hairlines of
+ * sky between the leaves, tighter draws what nobody sees.
  */
-export const WAYS = { up: [-0.45, -0.05, 0.45], from: [[-1.1, -0.75, -0.45], [-0.48, -0.25, -0.03], [-0.07, 0.2, 0.45], [0.42, 0.8, 1.2]], step: 2, slack: 1.2 } as const;
+export const WAYS = { round: 16, up: [-0.6, -0.3, 0], from: [[-1.1, -0.8, -0.6], [-0.6, -0.45, -0.3], [-0.3, -0.15, 0], [0, 0.35, 0.8, 1.2]], step: 4, over: 2, under: 2, slack: 1.2 } as const;
 
 export interface BodyPoints {
   n: number;
@@ -74,16 +76,16 @@ function sized(s: Solid, cell: number): Solid {
 /** Which ways (`WAYS`) each cell of `at` (x, y, z after each other) can be seen from: the rest never need drawing from there. */
 function seenFrom(at: Int16Array, nx: number, ny: number, nz: number): Uint32Array {
   const n = at.length / 3;
-  const ways = new Uint32Array(n);
-  const q = WAYS.step;
-  const w = Math.ceil(Math.hypot(nx, ny, nz) * q) + 4;
+  const ways = new Uint32Array(n * 2);
+  const { step: q, over, under } = WAYS;
+  const w = Math.ceil(Math.hypot(nx, ny, nz) * q) + 4 * (over + under);
   const near = new Float32Array(w * w);
   const spot = new Int32Array(n);
   const deep = new Float32Array(n);
-  for (let a = 0; a < 16; a++) {
-    const [ca, sa] = [Math.cos((a * Math.PI) / 8), Math.sin((a * Math.PI) / 8)];
+  for (let a = 0; a < WAYS.round * 2; a++) {
+    const [ca, sa] = [Math.cos((a * Math.PI) / WAYS.round), Math.sin((a * Math.PI) / WAYS.round)];
     // A way takes in its own middle and both its edges, so the odd ones count for two.
-    const round = a & 1 ? (1 << (a >> 1)) | (1 << (((a >> 1) + 1) & 7)) : 1 << (a >> 1);
+    const round = a & 1 ? (1 << (a >> 1)) | (1 << (((a >> 1) + 1) % WAYS.round)) : 1 << (a >> 1);
     WAYS.from.forEach((heights, h) => {
       for (const el of heights) {
         const [ce, se] = [Math.cos(el), Math.sin(el)];
@@ -97,14 +99,14 @@ function seenFrom(at: Int16Array, nx: number, ny: number, nz: number): Uint32Arr
           const d = f * ce + y * se;
           spot[i] = o;
           deep[i] = d;
-          for (let j = o - w; j <= o + w; j += w) for (let k = j - 1; k <= j + 1; k++) if (d > (near[k] as number)) near[k] = d;
+          for (let j = o - over * w; j <= o + over * w; j += w) for (let k = j - over; k <= j + over; k++) if (d > (near[k] as number)) near[k] = d;
         }
         for (let i = 0; i < n; i++) {
           const o = spot[i] as number;
           const d = (deep[i] as number) + WAYS.slack;
           let seen = false;
-          for (let j = o - w; j <= o + w && !seen; j += w) seen = d > (near[j - 1] as number) || d > (near[j] as number) || d > (near[j + 1] as number);
-          if (seen) ways[i] = (ways[i] as number) | (round << (h * 8));
+          for (let j = o - under * w; j <= o + under * w && !seen; j += under * w) seen = d > (near[j - under] as number) || d > (near[j] as number) || d > (near[j + under] as number);
+          if (seen) ways[i * 2 + (h >> 1)] = (ways[i * 2 + (h >> 1)] as number) | (round << ((h & 1) * WAYS.round));
         }
       }
     });
@@ -300,8 +302,8 @@ function build(all: readonly Solid[], ppm: number, top: number): Painted {
     px[i] = inked(row[1] ?? 0, row[1 + INK.regions] ?? 0, row[1 + INK.regions * 2] ?? 0, k, spot.patch, spot.grime);
     const b = i * POINT_BYTES;
     (data[b] = x), (data[b + 1] = y), (data[b + 2] = z), (data[b + 3] = Math.round(open * 255));
-    ints[i * 4 + 3] = ways[i] as number;
-    ints[i * 4 + 1] = s.region > 0 ? inkCode(s.region, k, spot.patch, spot.grime) : (px[i] as number) | 0xff000000;
+    ints.set(ways.subarray(i * 2, i * 2 + 2), i * 5 + 3);
+    ints[i * 5 + 1] = s.region > 0 ? inkCode(s.region, k, spot.patch, spot.grime) : (px[i] as number) | 0xff000000;
     for (let c = 0; c < 3; c++) data[b + 8 + c] = Math.round((f[c]! / fl) * 127) & 255;
     data[b + 11] = (leaf ? 1 : 0) + (step.some((d) => !full[o + d] && !full[o - d]) || (leaf && (s.keep ?? 1) < 1) ? 2 : 0);
     reach = Math.max(reach, Math.hypot(q[0], q[2]));
@@ -352,7 +354,7 @@ export function paintPoints(asm: { solids: readonly Solid[]; ppm: number }, psi:
     const sj = h - base - (away * sa + y * ca) * ppm;
     const d = away * ca - y * sa + back;
     const f = facingBytes(n0 * rx + n2 * rz, nf * sa + n1 * ca);
-    const c = ints[i * 4 + 1] as number;
+    const c = ints[i * 5 + 1] as number;
     for (let j = Math.max(0, Math.ceil(sj - half - 0.5)); j <= Math.min(h - 1, Math.floor(sj + half - 0.5)); j++) {
       for (let k = Math.max(0, Math.ceil(si - half - 0.5)); k <= Math.min(w - 1, Math.floor(si + half - 0.5)); k++) {
         // Of two beside each other the one whose middle is nearer the pixel's has it.

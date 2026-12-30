@@ -17,10 +17,10 @@ import { MELT, SPRITE_COLOUR, SPRITE_FADE, SPRITE_GLOW } from './gpuSpritesShade
 /**
  * `max` things at once (past that the rest stay cards). `size`: a square against its cell, so the steps of a slope close up. In depth it falls by
  * `slope` cells from its middle to its edge; past `whole` of the way there it drops off to `deep`, so that rim only shuts gaps and covers no leaf. `away`: how far
- * turned from the eye a square starts to shrink and is gone. `clear`: leaves this near the eye (m) shrink, so a low
+ * turned from the eye a square of wood starts to shrink and is gone (a leaf shows both its faces). `clear`: leaves this near the eye (m) shrink, so a low
  * crown never walls you in. A set not drawn for `rest` frames is let go.
  */
-const POINTS = { max: 1024, size: 1.42, whole: 0.8, slope: 0.9, deep: 3, away: [0, -0.3], clear: [0.5, 2.2], rest: 1800 } as const;
+const POINTS = { max: 1024, size: 1.58, whole: 0.72, slope: 1, deep: 3, away: [0, -0.3], clear: [0.5, 2.2], rest: 1800 } as const;
 /** Place and colours' row; tint and scale; heat, flash, fade, sway; turn (cos, sin), how much of it shows, billboard number; lean x, y, height. */
 const STRIDE = 20;
 
@@ -28,7 +28,7 @@ const f = (v: number): string => v.toFixed(3);
 const VS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform mat4 uVP; uniform vec3 uEye, uFog; uniform vec4 uGrid; uniform float uReach, uFogDist, uFpx, uMost; uniform vec2 uView; uniform sampler2D uPal;
-in uvec4 aCell; in vec4 aInk; in vec4 aOut; in uint aWays; in vec4 aPos; in vec4 aTint; in vec4 aFx; in vec4 aTurn; in vec4 aLean;
+in uvec4 aCell; in vec4 aInk; in vec4 aOut; in uvec2 aWays; in vec4 aPos; in vec4 aTint; in vec4 aFx; in vec4 aTurn; in vec4 aLean;
 flat out vec4 fAlb; flat out vec3 fNrm; flat out vec4 fGlow; flat out vec3 fBox; flat out vec2 fZ; flat out int fId;${SWAY_VERTEX}
 ${SPRITE_COLOUR}${MELT}${SPRITE_GLOW}
 // Forward, up and side of the thing's own space, out in the world.
@@ -39,16 +39,16 @@ void main(){
   // From outside it, one that the rest of it always covers from this way is never drawn.
   vec3 e = uEye - aPos.xyz - q; float way = length(e.xy);
   if (distance(uEye.xy, aPos.xy) > uReach * aTint.w) {
-    int round = int(floor(atan(aTurn.x * e.y - aTurn.y * e.x, aTurn.x * e.x + aTurn.y * e.y) * ${f(4 / Math.PI)} + 0.5)) & 7;
-    ${WAYS.up.map((v) => `if (e.z > way * ${f(Math.tan(v))}) round += 8;`).join(' ')}
-    if ((aWays >> round & 1u) == 0u) return;
+    int round = int(floor(atan(aTurn.x * e.y - aTurn.y * e.x, aTurn.x * e.x + aTurn.y * e.y) * ${f(WAYS.round / 2 / Math.PI)} + 0.5)) & ${WAYS.round - 1};
+    ${WAYS.up.map((v) => `if (e.z > way * ${f(Math.tan(v))}) round += ${WAYS.round};`).join(' ')}
+    if ((aWays[round >> 5] >> (round & 31) & 1u) == 0u) return;
   }
   int kind = int(aOut.w * 127.0 + 0.5);
   float up1 = clamp(q.z / aLean.z, 0.0, 1.0);
   vec3 p = swayed(aPos.xyz + q, aPos.xyz, aFx.w, aLean.z, up1);
   p.xy += aLean.xy * up1 * mix(1.0, up1, 0.4);
   vec3 toEye = uEye - p; float len = max(length(toEye), 1e-3), nv = dot(n, toEye) / len;
-  float whole = kind > 1 ? 1.0 : smoothstep(${f(POINTS.away[1])}, ${f(POINTS.away[0])}, nv);
+  float whole = kind > 0 ? 1.0 : smoothstep(${f(POINTS.away[1])}, ${f(POINTS.away[0])}, nv);
   if ((kind & 1) == 1) whole *= smoothstep(${f(POINTS.clear[0])}, ${f(POINTS.clear[1])}, len);
   if (aTurn.z < 1.0) whole *= clamp((aTurn.z * 1.3 - melts(ivec2(int(aCell.x) + int(aCell.z) * 157, int(aCell.y)))) / 0.3, 0.0, 1.0);
   if (whole <= 0.02) return;
@@ -135,7 +135,7 @@ export class GpuBodyPoints {
     gl.vertexAttribIPointer(cell, 4, gl.UNSIGNED_BYTE, POINT_BYTES, 0);
     gl.vertexAttribPointer(ink, 4, gl.UNSIGNED_BYTE, true, POINT_BYTES, 4);
     gl.vertexAttribPointer(out, 4, gl.BYTE, true, POINT_BYTES, 8);
-    gl.vertexAttribIPointer(ways, 1, gl.UNSIGNED_INT, POINT_BYTES, 12);
+    gl.vertexAttribIPointer(ways, 2, gl.UNSIGNED_INT, POINT_BYTES, 12);
     for (const name of INSTANCE) {
       const a = attrib(prog, name);
       gl.enableVertexAttribArray(a);
