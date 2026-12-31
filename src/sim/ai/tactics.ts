@@ -73,7 +73,7 @@ export function engage(s: Senses, foe: Entity, given: FightStyle | undefined): t
     // Nobody circles for ever: each wait makes the next move likelier, wise or not.
     const waits = ai.bout?.foe === foe.id && !ai.bout.press ? (ai.bout.waits ?? 0) + 1 : 0;
     const chance = press(bold);
-    const go = rng.chance(chance > 0 ? chance + waits * plan.patience : 0);
+    const go = rng.chance(chance > 0 ? chance + waits * plan.patience * (1 + Math.min(0, bold)) : 0);
     // Circling is counted from when its own blow has played out.
     const until = tick + (a.swing ? a.swing.recover - a.swing.t : 0) + (go ? plan.press : Math.round(rng.range(plan.circle[0], plan.circle[1]) * (1 - bold)));
     return (ai.bout = { foe: foe.id, press: go, until, room: rng.range(style.space[0], style.space[1]) * (1 - bold / 2), dare: go && rng.chance(lean(style.dare, bold)), bold, waits });

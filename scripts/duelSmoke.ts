@@ -153,7 +153,9 @@ for (const raised of [false, true]) {
   const strikes = (mine: number, yours: number): number => {
     const e = foe('raider', 'gear:axe:iron:common');
     let n = 0;
-    for (let t = 0; t < 500; t++) {
+    // (Of middling nerve: a born coward or daredevil would tell of itself, not of the fight.)
+    if (e.ai) e.ai.likes = { ...thingDef(CONTENT, e.def).mind?.likes };
+    for (let t = 0; t < 700; t++) {
       // (Breath and health held where they are; no draught to drink, nowhere to hide.)
       if (e.actor) e.actor.sheet.stamina = e.actor.sheet.maxStamina * mine;
       e.hp = e.maxHp * Math.max(0.55, mine);
