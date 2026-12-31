@@ -42,7 +42,11 @@ for (const raised of [false, true]) {
     Object.assign(me.prev, home);
     me.z = me.prevZ = z;
     me.status = {};
-    if (me.actor) Object.assign(me.actor, { swing: null, charge: null, guard: null });
+    // (Rested too: a winded traveller is an opening they would go for.)
+    if (me.actor) {
+      Object.assign(me.actor, { swing: null, charge: null, guard: null });
+      me.actor.sheet.stamina = me.actor.sheet.maxStamina;
+    }
     const e = spawner(sim).spawn(kind, me.pos.x + 4, me.pos.y, { z, prevZ: z });
     e.hp = e.maxHp = 1e7;
     e.angle = Math.PI;
