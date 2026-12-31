@@ -229,31 +229,31 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
   limp: {
     when: ['moving', 'lame'],
     unless: ['swimming', 'airborne', 'climbing', 'gliding', 'riding', 'crouching'],
-    frames: 4,
+    frames: 8,
     drive: 'ground',
     pace: 1.15,
     roles: {
       torso: [[8, 0, 0], [20, 0, 9], [12, 0, 3], [7, 0, -2]],
       head: [[-4, 0, 0], [-12, 0, -5], [-7, 0, 0], [-4, 0, 0]],
-      shin: [[8, 0, 0], [30, 0, 0], [18, 0, 0], [8, 0, 0]],
+      leg: [[0, 0, 0]],
     },
-    stride: 0.55,
+    tread: { reach: 0.62 },
     tilt: [3, 10, 6, 2],
     rise: [0, -0.07, -0.03, 0],
   },
   creep: {
     when: ['crouching', 'moving'],
     unless: ['swimming', 'airborne', 'climbing', 'gliding'],
-    frames: 2,
+    frames: 8,
     drive: 'ground',
     pace: 1.1,
     roles: {
-      shin: [[70, 0, 0], [62, 0, 0]],
+      leg: [[0, 0, 0]],
       torso: [[32, 0, 0], [30, 0, 0]],
       head: [[-24, 0, 0], [-22, 0, 0]],
     },
-    stride: 0.6,
-    rise: [-0.36, -0.4],
+    tread: { reach: 0.8, apart: 1.5 },
+    rise: [-0.3, -0.33],
   },
   // In the air: knees tucked and arms up as it springs, opening out at the top, then arms out and legs reaching as it falls.
   jump: {
@@ -275,15 +275,15 @@ export const POSTURES: Readonly<Record<string, PostureDef>> = {
   // Stepping sideways while facing ahead (squared up to a foe, or a friend strafing): feet out and together in turn.
   sidestep: {
     when: ['moving', 'sidestep'],
-    frames: 4,
+    frames: 8,
     drive: 'ground',
     pace: 0.9,
     roles: {
-      leg: [[-4, 0, -5], [-3, 0, -15], [-4, 0, -5], [-1, 0, 2]],
-      shin: [[8, 0, 0], [20, 0, 0], [8, 0, 0], [4, 0, 0]],
       torso: [[4, 0, 0]],
+      leg: [[0, 0, 0]],
     },
     tilt: [2],
+    tread: { across: true, apart: 1.6 },
   },
   // Out of breath: bent over the knees, back and head heaving with each gasp.
   winded: {

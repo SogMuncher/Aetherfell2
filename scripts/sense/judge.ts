@@ -1,4 +1,5 @@
 // `npm run judge`: every body, prop, item, effect and sound judged from its pixels and samples; lists only failures not in known.txt (`learn` rewrites that). `npm run judge <name..> [key=value..]` gives the numbers of those
+import { judgeForm, walkers } from './bodyForm';
 import { castAsks, castSheet, filmCast, judgeCast } from './castFilm';
 import { blowSheet, filmBlows, judgeBlows } from './blowForm';
 import { DEED_SCENES, deedSheet, filmDeed, judgeDeed } from './deedFilm';
@@ -101,6 +102,16 @@ if (process.argv[2] === 'blows') {
     const v = judgeBlows(film);
     console.log(`${v.bad.length ? 'FAIL' : 'ok  '} blows ${who} ${holds ?? ''}: ${v.bad.length ? `${v.bad.join('; ')} | ` : ''}${v.numbers}`);
     if (opt('sheet')) fs.writeFileSync(`${opt('sheet')}/blows_${who}_${(holds ?? 'own').replaceAll(':', '_')}.png`, blowSheet(film));
+  }
+  process.exit(0);
+}
+
+// `form [body..]`: how bodies stand and wear things (bodyForm.ts): sliding feet in every blow and stride, cloth run through, hats.
+if (process.argv[2] === 'form') {
+  const ask = process.argv.slice(3);
+  for (const id of ask.length ? ask : walkers()) {
+    const v = judgeForm(id);
+    console.log(`${v.bad.length ? 'FAIL' : 'ok  '} form ${id}: ${v.bad.length ? `${v.bad.join('; ')} | ` : ''}${v.numbers}`);
   }
   process.exit(0);
 }

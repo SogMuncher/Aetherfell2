@@ -53,7 +53,7 @@ function atFitting(e: Entity, world: CueWorld | undefined): string | undefined {
   return own ?? (def.rests && Math.abs(fit.control?.v ?? 0) < 0.05 ? def.rests : def.stance);
 }
 /** Its cues now (the set, and the stance postureFor reads, are reused: read them at once). */
-/** `sidestep`: its hips are square to where it faces while it goes sideways (bodyTurn.ts); `loosed`: a spell just let go, `u` (0..1) of the way through; `planted`: its feet are set for a blow, though it still drifts. */
+/** `sidestep`: its hips are square to where it faces while it goes sideways (bodyTurn.ts); `loosed`: a spell just let go, `u` (0..1) of the way through; `planted`: its feet are set for a blow. */
 export function bodyCues(e: Entity, world: CueWorld | undefined, offGround: number, sidestep = false, loosed?: { spell: SpellDef; u: number }, planted = false): ReadonlySet<BodyCue> {
   cues.clear();
   const a = e.actor;
@@ -130,13 +130,30 @@ export function postureFrame(p: PostureDef, e: Entity, time: number, walked: num
   return ((f % p.frames) + p.frames) % p.frames;
 }
 
-/** The air past a body facing `facing` (radians), as a picture key: the wind less its own motion; in water only its motion. */
-export function airFor(e: Entity, world: CueWorld | undefined, now: ReadonlySet<BodyCue>, facing: number): number {
+/** How the air on a body's cloth and hair follows what the body does: it lags, swings past and settles (`stiff` 1/s^2, `damp` 1/s). */
+const SWAY = { stiff: 60, damp: 6.5 } as const;
+/** The air as a body's loose cloth feels it, and how fast that is changing. */
+export interface Sway {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+}
+
+/** The air past a body facing `facing` (radians), as a picture key: the wind less its own motion; in water only its motion. `sway` is carried on by `dt`: a cape flies on as its bearer stops, and swings out as they turn. */
+export function airFor(e: Entity, world: CueWorld | undefined, now: ReadonlySet<BodyCue>, facing: number, sway: Sway, dt: number): number {
   if (!world) return 0;
   const still = now.has('swimming');
   const ax = (still ? 0 : world.wind.x) - e.vel.x;
   const ay = (still ? 0 : world.wind.y) - e.vel.y;
+  for (let left = dt; left > 1e-6; left -= 1 / 60) {
+    const h = Math.min(left, 1 / 60);
+    sway.vx += ((ax - sway.x) * SWAY.stiff - sway.vx * SWAY.damp) * h;
+    sway.vy += ((ay - sway.y) * SWAY.stiff - sway.vy * SWAY.damp) * h;
+    sway.x += sway.vx * h;
+    sway.y += sway.vy * h;
+  }
   const c = Math.cos(facing);
   const s = Math.sin(facing);
-  return airKey(ax * c + ay * s, -ax * s + ay * c);
+  return airKey(sway.x * c + sway.y * s, -sway.x * s + sway.y * c);
 }

@@ -217,9 +217,9 @@ for (const raised of [false, true]) {
     let alight = false;
     let sent = false;
     let venom = false;
-    // Embers catch about half the time: a few shots at it.
+    // Embers catch about half the time: a few shots at it, held at its mark (come close, it spoils the aim and few land).
     for (let t = 0; t < 420 && !(alight && t % 42 === 0); t++) {
-      if (t % 42 === 0 && t > 0) [foe.pos.x, foe.pos.y] = [me.pos.x + 9, me.pos.y];
+      if (t > 0) [foe.pos.x, foe.pos.y] = [me.pos.x + 9, me.pos.y];
       shoot(sim, t % 42 === 0 ? 30 : 0, 1);
       sent ||= flying(sim).some((o) => o.sentBy === me.actor?.weapon && !o.stuck);
       venom ||= (foe.status.poisoned ?? 0) > 0;

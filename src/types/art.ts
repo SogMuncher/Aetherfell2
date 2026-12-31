@@ -117,6 +117,10 @@ export interface ArtPart {
    * `fore`: how far (degrees) it can blow forward, where it hangs behind the body and the body stops it (default `most`).
    */
   flow?: { drag: number; flutter: number; most: number; fore?: number };
+  /** Hangs as cloth (render/entities/cloth.ts) from these points, [forward, up, side] from one shoulder round to the other, `drop` metres long and flaring to `flare` times as wide; the body and all it wears hold it off by `off` metres. */
+  cloth?: { hem: readonly Vec3[]; drop: number; rows: number; flare: number; off: number };
+  /** Lies over what covers this region of the body (a hem over leg armour, a collar over a cuirass): as much bigger as the piece worn there. */
+  over?: string;
 
   // --- Growth (parts without `at`) ---
   /** How many copies grow (default 1). */
@@ -236,6 +240,28 @@ export type Turn = readonly [number, number, number];
 /** Every body move: the four swings and the throw. */
 export type MoveId = SwingDir | 'throw';
 
+/** How a body state driven by metres walked sets its feet: `across` it steps sideways; `apart`: how wide it treads; `reach`: how long its steps are (both 1 = as it walks). */
+export interface TreadDef {
+  across?: boolean;
+  apart?: number;
+  reach?: number;
+}
+
+/**
+ * How a kind of weapon is fought with, seen from outside (content/wields.ts): the first row whose `fits` holds is the way anything in the hand is used.
+ */
+export interface WieldDef {
+  fits: { hands?: 2; slowest?: number; quickest?: number; only?: SwingDir; shoots?: true };
+  /** The blow it is made for: what its bearer favours. */
+  best: SwingDir;
+  /** The other hand is on the haft too, this far (m) up it from the main one. */
+  both?: number;
+  /** How the weight of it shows on the way home: over 1 it hangs in the follow-through and is heaved back, under 1 it is back at once. */
+  heft: number;
+  /** What it does otherwise than the plain moves (content/moves.ts), role by role. */
+  moves: Partial<Record<'overhead' | 'thrust' | 'left' | 'right', Partial<MoveDef>>>;
+}
+
 /** What a body is doing that its picture can show, read from its own state (render/entities/bodyCues.ts): any body, player or not. */
 export type BodyCue = 'moving' | 'airborne' | 'swimming' | 'gliding' | 'climbing' | 'casting' | 'working' | 'sidestep' | 'fighting' | 'manning' | 'reeling' | 'crouching' | 'yielding' | 'bound' | 'laden' | 'riding' | 'sleeping' | 'aged' | 'lame' | 'winded' | 'doubting' | 'cowed' | 'shouting' | 'guarding';
 
@@ -268,6 +294,8 @@ export interface PostureDef {
   pace: number;
   roles: Readonly<Record<string, readonly Turn[]>>;
   stride?: number;
+  /** Its feet are set down and stay where they are as it goes on (`drive` 'ground', a stride being `pace` metres). */
+  tread?: TreadDef;
   /** The whole body tipped forward (degrees) about `at` of its height, and raised (metres), per key like the roles. Lowered, it comes down no further than onto the ground, unless its feet hang (`hangs`: on a mount). */
   tilt?: readonly number[];
   at?: number;
@@ -302,6 +330,13 @@ export interface MoveDef {
   roles: Readonly<Record<string, { windup: Turn; strike: Turn; follow: Turn }>>;
   /** Share of the body's `attack` lean and lunge at wind-up, release and follow-through. */
   body: readonly [number, number, number];
+  /**
+   * Where feet are set, for bodies whose legs bend at a knee: by leg role as `roles` ('leg.l' the lead leg), [forward, out from its hip, up] in shares
+   * of the leg. A foot with no row, or no key, stays on the very spot it stood; one that moves steps there, one after another in the order written.
+   */
+  feet?: Readonly<Record<string, { windup?: Vec3; strike?: Vec3; follow?: Vec3 }>>;
+  /** Where the hips carry the weight at each key: [forward, down, to its left] in shares of the leg (never so high that a foot leaves its spot). */
+  hips?: { windup: Vec3; strike: Vec3; follow: Vec3 };
   /** Seconds it plays when the sim has no timing for it (a throw leaves the hand at once). */
   time?: number;
 }
