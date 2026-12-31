@@ -9,6 +9,7 @@ import { codeColour } from '../spriteInk';
 import type { RuneBrush } from '../vfx/runeBrush';
 import { css, TAU } from '../vfx/runeBrush';
 import { INK } from '../vfx/runeColour';
+import { HandTurn } from './handTurn';
 import { flight, type HoloClock } from './holoClock';
 
 /** The side it is first seen from: facing you. */
@@ -71,6 +72,7 @@ export class HoloFigure {
   /** Which side it shows, in the world's eighths of a turn, and how fast it is turning. */
   side = FRONT;
   private speed = 0;
+  readonly hand = new HandTurn();
   held = false;
   hover: string | null = null;
   private s: Sprite | null = null;
@@ -91,21 +93,12 @@ export class HoloFigure {
     this.art = new ArtSprites(DETAIL, false, STEPS);
     this.side = FRONT;
     this.speed = 0;
+    this.hand.grab();
     this.stands = 0;
     this.s = this.parts = null;
     this.key = '';
     this.hover = null;
     this.lit.clear();
-  }
-
-  /** Pushed round by a wheel notch or a flick, in eighths of a turn a second. */
-  push(speed: number): void {
-    this.speed = speed;
-  }
-
-  drag(by: number, dt: number): void {
-    this.side += by;
-    if (dt > 0) this.speed += (Math.max(-14, Math.min(14, by / dt)) - this.speed) * 0.4;
   }
 
   /** Something was put on or taken off there: it flares. */
@@ -117,9 +110,12 @@ export class HoloFigure {
   turn(dt: number, idle: boolean): void {
     const T = D.turn;
     const want = idle ? VIEW_DIRS / T.round : 0;
-    if (this.held) return;
-    this.speed += (want - this.speed) * (1 - Math.exp(-dt * (Math.abs(this.speed) > (VIEW_DIRS / T.round) * 1.5 ? T.drag : idle ? T.ease : T.stop)));
-    this.side = (((this.side + this.speed * dt) % VIEW_DIRS) + VIEW_DIRS) % VIEW_DIRS;
+    if (this.held) return void (this.speed = 0);
+    // Its own slow turn takes over from the speed a push has left.
+    const pushed = this.hand.coast(dt);
+    if (pushed) this.speed = this.hand.speed || pushed / dt;
+    else this.speed += (want - this.speed) * (1 - Math.exp(-dt * (idle ? T.ease : T.stop)));
+    this.side = (((this.side + (pushed || this.speed * dt)) % VIEW_DIRS) + VIEW_DIRS) % VIEW_DIRS;
   }
 
   /** Its picture as it is now. The painting is done on another core where there is one; until it comes the last one stays. */

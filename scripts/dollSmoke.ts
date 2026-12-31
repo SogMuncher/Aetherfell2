@@ -4,7 +4,7 @@ import { HOLO } from '../src/content/holoDoll';
 import { project } from '../src/render/raycaster/camera';
 import { ArtSprites } from '../src/render/entities/artSprites';
 import { flight, HoloClock, moved } from '../src/render/ui/holoClock';
-import { cutParts } from '../src/render/ui/holoFigure';
+import { cutParts, HoloFigure } from '../src/render/ui/holoFigure';
 import { chestAt } from '../src/render/ui/paperdoll';
 import { dollLines } from '../src/render/ui/paperdollStats';
 import { paneOf, rimSpot } from '../src/render/vfx/holoFrame';
@@ -90,6 +90,26 @@ if (def) {
   const turned = art.pick(me, body, def, { dir: 2.125 }, 0).sprite;
   check('it turns by less than the world shows', turned !== sprite && turned !== art.pick(me, body, def, { dir: 2.5 }, 0).sprite);
 }
+/** Dragged `px` a frame for a while, held still for `still` ms, let go: how far it went by hand, and in the second after. */
+const flicked = (px: number, still: number): { held: number; after: number } => {
+  const f = new HoloFigure();
+  f.hand.grab(0);
+  let held = 0;
+  for (let i = 1; i <= 10; i++) held += f.hand.pull(px, i * 16);
+  f.hand.letGo(160 + still);
+  let after = 0;
+  for (let i = 0; i < 60; i++) {
+    const was = f.side;
+    f.turn(DT, false);
+    after += ((f.side - was + 12) % 8) - 4;
+  }
+  return { held, after };
+};
+const [left, right, stayed] = [flicked(-5, 4), flicked(5, 4), flicked(-5, 200)];
+// Side 2 faces you and 4 faces your left, so counting up is clockwise seen from above.
+check('dragged left it turns clockwise, right the other way', left.held > 0 && right.held < 0);
+check('  ... let go in motion it goes on the same way, a good part of a turn', left.after > 2 && right.after < -2, `${left.after} ${right.after}`);
+check('  ... held still first it stays', Math.abs(stayed.after) < 0.01, `${stayed.after}`);
 const said = dollLines(mate);
 check("a follower's panel says what yours does", ['name', 'hp', 'protection', 'stat', 'load', 'skills'].every((k) => said.some((l) => l.key === k) && dollLines(me).some((l) => l.key === k)));
 
