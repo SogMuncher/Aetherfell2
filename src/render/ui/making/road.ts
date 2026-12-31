@@ -1,7 +1,7 @@
 // The road a new traveller is made on: what stands along it, the traveller walking it, things tossed to them, all lit and drawn each frame
 import type { ArtDef, Entity, ItemId } from '../../../types';
 import { TICK_RATE } from '../../../types';
-import { CONTENT, itemDef, showBlow, thingDef } from '../../../content';
+import { CONTENT, bodyTrait, itemDef, showBlow, thingDef } from '../../../content';
 import { ROAD, ROAD_ART, type RoadArt } from '../../../content/makingRoad';
 import { ArtSprites } from '../../entities/artSprites';
 import { ArtBank, type Assembled, artPaintBudget, artPaintNear, artVariants, assemble, NOT_YET, VIEW_DIRS } from '../../entities/assembler';
@@ -23,7 +23,7 @@ const ease = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
 /** Turned a little aside for a trial blow, so a stab is seen to go out and not only to come at you. */
 const ASIDE = -1;
 /** What they hold swung as it is made to be, at its own pace, `t` ticks in (null: not begun, or done). */
-const trial = (e: Entity, t: number): ReturnType<typeof showBlow> => (t < 0 ? null : showBlow(CONTENT, thingDef(CONTENT, e.def), e.actor?.weapon ?? null, t));
+const trial = (e: Entity, t: number): ReturnType<typeof showBlow> => (t < 0 ? null : showBlow(CONTENT, thingDef(CONTENT, e.def), e.actor?.weapon ?? null, t, e.actor ? bodyTrait(CONTENT, e.actor.sheet, 'swing') : 1));
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
 /** A value on a spring: kicked, it swings about where it wants to be and settles. */
@@ -100,6 +100,8 @@ export class Road {
   readonly motes = new Motes();
   readonly flames: Flame[] = [];
   private readonly props: Prop[] = [];
+  /** Lanterns on their hooks: each a pendulum the wind and passers-by set going. */
+  private readonly hung: { flame: Flame; lamp: Prop; x: number; ang: number; v: number }[] = [];
   private readonly inks = new Map<string, Ink>();
   private readonly banks = new Map<string, ArtBank>();
   private tosses: Toss[] = [];
@@ -139,8 +141,14 @@ export class Road {
   constructor(private readonly canvas: HTMLCanvasElement, private readonly cues: RoadCues) {
     for (const f of ROAD.fires) {
       const x = f.stop * ROAD.gap + f.x;
-      this.flames.push(new Flame(x, f.h, f.z, f.wide, f.bright));
-      this.stand(f.on, x, f.z, 0, { coarse: f.on === 'torch' ? 1 : 2 });
+      const flame = new Flame(x, f.h, f.z, f.wide, f.bright);
+      this.flames.push(flame);
+      if (f.hang) {
+        this.stand(f.hang.on, x, f.z + 0.01);
+        const lamp = this.stand(f.on, x + f.hang.side, f.z, f.h - 0.05, { shade: 0 });
+        flame.x = lamp.x;
+        this.hung.push({ flame, lamp, x: lamp.x, ang: 0, v: 0 });
+      } else this.stand(f.on, x, f.z, 0, { coarse: f.h > 1 ? 1 : 2 });
     }
     const long = ROAD.gap * ROAD.stops.length + 12;
     let n = 0;
@@ -154,7 +162,7 @@ export class Road {
   }
 
   /** The art of the game (by id) or of this road, standing at a spot. */
-  stand(id: RoadArt | string, x: number, z: number, h = 0, o: { variant?: number; dir?: number; flip?: boolean; shade?: number; coarse?: number } = {}): Prop {
+  stand(id: RoadArt | string, x: number, z: number, h = 0, o: { variant?: number; dir?: number; flip?: boolean; shade?: number; coarse?: number; dye?: () => string } = {}): Prop {
     const def: ArtDef | undefined = id in ROAD_ART ? (ROAD_ART as Record<string, ArtDef>)[id] : CONTENT.art[id];
     const coarse = o.coarse ?? 1;
     const ppm = ppmAt(z) / coarse;
@@ -165,11 +173,13 @@ export class Road {
     const make = (): Ink | null => {
       if (!def || !flat) return { w: 1, h: 1, px: new Uint32Array(1), sprite: NOT_YET };
       const v = (o.variant ?? 0) % artVariants(def);
-      const key = `${id}|${v}|${ppm.toFixed(1)}|${o.dir ?? ''}`;
+      const dye = o.dye?.();
+      const key = `${id}|${v}|${ppm.toFixed(1)}|${o.dir ?? ''}|${dye ?? ''}`;
       let i = this.inks.get(key);
       if (!i) {
-        const asm = (assembled ??= { ...assemble(id, flat, v), ppm });
-        if (!bank && !(bank = this.banks.get(key))) {
+        const asm = dye ? { ...assemble(id, flat, v, { colors: { dye: [dye] } }), key, ppm } : (assembled ??= { ...assemble(id, flat, v), ppm });
+        bank = this.banks.get(key);
+        if (!bank) {
           this.banks.set(key, (bank = new ArtBank(asm, 1, itemCard, false, true, true)));
           bank.patient = true;
         }
@@ -239,6 +249,16 @@ export class Road {
 
   // --- The traveller ---
 
+  /** The size they are to be seen at from now on: drawn stretched to it until they are painted anew. */
+  size = { tall: 1, wide: 1 };
+  private painted = { tall: 1, wide: 1 };
+  private paintedFor: Entity | null = null;
+
+  /** They stand painted as they were last shown. */
+  get settled(): boolean {
+    return this.paintedFor === this.who;
+  }
+
   /** They look like this from now on. `dyed`: only colours changed, from this height (m) outwards. */
   show(e: Entity, dyed?: number): void {
     if (dyed !== undefined && this.body) this.before = { px: new Uint32Array(this.body.px), w: this.body.w, h: this.body.h, t: 0, at: dyed };
@@ -251,12 +271,6 @@ export class Road {
     this.wideOf.v -= k * 5;
     // The air they stir feeds the fire beside them.
     for (const f of this.flames) if (Math.abs(f.x - this.x) < 2) f.fed = Math.max(f.fed, Math.abs(k));
-  }
-
-  /** As they grew or shrank: drawn from the old size, sprung to the new. */
-  grew(high: number, wide: number): void {
-    this.highOf.at = high;
-    this.wideOf.at = wide;
   }
 
   spin(): void {
@@ -334,7 +348,15 @@ export class Road {
     const night = clamp(P.cam / (ROAD.gap * ROAD.stops.length - 1), 0, 1);
     const along = night + (1 - night) * ease(this.dawn);
     const sky = skyAt(along);
+    this.along = along;
 
+    for (const l of this.hung) {
+      // Hung half a metre under its hook, slow to settle.
+      l.v += (-l.ang * 19 - l.v * 0.5 + this.wind * 0.35 * Math.sin(this.time * 2.3 + l.x) + (Math.abs(l.x - this.x) < 1.2 ? this.speed * 0.5 : 0)) * dt;
+      l.ang = clamp(l.ang + l.v * dt, -0.5, 0.5);
+      l.lamp.ang = -l.ang;
+      l.lamp.x = l.flame.x = l.x + Math.sin(l.ang) * 0.34;
+    }
     const lamps: Lamp[] = [];
     for (const f of this.flames) {
       if (Math.abs(f.x - P.cam) > 12) continue;
@@ -376,10 +398,36 @@ export class Road {
     if (!drawnBody) this.drawBody(lamps, sky);
     this.flyThings(dt, lamps, sky);
     for (const f of this.flames) f.draw(P);
-    for (const l of this.glows.values()) P.halo(P.col(l.x, l.z) | 0, rowAt(l.h, l.z) | 0, 26, l.rgb[0] * 26, l.rgb[1] * 26, l.rgb[2] * 26);
+    for (const l of this.glows.values()) this.beam(l, dt);
     this.motes.step(dt, this.wind, this.time);
     this.motes.draw(P, sky.shed);
     this.blit();
+  }
+
+  /** The light of a stone awake: a shaft going up out of it, a ring opening on the ground, bits of light rising. */
+  private beam(l: Lamp, dt: number): void {
+    const P = this.picture;
+    const [x, y, foot] = [P.col(l.x, l.z), rowAt(l.h, l.z), rowAt(0, l.z)];
+    if (x < -60 || x > P.w + 60) return;
+    const [r, g, b] = l.rgb;
+    const pulse = 0.85 + 0.15 * Math.sin(this.time * 2.6 + l.x);
+    P.halo(x | 0, y | 0, 30, r * 30 * pulse, g * 30 * pulse, b * 30 * pulse);
+    const high = ROAD.skills.beam * ppmAt(l.z);
+    for (let j = 0; j < high; j++) {
+      const t = j / high;
+      const half = 17 * (1 - t * 0.4);
+      for (let i = -Math.ceil(half); i <= half; i++) {
+        const k = (1 - Math.abs(i) / half) * (1 - t) ** 1.3 * (0.7 + 0.3 * Math.sin(i * 1.7 + this.time * 1.3 + j * 0.05)) * 80 * pulse;
+        if (k > 1) P.add(x + i, y - j, r * k, g * k, b * k);
+      }
+    }
+    for (const at of [0, 0.5]) {
+      const t = (this.time * 0.45 + at + l.x) % 1;
+      const [rx, ry] = [12 + t * 26, 2 + t * 4.5];
+      const k = (1 - t) * 90;
+      for (let a = 0; a < 6.28; a += 0.035) P.add(x + Math.cos(a) * rx, foot + Math.sin(a) * ry, r * k * 0.5, g * k * 0.5, b * k * 0.5);
+    }
+    if (Math.random() < dt * 16) this.motes.burst(1, l.x, 0.1 + Math.random() * 0.9, l.z - 0.1, 0.12, [r * 170, g * 170, b * 170], { lit: true, fall: -1.4, life: 1.3, up: 0.5, wide: 0.6, size: 1 });
   }
 
   /** The nearest pictures still to be painted: many are asked of other cores, a few are painted here each frame. */
@@ -451,6 +499,11 @@ export class Road {
       this.seenColours = got.colours;
       this.body = ink(got.sprite, got.colours);
     }
+    if (got.sprite !== NOT_YET) {
+      this.paintedFor = e;
+      const l = e.player?.look;
+      if (l) this.painted = { tall: l.tall, wide: l.wide };
+    }
     const b = this.body;
     if (!b) return;
     const P = this.picture;
@@ -466,7 +519,7 @@ export class Road {
       const away = Math.sign(this.x - f.x);
       for (let i = 1; i < 9; i++) P.shade(x + away * i * 7, y - i * 2.1, 14 + i, 3.2, 0.3 * (1 - i / 9));
     }
-    P.lay(this.bodyLit, b.w, b.h, x, y + (b.sprite.foot ?? 0) * ppmAt(z), this.wideOf.at, this.highOf.at);
+    P.lay(this.bodyLit, b.w, b.h, x, y + (b.sprite.foot ?? 0) * ppmAt(z), this.wideOf.at * (1 + (this.size.wide / this.painted.wide - 1) * 0.9), (this.highOf.at * this.size.tall) / this.painted.tall);
   }
 
   /** New colour spreading over the old from where the dye struck, with a ragged wet edge. */
@@ -544,6 +597,14 @@ export class Road {
     const c = this.canvas;
     if (c.width !== w || c.height !== h) (c.width = w), (c.height = h);
     c.getContext('2d')?.putImageData(new ImageData(new Uint8ClampedArray(px.buffer as ArrayBuffer), w, h), 0, 0);
+  }
+
+  /** How far along the way from night to day it is (0..1), and the nearest fire as it is heard. */
+  along = 0;
+  heard(): { fire: number; side: number } {
+    const f = this.flames.reduce((a, b) => (Math.abs(b.x - this.picture.cam) < Math.abs(a.x - this.picture.cam) ? b : a));
+    const d = Math.hypot(f.x - this.picture.cam, 2);
+    return { fire: Math.min(1, (f.power * (0.35 + f.wide * 1.8) * 2.2) / d), side: clamp((f.x - this.picture.cam) / 4, -1, 1) };
   }
 
   /** Where a spot is on the picture (pixels), and how many pixels a metre is there. */

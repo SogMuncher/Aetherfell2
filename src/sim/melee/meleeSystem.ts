@@ -1,5 +1,5 @@
 import type { Entity, Handling, ItemDef, SimContext, SimSystem, SwingState, WeaponStats } from '../../types';
-import { actorHandling, aimAngle, blowTicks, burdenCost, chargeTicks, dirAngle, dragAngle, feelAt, handsOf, isDisabled, itemDef, lookDrag, nearestDir, rowAt, swingSlow, thingDef, weaponStats } from '../../content';
+import { actorHandling, aimAngle, blowTicks, bodyTrait, burdenCost, chargeTicks, dirAngle, dragAngle, feelAt, handsOf, isDisabled, itemDef, lookDrag, nearestDir, rowAt, swingSlow, thingDef, weaponStats } from '../../content';
 import { giftOf, heartActs } from '../hearts';
 import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld, mow } from './meleeSurface';
@@ -192,7 +192,7 @@ function launch(ctx: SimContext, e: Entity, angle: number, held: number, weapon:
     looseFrom(ctx, e, weapon, weapon.shoots, frac, angle);
     return;
   }
-  const slow = (weapon?.speed ?? 1) * swingSlow(ctx.content, e.status);
+  const slow = (weapon?.speed ?? 1) * swingSlow(ctx.content, e.status) * bodyTrait(ctx.content, a.sheet, 'swing');
   const ang = hd ? feelAt(hd, angle) : undefined;
   const dir = nearestDir(angle);
   // A practised hand gets a blow away quicker.
@@ -200,7 +200,7 @@ function launch(ctx: SimContext, e: Entity, angle: number, held: number, weapon:
   const flow = (chain > 0 ? rules.chain.windup : 1) * (1 - Math.min(rules.skill.most, (blade - 1) * rules.skill.windup));
   const { strikeAt, recover } = blowTicks(ctx.content, hd, slow, angle, frac, flow, held);
   const s = e.actor?.sheet;
-  if (s && !e.player?.cheats?.endless) s.stamina = Math.max(0, s.stamina - sh.stamina * (1 + frac * 0.5) * (hd?.stamina ?? 1) * (ang?.stamina ?? 1) * (chain > 0 ? rules.chain.stamina : 1) * (1 + burdenCost(ctx.content, e, ctx.content.rules.burden.swing)));
+  if (s && !e.player?.cheats?.endless) s.stamina = Math.max(0, s.stamina - sh.stamina * (1 + frac * 0.5) * (hd?.stamina ?? 1) * (ang?.stamina ?? 1) * (chain > 0 ? rules.chain.stamina : 1) * bodyTrait(ctx.content, s, 'effort') * (1 + burdenCost(ctx.content, e, ctx.content.rules.burden.swing)));
   a.charge = null;
   a.swing = { dir, angle, t: 0, strikeAt, recover, struck: false, power: frac };
   if (chain > 0) a.swing.chain = chain;
@@ -253,7 +253,7 @@ function strike(ctx: SimContext, e: Entity, sw: SwingState): void {
   const w = ang.kind && ang.kind !== base.kind ? { ...base, kind: ang.kind } : base;
   const sh = rowAt(rules.swings, sw.angle);
   const frac = sw.power;
-  const reach = w.reach * sh.reach * (1 + frac * (rules.charge.reach - 1));
+  const reach = w.reach * bodyTrait(content, e.actor?.sheet, 'reach') * sh.reach * (1 + frac * (rules.charge.reach - 1));
   const might = e.actor?.sheet.stats.might ?? 4;
   const blade = e.actor?.sheet.skills.blade.level ?? 1;
   const prowess = 1 + might * 0.04 + (blade - 1) * 0.06;

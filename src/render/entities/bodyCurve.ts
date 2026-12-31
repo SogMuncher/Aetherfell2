@@ -15,7 +15,7 @@ export function curveOf(c: Vec3): Curve {
   return { k, most: Math.max(c[0], c[2], curveAt(k, peak)) };
 }
 
-const curveAt = (k: Vec3, y: number): number => Math.sqrt(Math.max(0, k[0] + y * (k[1] + y * k[2])));
+export const curveAt = (k: Vec3, y: number): number => Math.sqrt(Math.max(0, k[0] + y * (k[1] + y * k[2])));
 
 /** Its radius at height y; beyond its ends, as it ends. */
 export const radiusAt = (c: Vec3, y: number): number => curveAt(curveOf(c).k, Math.max(-1, Math.min(1, y)));

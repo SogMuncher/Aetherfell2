@@ -3,7 +3,7 @@ import { TICK_RATE, type DamageKind, type Entity, type SimEvent, type SimState }
 import { bladesOn } from '../content/tallGrass';
 import { TILES } from '../content/tiles';
 import { handTaken } from '../content/picking';
-import { CONTENT, itemDef, rainAt, thingDef, spellFor } from '../content';
+import { CONTENT, bodyOf, itemDef, rainAt, thingDef, spellFor } from '../content';
 import { brush, burstSpell, castSpell, cry, effectBurst, crowded, fatigue, individual, jit, heldFast, lutePhrase, personVoice, pluck, rustle, scythe, rint, rnd, speak, speciesVoice, step, strike, bladesSlide, bodyBlow, bodyFalls, feltBlow, twang } from './sfx';
 
 import { LIVING_SOUNDS, webCaught } from './sfx/deepCalls';
@@ -28,7 +28,7 @@ export function bodySounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       if (!out) break;
       const ent = state.entities.get(ev.entity);
       const def = ent ? thingDef(CONTENT, ent.def) : null;
-      const mass = def?.body.mass ?? 70;
+      const mass = ent ? bodyOf(CONTENT, state.tick, ent).mass : 70;
       const foot: 0 | 1 = a.foot.get(ev.entity) === 1 ? 0 : 1;
       a.foot.set(ev.entity, foot);
       if (a.foot.size > 512) a.foot.clear();

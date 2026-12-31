@@ -10,9 +10,11 @@ import { check, world } from './smokeKit';
 const wrong = walkers().map((id) => [id, judgeForm(id)] as const).filter(([, v]) => v.bad.length);
 check('no body slides its feet, sits down in a blow, or lets a limb through its cape or hem', wrong.length === 0, wrong.map(([id, v]) => `${id}: ${v.bad.join(', ')}`).join(' | '));
 const iron = { torso: 'gear:cuirass:iron:common', legs: 'gear:greaves:iron:common', arms: 'gear:bracers:iron:common' };
-for (const [name, build] of [['tall and thin', [0.8, 1.2, 0.8]], ['short and broad', [1.3, 0.8, 1.3]]] as const) {
-  const v = judgeForm('player', iron, 'gear:hammer:iron:common', build);
-  check(`in iron, ${name}, a hammer in both hands: the same`, v.bad.length === 0, `${v.bad.join('; ')} | ${v.numbers}`);
+// The widest and the narrowest of builds, at the ends of height and weight a traveller can be made with.
+const builds = [...CONTENT.rules.frame.builds].filter((b) => b.form).sort((x, y) => (y.form!.belly ?? 1) + (y.form!.shoulders ?? 1) - (x.form!.belly ?? 1) - (x.form!.shoulders ?? 1));
+for (const [b, stretch] of [[builds[0]!, [1.3, 0.8, 1.3]], [builds[1]!, [1.3, 1.2, 1.3]], [builds.at(-1)!, [0.8, 1.2, 0.8]]] as const) {
+  const v = judgeForm('player', iron, 'gear:hammer:iron:common', stretch, b.form);
+  check(`${b.name}, ${stretch.join(' x ')}, in iron with a hammer in both hands: the same`, v.bad.length === 0, `${v.bad.join('; ')} | ${v.numbers}`);
 }
 // The judge tells on a foot that is dragged: the same walk over ground going by half as fast again.
 const plain = assemble('player', CONTENT.art.player as ArtDef, 0);
@@ -47,7 +49,7 @@ check('both hands stay on the haft of a war hammer', Math.max(...off) < 0.09, of
 artPaintBudget(1e9);
 const { sim, me } = world();
 const art = new ArtSprites();
-me.player!.look = { ...me.player!.look!, features: ['cape'] };
+me.player!.look = { shape: 0, tall: 1, wide: 1, colors: {}, features: ['cape'] };
 me.actor!.onGround = true;
 let time = 1;
 const see = (v: number): unknown => ((me.vel.x = v), (me.vel.y = 0), (time += 1 / 20), art.pick(me, 'player', CONTENT.art.player as ArtDef, { dir: 6 }, time, { tiles: sim.tiles, wind: { x: 0, y: 0 } }).sprite);

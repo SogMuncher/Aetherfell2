@@ -1,7 +1,7 @@
 // GameAudio class: reacts to sim events/state, owns ambience, steps, voices, spells, music hookup (C)
 import { HandLag, Later } from '../handLag';
 import { reachSounds } from './reachSounds';
-import type { Entity, HandAct, HoloHeard, ItemId, MapPour, ReadonlyTiles, SimEvent, SimState, SpellPagesView, TileInfo, VoicedBeat, WeaponStats } from '../types';
+import type { Entity, HandAct, HoloHeard, ItemId, MapPour, ReadonlyTiles, RoadHeard, SimEvent, SimState, SpellPagesView, TileInfo, VoicedBeat, WeaponStats } from '../types';
 import { CONTENT, soundShare, thingDef, weaponStats } from '../content';
 import { AudioEngine } from './engine';
 import { handled } from './handSounds';
@@ -33,6 +33,7 @@ import { MagicSounds } from './magicSounds';
 import { MapSounds, PourSounds } from './mapSounds';
 import { PageSounds } from './pageSounds';
 import { DollSounds } from './dollSounds';
+import { RoadSounds } from './makingSounds';
 import { AirSounds } from './airSounds';
 import { PoseSounds } from './poseSounds';
 import { ThingSounds } from './thingSounds';
@@ -89,6 +90,7 @@ export class GameAudio {
   private bookMap = new MapSounds();
   private pour = new PourSounds();
   private doll = new DollSounds();
+  private road = new RoadSounds();
   private casts = new CastSounds();
   private air = new AirSounds();
   private poses = new PoseSounds();
@@ -309,7 +311,7 @@ export class GameAudio {
   /** A person's speaking voice (things with `speech`), or null. */
   personOf(ent: Entity | undefined): PersonVoice | null {
     const sp = ent ? thingDef(CONTENT, ent.def).speech : undefined;
-    return ent && sp ? personVoice(sp.voice, ent.id) : null;
+    return ent && sp ? personVoice(sp.voice, ent.id, ent.player?.look) : null;
   }
 
   /** A cry or call in the entity's own voice: a person's speaking voice, else its creature voice; `secs` a drawn breath lasts, `after` seconds from now. */
@@ -348,8 +350,13 @@ export class GameAudio {
   }
 
   /** Your own hands at work in a window: heard by you alone. */
-  hands(act: HandAct, item?: ItemId): void {
-    if (this.e) handled(this.e, act, item);
+  hands(act: HandAct, item?: ItemId, who?: Entity): void {
+    if (this.e) handled(this.e, act, item, who, this.personOf(who));
+  }
+
+  /** The road a traveller is made on (null: it is gone). */
+  hearRoad(h: RoadHeard | null): void {
+    this.road.follow(this, h);
   }
 
   /** The runebook held open on the spells you cast lately (null: it is not). */

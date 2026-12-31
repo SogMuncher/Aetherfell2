@@ -70,7 +70,7 @@ const play = new CoopPlay(sim, net, {
 window.addEventListener('click', (ev) => {
   const b = ev.target instanceof Element ? ev.target.closest('button') : null;
   // Wares are heard by what they are made of, and shutting a window by the window.
-  if (b && !b.disabled && !b.matches('.ware, .spot, .seal, [data-close]')) audio.hands('press');
+  if (b && !b.disabled && !b.matches('.ware, [data-m], .making button, [data-close]')) audio.hands('press');
 }, { capture: true });
 const ui = new GameUI(
   uiRoot,
@@ -79,7 +79,8 @@ const ui = new GameUI(
       if (itemDef(CONTENT, id)?.writes) audio.hands('paper');
       input.queueUse(id);
     },
-    hands: (act, item) => audio.hands(act, item),
+    hands: (act, item, who) => audio.hands(act, item, who),
+    road: (h) => audio.hearRoad(h),
     drop: (id: ItemId) => {
       audio.hands('lay', id);
       input.queueDrop(id);

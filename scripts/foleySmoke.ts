@@ -1,4 +1,5 @@
 // FOLEY: nothing a traveller sees done is silent: spells at work, things thrown past, plants picked, guards, saddles, beds, doors, pots on the boil, on the ground and up on a floor.
+import { made, RoadSounds } from '../src/audio/makingSounds';
 import { MEALS } from '../src/audio/beatSounds';
 import { check, failures, world } from './siteKit';
 import { audio, engine, hear } from './soundKit';
@@ -17,7 +18,7 @@ import { ThingSounds } from '../src/audio/thingSounds';
 import { STANDING_SOUNDS } from '../src/audio/standingSounds';
 import { worldSounds } from '../src/audio/worldSounds';
 import type { AudioEngine } from '../src/audio/engine';
-import type { Entity, SimContext, SimEvent, TileInfo } from '../src/types';
+import type { Entity, HandAct, SimContext, SimEvent, TileInfo } from '../src/types';
 
 const { sim, me } = world(4242);
 const ctx = (sim as unknown as { ctx: SimContext }).ctx;
@@ -139,6 +140,17 @@ for (const up of [0, 6]) {
   if (up) ctx.matter.restore(Math.floor(at.x), Math.floor(at.y), floor, 1, wall);
   const to = up ? floor + 1 : me.z;
   check(`a drop from the roof is heard landing ${up ? 'on an upper floor' : 'on the ground'}`, hears({ type: 'drip', x: at.x, y: at.y, z: to + 4, to }).length > 1);
+}
+// Making a traveller: every touch on the road answers, their own mouth too, and the night about them is never dead air.
+{
+  const acts: HandAct[] = ['lay', 'take', 'bag', 'paper', 'press', 'pen', 'step', 'cloth', 'swing', 'dye', 'wood', 'buckle', 'stone', 'dice', 'seal', 'touch', 'notch', 'strap', 'turn', 'slab', 'unroll', 'fold', 'wax', 'sleep', 'hat', 'cape', 'hair', 'worn', 'hm', 'heave', 'breath', 'awe', 'laugh'];
+  const mute = acts.filter((a) => !hear(() => audio.hands(a, CONTENT.making.weapons[0], me)).length);
+  check('making: everything done on the road is heard', mute.length === 0, mute.join(' '));
+  const as = (tall: number, wide: number): Entity => ({ ...me, player: { ...me.player!, look: { shape: 0, colors: {}, features: [], tall, wide } } });
+  const low = (x: Entity): number => { const hs = hear(() => { for (let i = 0; i < 20; i++) made(engine as unknown as AudioEngine, 'step', undefined, x); }); return hs.reduce((n, h) => n + h.level / h.freq, 0) / hs.reduce((n, h) => n + h.level, 0); };
+  check('making: a big traveller treads heavier than a small one', low(as(1.2, 1.3)) > low(as(0.8, 0.8)), `${low(as(1.2, 1.3))} ${low(as(0.8, 0.8))}`);
+  const air = (fire: number, night: number): number => hear(() => { const r = new RoadSounds(); for (engine.now = 0; engine.now < 30; engine.now += 0.05) r.follow(audio, { fire, side: 0, night }); engine.now = 0; }).length;
+  check('making: fire crackles near it, crickets by night, birds by morning', air(1, 1) > air(0, 1) * 1.5 && air(0, 1) > 20 && air(0, 0) > 10, `${air(1, 1)} ${air(0, 1)} ${air(0, 0)}`);
 }
 const dumb = Object.entries(CONTENT.things).filter(([id, d]) => d.actor && !d.speech && !speciesVoice(CONTENT, id, d)).map(([id]) => id);
 check('nothing alive takes a blow without a sound', dumb.length === 0, dumb.join(' '));

@@ -73,7 +73,7 @@ export const WIELDS: Readonly<Record<string, WieldDef>> = {
       },
       right: {
         roles: {
-          arm: { windup: [-44, -30, 44], strike: [-76, 6, 4], follow: [-70, 60, -14] },
+          arm: { windup: [-60, -10, 36], strike: [-76, 6, 4], follow: [-70, 60, -14] },
           fore: { windup: [-40, 0, 0], strike: [-8, 0, 0], follow: [-20, 0, 0] },
           torso: { windup: [10, -62, -4], strike: [16, 8, 0], follow: [14, 58, 0] },
           head: { windup: [-6, 50, 0], strike: [-8, -4, 0], follow: [-6, -40, 0] },

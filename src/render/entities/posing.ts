@@ -124,7 +124,7 @@ function fightOf(asm: Pick<Assembled, 'solids' | 'joints'>): { moves: ReturnType
   return f;
 }
 /** Which way an elbow points: back, down and out. */
-const ELBOW = [-0.55, -0.6, 0.6] as const;
+const ELBOW = [0.1, -0.9, 0.5] as const;
 
 /** Seconds a picture of a blow lasts, about: winding up, in the cut, on the way home (what cloth on it has to move in). */
 const MOVE_TIMES = [0.08, 0.04, 0.12] as const;
@@ -376,7 +376,7 @@ function poseBody(asm: Pick<Assembled, 'solids' | 'joints' | 'def' | 'manner'>, 
       for (const s of out) low = Math.min(low, s.c[1] + extentMin(s, 1));
       if (!Number.isFinite(low)) low = 0;
     }
-    const by = base === 'down' ? -low : post?.hangs || rise > 0 ? rise : Math.max(rise, Math.min(0, -low));
+    const by = base === 'down' || (move && !rise) ? -low : post?.hangs || rise > 0 ? rise : Math.max(rise, Math.min(0, -low));
     for (const s of out) s.c[1] += by;
   }
   return out;

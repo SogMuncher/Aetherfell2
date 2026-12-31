@@ -1,6 +1,7 @@
 // Judges how a body stands and wears things in its pictures: feet that slide on the ground, body showing through a cape or a tunic's hem, hats that float. Pass marks in FORM_MARKS
 import { CONTENT } from '../../src/content';
 import { type Assembled, MOVE_FRAMES, assemble, poseFrames, poseSolids } from '../../src/render/entities/assembler';
+import type { BodyForm } from '../../src/types/player';
 import type { Solid } from '../../src/render/entities/artGrow';
 import { intersect } from '../../src/render/entities/bodyHit';
 import { dressed } from '../../src/render/entities/gearArt';
@@ -172,11 +173,11 @@ export const MOVES_JUDGED = Object.keys(CONTENT.moves);
 /** Every recipe that goes on legs which bend at the knee. */
 export const walkers = (): string[] => Object.keys(CONTENT.art).filter((id) => CONTENT.art[id]!.gait && legJoints(assemble(id, CONTENT.art[id]!, 0)));
 /** `worn` and `stretch` as on a body in the game; the blows are those of what it `holds`. */
-export function judgeForm(id: string, worn: Readonly<Record<string, string>> = {}, holds: string | null = null, stretch?: readonly [number, number, number]): { bad: string[]; numbers: string } {
+export function judgeForm(id: string, worn: Readonly<Record<string, string>> = {}, holds: string | null = null, stretch?: readonly [number, number, number], form?: BodyForm): { bad: string[]; numbers: string } {
   const M = FORM_MARKS;
   const def = dressed(id, CONTENT.art[id]!, worn, holds, null).def;
   const own = Object.keys(def.features ?? {});
-  const build = (features: string[], without: string[]): Assembled => assemble(id, def, 0, { features: features.filter((f) => own.includes(f)), without, ...(stretch ? { stretch } : {}) });
+  const build = (features: string[], without: string[]): Assembled => assemble(id, def, 0, { features: features.filter((f) => own.includes(f)), without, ...(stretch ? { stretch } : {}), ...(form ? { form } : {}) });
   const asm = build(['hat'], ['robe', 'cape']);
   const bad: string[] = [];
   const cm = (v: number): string => `${(v * 100).toFixed(0)} cm`;

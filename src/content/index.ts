@@ -129,6 +129,7 @@ export { GEAR } from './gear';
 export { facingRot, kitSite, kitSize } from './kitPlan';
 export { dialsOf, makeFor, type MakeDial } from './gearMakes';
 export { gearEffect, gearId, gearItem, parseGear, pickRegion, rollGear, rollOutfit } from './gearItems';
+export { bodyTrait } from './frame';
 export { bodyLoad, bodyPace, burdenCost, burdenOf, iceBears } from './pace';
 export { wieldMoves, wieldOf } from './wields';
 export { breakOf, carryLimit, gearCondition, heldLight, itemDef, itemWeapon, mended, takeBlows, weaponStats, withWear, wornGlider, wornWeight } from './itemDefs';

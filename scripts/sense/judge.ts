@@ -1,5 +1,6 @@
 // `npm run judge`: every body, prop, item, effect and sound judged from its pixels and samples; lists only failures not in known.txt (`learn` rewrites that). `npm run judge <name..> [key=value..]` gives the numbers of those
 import { judgeForm, walkers } from './bodyForm';
+import type { HandAct } from '../../src/types';
 import { castAsks, castSheet, filmCast, judgeCast } from './castFilm';
 import { blowSheet, filmBlows, judgeBlows } from './blowForm';
 import { DEED_SCENES, deedSheet, filmDeed, judgeDeed } from './deedFilm';
@@ -121,7 +122,9 @@ const words = process.argv.slice(2);
 const learn = words[0] === 'learn';
 const whole = learn || !words.length;
 /** Heard and nothing else: the world where you stand, your runebook held open. */
-const HEARD: Record<string, number> = { world: 6, recentSpells: 3.4, bookMap: 3.4, fullMap: 10, paperdoll: 3 };
+/** What making a traveller gives back, touch by touch. */
+const MADE = ['step', 'swing', 'dye', 'buckle', 'stone', 'sleep', 'dice', 'seal', 'touch', 'notch', 'strap', 'turn', 'slab', 'unroll', 'fold', 'wax', 'hat', 'cape', 'hair', 'worn', 'wood', 'cloth', 'hm', 'heave', 'breath', 'awe', 'laugh'] as const satisfies readonly HandAct[];
+const HEARD: Record<string, number> = { world: 6, recentSpells: 3.4, bookMap: 3.4, fullMap: 10, paperdoll: 3, making: 1.8, makingRoad: 8 };
 const bodies = things.filter(isBody);
 const props = things.filter((id) => !isBody(id) && CONTENT.art[thingDef(CONTENT, id).sprite ?? '']);
 const items = Object.keys(CONTENT.items).filter((id) => !id.startsWith('gear:'));
@@ -199,6 +202,8 @@ for (const a of picked) {
 if (whole) {
   for (const name of Object.keys(AMBIENT_SOUNDS)) event(name, {});
   for (const name of ['recentSpells', 'bookMap', 'fullMap', 'paperdoll']) event(name, {});
+  for (const act of MADE) event('making', { act }, `making ${act}`);
+  for (const night of ['1', '0']) event('makingRoad', { night }, `makingRoad ${night === '1' ? 'night' : 'morning'}`);
   for (const m of Object.keys(CONTENT.materials)) event('strike', { material: m }, `strike ${m}`);
   for (const m of surfaces) event('footstep', { surface: m, who: 'villager' }, `footstep ${m}`);
   // A need (hunger, cold) is heard in the body's own noises while it lasts, not as it comes.

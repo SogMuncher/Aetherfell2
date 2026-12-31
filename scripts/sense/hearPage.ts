@@ -6,6 +6,7 @@ import { AMBIENT_SOUNDS } from '../../src/audio/ambientSounds';
 import { MOOD_CRIES } from '../../src/audio/sfx';
 import { playPart } from '../../src/audio/sfx/part';
 import { filmDoll, standDoll } from './dollFilm';
+import type { HandAct } from '../../src/types';
 import { type Ask, eventOf, flatWorld, stage } from './stage';
 
 const RATE = 48000;
@@ -21,7 +22,7 @@ performance.now = () => clock * 1000;
 
 const VOICES = [...MOOD_CRIES, 'call', 'growl', 'hurt', 'death', 'attack'];
 type Hidden = { heard: number; ambience: { update(): void } | null };
-/** An event's name; `voice` who= what=; an ambient sound's name; `music` style=; `world` = everything heard standing there. */
+/** An event's name; `voice` who= what=; `making` act= (a HandAct); `makingRoad` fire= night=; an ambient sound's name; `music` style=; `world` = everything heard standing there. */
 async function play(ask: Ask, events: readonly string[], secs: number, take: number): Promise<string> {
   const { name, opts } = ask;
   // The same dice for a sound whatever was played before it.
@@ -89,6 +90,10 @@ async function play(ask: Ask, events: readonly string[], secs: number, take: num
       doll.update(me, null, sim.state);
       a.seeDoll(doll.heard());
     };
+  } else if (name === 'making') fire = () => a.hands((opts.act ?? 'touch') as HandAct, opts.item ?? CONTENT.making.weapons[0], me);
+  else if (name === 'makingRoad') {
+    fire = () => undefined;
+    held = () => a.hearRoad({ fire: Number(opts.fire ?? 1), side: 0, night: Number(opts.night ?? 1) });
   } else if (live) fire = () => undefined;
   else throw new Error(`'${name}' makes no sound: an event, 'voice who= what=', 'music style=', 'world', or one of ${Object.keys(AMBIENT_SOUNDS).join(', ')}`);
   // The world's bed and its birds stay out of a single sound (its own bus stays open: thunder plays there).

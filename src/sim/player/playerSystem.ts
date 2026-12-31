@@ -6,7 +6,7 @@ import { raiseUp } from '../rescue';
 import { isTowed, looses } from '../towed';
 import { dropBag } from '../quests';
 import { GROUND_Z, unpackSpot } from '../../types';
-import { bodyLoad, bodyOf, bodyPace, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swims, thingDef, towSpeed, unsteady, wornGlider } from '../../content';
+import { bodyLoad, bodyOf, bodyPace, bodyTrait, burdenCost, burdenOf, carryLimit, isDisabled, liftable, restStamina, swims, thingDef, towSpeed, unsteady, wornGlider } from '../../content';
 import { climbChain } from './climbing';
 import { runebookHand } from './runebookHand';
 import { glideStep } from './gliding';
@@ -125,7 +125,7 @@ export const playerSystem: SimSystem = (ctx: SimContext) => {
     }
 
     // Worn plate shortens a sprint as much as it slows getting the wind back.
-    if (sprinting) a.sheet.stamina = Math.max(0, a.sheet.stamina - content.rules.sprint.cost * (1 + burdenCost(content, e, content.rules.burden.rest)) * dt);
+    if (sprinting) a.sheet.stamina = Math.max(0, a.sheet.stamina - content.rules.sprint.cost * bodyTrait(content, a.sheet, 'effort') * (1 + burdenCost(content, e, content.rules.burden.rest)) * dt);
     else restStamina(content, a, dt, burdenOf(content, e));
 
     if (input.jump && seated) a.wantRide = -1;

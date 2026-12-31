@@ -6,7 +6,7 @@ import type { AfterRules, CaptiveRules, GoodDef, LawRules, PlaceRules } from '..
 import type { DamageKind, Effect } from '../effects';
 import type { FactionId, ItemId, MaterialId, RuneId, SpellId, StatusId, ThingId } from './ids';
 import type { ItemStack } from '../items';
-import type { SkillId, Stats } from '../player';
+import type { FrameRules, SkillId, Stats } from '../player';
 import type { SwingDir } from '../input';
 import type { ItemCategory } from './items';
 import type { HandlingDef } from './handling';
@@ -296,6 +296,7 @@ export interface RulesDef {
    */
   rest: { /** Share of health at which hunger, cold or thirst wakes a sleeper. */ ail: number; rough: Effect[]; near: number; /** How near a foe gets before a sleeper with nobody on watch starts up. */ wake: number; rested: number; most: number; speed: number; budget: number; /** How much of a noise's reach still wakes someone asleep, and seconds they then stay up. */ ears: number; roused: number };
   pace: PaceRules;
+  frame: FrameRules;
   /** Out of breath: below share `from` of its stamina any body has `status`, until it has `until` back; a fighter then stands off to breathe (sim/ai/tactics.ts). */
   wind: { status: StatusId; from: number; until: number };
   /**

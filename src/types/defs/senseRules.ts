@@ -13,8 +13,6 @@ export interface PaceRules {
   held: number;
   /** Speed added per Athletics level above the first. */
   athletics: number;
-  /** Speed lost per 1.0 of build over the middling (a broad traveller), gained by a slight one. */
-  build: number;
   /** Share of walking speed while crouched. */
   crouch: number;
   /** Share of walking speed while gathering a spell, and while drawing runes in a raised runebook. */

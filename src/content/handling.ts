@@ -86,8 +86,8 @@ export function blowTicks(c: Content, hd: Handling | null, pace: number, angle: 
   return { strikeAt, recover: strikeAt + Math.round(sh.recover * pace * (feel?.swing ?? 1) * (1 + frac * 0.35)) };
 }
 
-/** A full blow of the kind `held` is made for, `t` ticks in, for showing it off: wound up, let go and brought home at its own pace. Null once done. */
-export function showBlow(c: Content, def: ThingDef, held: ItemId | null, t: number): Pick<ActorData, 'charge' | 'swing'> | null {
+/** A full blow of the kind `held` is made for, `t` ticks in, for showing it off: wound up, let go and brought home at its own pace (`body`: its bearer's own share in that). Null once done. */
+export function showBlow(c: Content, def: ThingDef, held: ItemId | null, t: number, body = 1): Pick<ActorData, 'charge' | 'swing'> | null {
   const w = weaponStats(c, def, held);
   const hd = actorHandling(c, def, held);
   const angle = aimAngle(dirAngle(wieldOf(c, held).best), w?.swings);
@@ -95,7 +95,7 @@ export function showBlow(c: Content, def: ThingDef, held: ItemId | null, t: numb
   const wound = chargeTicks(c, hd, angle);
   if (t < wound) return { charge: { dir, angle, t, hold: wound, full: false }, swing: null };
   const shot = w?.shoots;
-  const { strikeAt, recover } = shot ? { strikeAt: 0, recover: Math.max(1, Math.round(shot.nock * (w.speed ?? 1))) + 10 } : blowTicks(c, hd, w?.speed ?? 1, angle, 1);
+  const { strikeAt, recover } = shot ? { strikeAt: 0, recover: Math.max(1, Math.round(shot.nock * (w.speed ?? 1))) + 10 } : blowTicks(c, hd, (w?.speed ?? 1) * body, angle, 1);
   return t < wound + recover ? { charge: null, swing: { dir, angle, t: t - wound, strikeAt, recover, struck: t - wound >= strikeAt, power: 1 } } : null;
 }
 

@@ -2,7 +2,7 @@
 import type { BodyLook, Content, Entity, Making, MakingRules, PersonMind, Rng, Sheet, SkillId, SpawnInit, ThingId } from '../types';
 import { addItem } from '../types';
 import { newPlayer } from './simState';
-import { itemDef, raiseSkill, rollLoot, rollOutfit, thingDef, parseGear, wardOf } from '../content';
+import { bodyTrait, itemDef, raiseSkill, rollLoot, rollOutfit, thingDef, parseGear, wardOf } from '../content';
 
 /** Builds an entity from its definition. Only instance data lives on the entity. */
 export function makeEntity(content: Content, id: number, def: ThingId, x: number, y: number, init: SpawnInit = {}): Entity {
@@ -96,7 +96,8 @@ export function startKit(content: Content, e: Entity, making?: Making): void {
         st.will += origin.stats.will ?? 0;
         for (const s of origin.kit) if (own(content.items, s.id)) addItem(e.actor.inventory, s.id, s.count);
       }
-      if (mk.weapons.includes(making.weapon)) e.actor.weapon = making.weapon;
+      if (making.weapon === '') e.actor.weapon = null;
+      else if (mk.weapons.includes(making.weapon)) e.actor.weapon = making.weapon;
       const skills = [...new Set(making.skills)].filter((s): s is SkillId => own(content.rules.skills, s)).slice(0, mk.picks);
       for (const sk of skills) for (let i = 0; i < mk.boost; i++) raiseSkill(content, e, sk);
       e.hp = e.maxHp;
@@ -105,10 +106,14 @@ export function startKit(content: Content, e: Entity, making?: Making): void {
     }
   }
   if (making && e.player) {
-    e.player.look = cleanLook(mk, making.look);
-    if (e.actor) e.actor.sheet.build = e.player.look.wide;
+    e.player.look = cleanLook(mk, making.look, content.rules.frame.builds.length);
+    const { tall, wide, shape } = e.player.look;
+    if (e.actor) {
+      e.actor.sheet.frame = { tall, wide, build: shape };
+      e.hp = e.maxHp = Math.round(e.maxHp * bodyTrait(content, e.actor.sheet, 'life'));
+    }
   }
-  for (const id of armour ? [...armour.worn, ...mk.wornToo] : st.worn) {
+  for (const id of armour ? [...armour.worn, ...mk.wornToo] : making?.armour === '' ? mk.wornToo : st.worn) {
     const region = itemDef(content, id)?.armour?.region;
     // Each traveller's own cut (gear make): two in the same kit are not one to look at, nor to whoever is after one of them.
     const own = e.player && parseGear(content.gear, id) && !id.includes('~') ? `${id}~${1 + (nameHash(e.player.name) % 99991)}` : id;
@@ -126,17 +131,17 @@ export function previewTraveller(content: Content, making: Making): Entity {
 }
 
 /** A chosen look kept to what the making screen offers (it may come from a friend's machine). */
-function cleanLook(mk: MakingRules, l: BodyLook): BodyLook {
-  const near = (list: readonly number[], v: number): number => list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a), 1);
+function cleanLook(mk: MakingRules, l: BodyLook, builds: number): BodyLook {
+  const within = ([a, b]: readonly [number, number], v: number): number => Math.round(Math.max(a, Math.min(b, Number.isFinite(v) ? v : 1)) * 100) / 100;
   const colors: Record<string, string> = {};
   for (const [slot, list] of Object.entries(mk.colors)) {
     const c = l.colors?.[slot];
     if (typeof c === 'string' && list.includes(c)) colors[slot] = c;
   }
   return {
-    shape: Math.max(0, Math.min(63, Math.floor(Number(l.shape) || 0))),
-    tall: near(mk.tall, Number(l.tall) || 1),
-    wide: near(mk.wide, Number(l.wide) || 1),
+    shape: Math.max(0, Math.min(builds - 1, Math.floor(Number(l.shape) || 0))),
+    tall: within(mk.tall, Number(l.tall) || 1),
+    wide: within(mk.wide, Number(l.wide) || 1),
     colors,
     features: [...mk.features, ...Object.entries(mk.styles).flatMap(([g, ways]) => ways.map((w) => `${g}.${w}`))].filter((f) => Array.isArray(l.features) && l.features.includes(f)),
   };

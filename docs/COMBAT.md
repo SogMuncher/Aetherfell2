@@ -10,6 +10,7 @@
   Their look is data on `StatusDef`: `tint`, `light`, `motes` (drips, flames, frost glints shed by the body), `still` (frozen pose).
 - Order for every source: guard/parry -> material reaction (resistances, burning/soaked via `rules.reactions`) ->
   status rules (cancels/blocks) -> death (`onDestroy`, loot, credit).
+- How long a blow takes, tapped or charged, is `blowTicks` (content/handling.ts): the weapon's pace is in both, and the making screen shows the same. Foes favour the blow their weapon is made for (`content/wields.ts` `best`).
 - Melee (`sim/melee`): swings, charge, hitstop, knockback, all numbers in `content/rules.ts` `combat`. A swing's direction is an
   analog angle (radians on screen, 0 right, PI/2 down): the way the view was dragged from where it looked when the button went down (`ChargeState.look`, `lookDrag`/`dragAngle` in content/swingAngle.ts; within `charge.aimRadius` or dragged up = thrust). Every per-way table (`combat.swings`,
   handling `angles`, region `aim`, viewmodel `block.dirs`) is keyed by the 8 named ways (`SWING_DIRS`) and read at the angle by
