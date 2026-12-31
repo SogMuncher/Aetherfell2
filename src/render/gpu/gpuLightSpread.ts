@@ -3,6 +3,7 @@ import type { Env } from '../lighting';
 import type { CamBasis } from './glUtil';
 import { compile, loc, makeTexture } from './glUtil';
 import { SPRITE_NORMAL } from './gpuSurfaces';
+import { type PixelGrid, SQUARES_READ } from './gpuPixelGrid';
 
 /**
  * Each pixel takes its four nearest light samples, weighted by how close they are and by how much each sample's own
@@ -16,13 +17,14 @@ precision highp float; precision highp int; precision highp sampler2D;
 uniform sampler2D uAlb, uNrm, uDepth, uLight;
 uniform vec3 uFwd, uRight, uUp, uSunDir, uSun, uAmb; uniform vec2 uTan, uSize; uniform ivec2 uLow; uniform float uNear, uFar, uFogDist; uniform int uS;
 out vec4 o;
-${SPRITE_NORMAL}
+${SPRITE_NORMAL}${SQUARES_READ}
 float lin(ivec2 q){ float zn = texelFetch(uDepth, q, 0).r * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - zn * (uFar - uNear)); }
 void main(){
   ivec2 px = ivec2(gl_FragCoord.xy);
   vec4 al = texelFetch(uAlb, px, 0);
   if (al.a < 0.25) discard;
-  vec4 nr = texelFetch(uNrm, px, 0); bool sprite = al.a < 0.75; vec3 n = nr.xyz * 2.0 - 1.0;
+  vec4 nr = texelFetch(uNrm, px, 0); int level = squareLevel(al, nr); if (level > 0) px = squareMiddle(px, level, uNrm, nr);
+  bool sprite = al.a < 0.75; vec3 n = nr.xyz * 2.0 - 1.0;
   bool shaped = false; vec3 sn = n; if (sprite) sn = spriteNormal(nr, shaped);
   float z = lin(px);
   vec2 f = (vec2(px) - float(uS / 2)) / float(uS); ivec2 b = ivec2(floor(f)); vec2 t = f - vec2(b);
@@ -50,7 +52,8 @@ void main(){
   vec3 L = ws > 1e-3 ? sum / ws : bw > 1e-4 ? best : uAmb + uSun * (0.25 + 0.55 * max(0.0, sd.z));
   vec2 nd = (vec2(px) + 0.5) / uSize * 2.0 - 1.0; vec3 r = uFwd + uRight * nd.x * uTan.x + uUp * nd.y * uTan.y;
   float keep = 1.0 - min(0.97, 1.0 - exp(-z * length(r) / uFogDist));
-  o = vec4(al.rgb * L * keep, 1.0);
+  L *= al.rgb; if (level > 0) L = evenTone(L);
+  o = vec4(L * keep, 1.0);
 }`;
 
 export class GpuLightSpread {
@@ -83,7 +86,7 @@ export class GpuLightSpread {
   }
 
   /** Lights every pixel from the samples (blend state set by the caller: added to the scene colour). */
-  draw(cam: CamBasis, env: Env, scale: number, lw: number, lh: number, alb: WebGLTexture, nrm: WebGLTexture, depth: WebGLTexture, w: number, h: number, near: number, far: number): void {
+  draw(cam: CamBasis, env: Env, scale: number, lw: number, lh: number, alb: WebGLTexture, nrm: WebGLTexture, depth: WebGLTexture, w: number, h: number, near: number, far: number, grid: PixelGrid): void {
     const gl = this.gl;
     const p = this.prog;
     gl.useProgram(p);
@@ -104,6 +107,7 @@ export class GpuLightSpread {
     gl.uniform2f(loc(gl, p, 'uSize'), w, h);
     gl.uniform2i(loc(gl, p, 'uLow'), lw, lh);
     gl.uniform1i(loc(gl, p, 'uS'), scale);
+    gl.uniform4fv(loc(gl, p, 'uSquares'), grid.now);
     gl.uniform1f(loc(gl, p, 'uNear'), near);
     gl.uniform1f(loc(gl, p, 'uFar'), far);
     gl.uniform1f(loc(gl, p, 'uFogDist'), env.fogDist);

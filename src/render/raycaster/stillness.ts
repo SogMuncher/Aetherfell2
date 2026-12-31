@@ -31,9 +31,13 @@ export interface Still {
   castShown: number;
   /** Its own right lies the other way round in the world (art of placed things is built that way). */
   mirrored: boolean;
+  /** It may be drawn in whole squares (gpu/gpuPixelGrid.ts), as if it stood `held` times as far off as it does (0: not seen yet). */
+  squares: boolean;
+  held: number;
+  heldAt: number;
 }
 
-export const newStill = (mirrored = false): Still => ({ points: null, turn: { x: 1, y: 0 }, near: 0, next: null, share: 0, odd: false, cast: null, castAlong: 0, nextShown: -1, castShown: -1, mirrored });
+export const newStill = (mirrored = false): Still => ({ points: null, turn: { x: 1, y: 0 }, near: 0, next: null, share: 0, odd: false, cast: null, castAlong: 0, nextShown: -1, castShown: -1, mirrored, squares: false, held: 0, heldAt: 0 });
 
 /** How many times nearer than a tree a thing of `ppm` pixels to a metre does all this. */
 export const fineness = (ppm: number): number => Math.max(1, ppm / STILL.ppm);

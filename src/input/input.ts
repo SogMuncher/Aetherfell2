@@ -9,7 +9,7 @@ import { SpellPages } from './spellPages';
 import { CONTENT, composeSpell } from '../content';
 
 /** Local UI actions that never touch the simulation. */
-export type UiAction = 'inventory' | 'paperdoll' | 'journal' | 'map' | 'debug' | 'save' | 'load' | 'escape' | 'host' | 'settings' | 'craft';
+export type UiAction = 'inventory' | 'paperdoll' | 'journal' | 'map' | 'debug' | 'save' | 'load' | 'escape' | 'host' | 'settings' | 'craft' | 'squares' | 'squareSize';
 
 /**
  * Turns raw keyboard + mouse into one InputSnapshot per sim tick, and a list of local UI actions.
@@ -107,6 +107,8 @@ export class InputSystem {
     if (k.consume('KeyP') && this.lastCraft) this.craft = this.lastCraft;
     if (k.consume('F3')) this.uiQueue.push('debug');
     if (k.consume('F5')) this.uiQueue.push('save');
+    if (k.consume('F6')) this.uiQueue.push('squares');
+    if (k.consume('F7')) this.uiQueue.push('squareSize');
     if (k.consume('F9')) this.uiQueue.push('load');
     if (k.consume('Escape')) this.uiQueue.push('escape');
     if (k.consume('KeyO')) this.uiQueue.push('settings');

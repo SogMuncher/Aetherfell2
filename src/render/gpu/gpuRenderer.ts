@@ -3,6 +3,7 @@
  * view, one shared depth buffer, passes in this order: sky, terrain (LOD clipmap), air motes, post (dither, tints).
  * Read-only on sim state; the CPU renderer stays alongside until the last stage is verified (docs/GPU-RENDER.md).
  */
+import { PixelGrid } from './gpuPixelGrid';
 import type { MossRings } from './gpuMoss';
 import type { JobPool } from '../../jobs/jobPool';
 import { CONTENT } from '../../content';
@@ -179,6 +180,8 @@ export class GpuRenderer {
   private readonly solid: GpuSolid;
   private readonly casters: GpuCasters;
   private readonly farShade: GpuFarShade;
+  /** The screen's one grid of squares, for things drawn as flat pixel art. */
+  private readonly grid = new PixelGrid();
   private readonly sprites: GpuSprites;
   private readonly sway = new WindSway();
   private readonly fx: GpuRain;
@@ -378,7 +381,8 @@ export class GpuRenderer {
     // Walls near the eye first, then the land, then what lies farther: little is painted that something nearer hides.
     this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time, f.moss, f.doors);
     if (this.pause(5)) return;
-    this.sprites.drawSolid(vp, cam, f.eye, f.env, f.billboards, this.sway, { depth: this.post.depthTexture, w, h, back: this.post.sceneTarget }, this.give.pass);
+    this.grid.step(cam, h, f.post.fx.squares);
+    this.sprites.drawSolid(vp, cam, f.eye, f.env, f.billboards, this.sway, { depth: this.post.depthTexture, w, h, back: this.post.sceneTarget }, this.give.pass, this.grid);
     this.structures.scene = this.post.sceneTarget;
     const land = (): void => {
       // Standing grass before the ground it hides.
@@ -397,7 +401,7 @@ export class GpuRenderer {
     this.casters.update(this.sprites.casters, this.solid.origin.x, this.solid.origin.y);
     // Every pixel's surface is known now: light all of them in one pass (sky, sun, lights, each with its shadow rays).
     const s = this.post.surfaceTextures;
-    this.light.draw(cam, f.eye, f.env, f.light, s.alb, s.nrm, this.post.depthTexture, this.post.litTarget, this.solid, this.casters, this.farShade, w, h, NEAR, FAR, f.time);
+    this.light.draw(cam, f.eye, f.env, f.light, s.alb, s.nrm, this.post.depthTexture, this.post.litTarget, this.solid, this.casters, this.farShade, w, h, NEAR, FAR, f.time, this.grid);
     if (this.pause(8)) return;
     // Shiny surfaces (wet, ice, polished stuff) mirror the lit scene: from the screen or by a ray through the solid field.
     let mirror = f.light.reflections === 'off' ? null : this.reflect.kind(f.light.reflections === 'traced');
@@ -449,7 +453,7 @@ export class GpuRenderer {
     const edge = 1 - Math.max(0, Math.min(1, (Math.max(Math.abs(sun.sx), Math.abs(sun.sy)) - 1) / 0.3));
     const e = f.env;
     const look = glow > 0 && glow < 1 ? { ...f.post, fx: { ...f.post.fx, bloom: f.post.fx.bloom * glow } } : f.post;
-    this.post.finish(look, { bloom, eyes, clouds: this.clouds.cover, sun: [sun.sx * 0.5 + 0.5, sun.sy * 0.5 + 0.5, sun.seen * edge], sunCol: [e.sunR, e.sunG, e.sunB], time: f.time, warps: f.airWarps, vp });
+    this.post.finish(look, { bloom, eyes, clouds: this.clouds.cover, sun: [sun.sx * 0.5 + 0.5, sun.sy * 0.5 + 0.5, sun.seen * edge], sunCol: [e.sunR, e.sunG, e.sunB], time: f.time, warps: f.airWarps, vp }, this.grid);
     if (timing && this.timer && this.query) gl.endQuery(this.timer.TIME_ELAPSED_EXT);
     if (this.card.begun) this.card.mark();
   }

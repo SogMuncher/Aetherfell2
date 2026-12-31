@@ -2,6 +2,7 @@
  * No Grave but the Road — the single place where everything is wired together:
  *   input → sim (or a replica of the host's sim when you are a guest) → net / audio / render.
  */
+import { squaresKey } from './squaresLink';
 import { InputSystem } from './input';
 import { CONTENT, hasTool, itemDef, recentSpells, soakAt } from './content';
 import type { UiAction } from './input';
@@ -248,6 +249,8 @@ function handleUi(actions: UiAction[]): void {
     } else if (a === 'debug') {
       // F3 and the Video setting are the same switch.
       settings.set('showFps', !settings.bool('showFps'));
+    } else if (a === 'squares' || a === 'squareSize') {
+      squaresKey(settings, a);
     } else if (a === 'escape' && performance.now() - unlockedAt < 400) {
       // This Escape already freed the mouse and opened the settings (see below).
     } else {

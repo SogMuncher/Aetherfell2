@@ -32,6 +32,7 @@ export const FAR_FORMS: Record<ArtId, ArtDef> = {
   thornTree: {
     wild: ['age', 'hard'],
     still: true,
+    squares: true,
     ppm: 8,
     colors: { bark: ['#5a4634', '#664f3a'], leaf: ['#7a8050', '#6e7446', '#868a5a'] },
     turns: { leaf: 'needle' },

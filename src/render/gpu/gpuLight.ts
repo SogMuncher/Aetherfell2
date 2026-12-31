@@ -17,6 +17,7 @@ import type { GpuSolid } from './gpuSolid';
 import type { GpuCasters } from './gpuCasters';
 import type { GpuFarShade } from './gpuFarShade';
 import { GpuLightSpread } from './gpuLightSpread';
+import type { PixelGrid } from './gpuPixelGrid';
 import { boltShare } from '../flashLight';
 import { BINS, GPU_LIGHT, K, LIGHT_VS, lightFs, type LightQuality } from './gpuLightShader';
 export { GPU_LIGHT, LIGHT_DEFAULT, LIGHT_LIST, type LightQuality } from './gpuLightShader';
@@ -91,7 +92,7 @@ export class GpuLight {
   }
 
   /** Adds every pixel's light to the scene colour in `target` (a colour target without depth). */
-  draw(cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, quality: LightQuality, alb: WebGLTexture, nrm: WebGLTexture, depth: WebGLTexture, target: WebGLFramebuffer, solid: GpuSolid, casters: GpuCasters, farShade: GpuFarShade, w: number, h: number, near: number, far: number, time: number): void {
+  draw(cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, quality: LightQuality, alb: WebGLTexture, nrm: WebGLTexture, depth: WebGLTexture, target: WebGLFramebuffer, solid: GpuSolid, casters: GpuCasters, farShade: GpuFarShade, w: number, h: number, near: number, far: number, time: number, grid: PixelGrid): void {
     const gl = this.gl;
     const { prog: p, q } = this.program(quality);
     gl.useProgram(p);
@@ -136,6 +137,7 @@ export class GpuLight {
     gl.uniform2f(loc(gl, p, 'uTan'), cam.tanY * cam.aspect, cam.tanY);
     gl.uniform2f(loc(gl, p, 'uSize'), w, h);
     gl.uniform2f(loc(gl, p, 'uBin0'), this.ox, this.oy);
+    gl.uniform4fv(loc(gl, p, 'uSquares'), grid.now);
     gl.uniform1f(loc(gl, p, 'uNear'), near);
     gl.uniform1f(loc(gl, p, 'uFar'), far);
     gl.uniform1f(loc(gl, p, 'uFogDist'), env.fogDist);
@@ -148,7 +150,7 @@ export class GpuLight {
       gl.bindFramebuffer(gl.FRAMEBUFFER, target);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
-      this.spread.draw(cam, env, q.scale, lw, lh, alb, nrm, depth, w, h, near, far);
+      this.spread.draw(cam, env, q.scale, lw, lh, alb, nrm, depth, w, h, near, far, grid);
     }
     gl.disable(gl.BLEND);
     gl.depthMask(true);
