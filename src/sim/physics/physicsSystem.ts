@@ -23,6 +23,8 @@ const FLIGHT_STEP = 0.2;
 const MAX_STEPS = 16;
 /** Farther than any arm's reach (m): a thing still being lifted never trails its carrier by more. */
 const HOIST_REACH = 4;
+/** What is carried goes up and down with the look of who carries it (m). */
+const LOOK_LIFT = { share: 0.6, up: 0.5, down: -0.3 };
 /** How far ahead of a lodged thing (m, along its flight) whatever holds it is looked for: gone, it falls. */
 const HOLD_DEPTH = 0.4;
 
@@ -155,7 +157,13 @@ export const physicsSystem: SimSystem = (ctx: SimContext) => {
           e.pos.x = nx;
           e.pos.y = ny;
         }
-        e.z += (h.z + 0.9 - e.z) * k;
+        // Raised and lowered with the look, and turned with the body: an item its long way across, a crate square to the arms.
+        const lift = h.player ? Math.max(LOOK_LIFT.down, Math.min(LOOK_LIFT.up, Math.sin(h.player.input.pitch) * LOOK_LIFT.share)) : 0;
+        e.z += (h.z + 0.9 + lift - e.z) * k;
+        const at = k && e.grip !== undefined ? e.grip : Math.atan2(Math.sin(e.angle - h.angle), Math.cos(e.angle - h.angle));
+        const to = e.item ? 0 : Math.round(at / (Math.PI / 2)) * (Math.PI / 2);
+        e.grip = k ? at + (to - at) * 0.4 : at;
+        if (k) e.angle = h.angle + e.grip;
         e.vz = 0;
         e.vel.x = h.vel.x;
         e.vel.y = h.vel.y;

@@ -22,6 +22,7 @@ import type { Hidden } from '../gpu/gpuHiZ';
 import type { CueWorld } from './bodyCues';
 import { stateArt, tieBetween } from './spriteState';
 import { FarFleets } from './farFleets';
+import type { HeldAt } from '../handPlace';
 
 /** 0 where the 3D layer's cells are fully drawn, 1 where they have faded out (gpuStructShader's `away`). */
 function farFade(d: number): number {
@@ -100,6 +101,9 @@ function shotTint(e: Entity): { r: number; g: number; b: number } | null {
   const mix = (sh: number): number => Math.round(glows.reduce((n, c) => n + ((c >> sh) & 255), 0) / glows.length);
   return { r: mix(16), g: mix(8), b: mix(0) };
 }
+
+/** `e` where your own hands have it this frame. */
+const inHands = (e: Entity, at: HeldAt): Entity => ({ ...e, pos: { x: at.x, y: at.y }, prev: { x: at.x, y: at.y }, z: at.z, prevZ: at.z, angle: at.yaw });
 
 export class SpriteRenderer {
   readonly flora = new TileBillboards();
@@ -193,6 +197,10 @@ export class SpriteRenderer {
       else if (id < 0 || !state.entities.has(id)) this.add(w.b.x, w.b.y, w.b.z, w.b.sprite, p, w.b.flip ?? false, 0, 0, w.b.scale, null, 1, w.b.colours);
     }
   }
+  /** The solid pixels thing `id` was last drawn with. */
+  stillOf(id: number | null | undefined): Still | null {
+    return id == null ? null : (this.drawn.get(id)?.still ?? null);
+  }
   /** The thing as drawn in the last moment it was seen (null if not lately); handed over once, as it breaks. */
   takeDrawn(id: number, time: number): DrawnBody | null {
     const b = this.drawn.get(id);
@@ -225,7 +233,7 @@ export class SpriteRenderer {
   }
 
   /** Everything to draw this frame (trees, props, creatures, items) as billboards; the GPU path draws them itself. */
-  collect(p: Projection, state: SimState, tiles: ReadonlyTiles, localId: number | null, alphaOf: (e: Entity) => number, time: number, hitFlash: Map<number, number>, hidden: Hidden | null = null): readonly Billboard[] {
+  collect(p: Projection, state: SimState, tiles: ReadonlyTiles, localId: number | null, alphaOf: (e: Entity) => number, time: number, hitFlash: Map<number, number>, hidden: Hidden | null = null, held: HeldAt | null = null): readonly Billboard[] {
     for (const b of this.list) this.pool.push(b);
     this.list.length = 0;
     this.cull.begin(time);
@@ -233,7 +241,9 @@ export class SpriteRenderer {
     // One painting budget for the whole frame, opened before anything picks a picture: opened later,
     // creatures always found it spent and kept one picture per side (no walking, no swings).
     artPaintBudget(PAINT_BUDGET_MS);
-    for (const e of state.entities.values()) {
+    for (const own of state.entities.values()) {
+      if (own.id === held?.id && held.inHand) continue;
+      const e = own.id === held?.id ? inHands(own, held) : own;
       if (e.id === localId || (e.pos.x - p.cam.x) ** 2 + (e.pos.y - p.cam.y) ** 2 > MAX_FAR2) continue;
       const alpha = alphaOf(e);
       const x = lerp(e.prev.x, e.pos.x, alpha);

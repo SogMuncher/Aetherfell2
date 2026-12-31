@@ -193,6 +193,8 @@ export interface ViewmodelDef {
     grips: Readonly<Record<string, HandGripDef>> & { default: HandGripDef };
     gestures: Readonly<Record<HandGesture, HandGestureDef>>;
     hold: { y: number; z: number };
+    /** A thing in the free hand shows its solid shape: turned `turn` rad, `look` more a metre off the middle, its top tipped `tip` rad away. */
+    thing: { turn: number; look: number; tip: number };
     /** The runebook raised (render/entities/viewRunes.ts), thrust from `from` to `to`, `size` m a picture width, leaning `lean` rad and `tip` more when up; its timing is content/runeShow.ts. */
     book: BringDef;
     /** Where the book is held to be read, open under your eyes: its place, size, lean, and how much the pages' far edge draws together. */

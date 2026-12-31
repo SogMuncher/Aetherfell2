@@ -181,7 +181,7 @@ export const HAND_FEEL: HandFeelDef = {
   size: { of: 0.42, least: 0.1, most: 0.2 },
   swing: { drag: 0.3, stiff: 240, damp: 15, most: 0.8 },
   brace: { x: 0.025, y: -0.035, z: -0.06, rate: 16 },
-  load: { up: 0.42, apart: [0.13, 0.24], rate: 22 },
+  load: { up: 0.42, hand: 0.06, rate: 22, one: { wide: 0.33, high: 0.36, ahead: 0.55, left: 0.11, down: 0.2, rate: 16, palm: 0.03, over: 0.05, near: 0.02, lean: 0.2 } },
   lunge: { stiff: 330, damp: 25, ahead: 0.2, turn: 0.13 },
   pocket: 0.2,
 };

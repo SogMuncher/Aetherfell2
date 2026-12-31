@@ -1,9 +1,10 @@
-// The held item's picture placed for its pose, and the hand closed round it: the grip through the fist, fingers in front, palm behind
+// The held item placed for its pose, and the hand closed round it: the grip through the fist, fingers in front, palm behind
 import type { HandPose, HeldLightDef, ItemDef, ViewmodelDef } from '../../types';
 import { CONTENT, parseGear } from '../../content';
 import type { Env } from '../lighting';
 import type { Surface } from '../vfx/glow';
-import { blitWarped, type HeldSprite, type Warp, type WarpPoints } from './spriteWarp';
+import { paintSolid } from './itemSolid';
+import { blitWarped, warpPoints, type HeldSprite, type Warp, type WarpPoints } from './spriteWarp';
 import { heldCover } from './heldCover';
 import { drawHand, type ArmLook } from './viewArm';
 import type { ViewGrip } from './viewGrip';
@@ -63,13 +64,20 @@ export function projectWarp(w: Warp, s: HeldSprite, pose: HandPose, vm: Viewmode
 }
 
 /**
- * Paints the item and the hand round it. The hand's grip runs the way the picture landed on screen (its depth from the pose),
+ * Paints the item, turned in the hand as the hand turns, and the hand round it. The hand's grip runs the way the picture landed on screen (its depth from the pose),
  * so whatever of the hand lies nearer covers it and the rest lies behind it.
  */
 export function drawHeld(vp: Surface, sprite: HeldSprite, warp: Warp, pts: WarpPoints, pose: HandPose, item: ItemDef | null, shown: string, look: ArmLook, vm: ViewmodelDef, held: ViewGrip, dt: number): void {
-  blitWarped(vp, sprite, warp, pts, heldCover);
-  const h = pts.hand ?? pts.mid;
   const p3 = fromHand(pose);
+  if (sprite.solid) {
+    const d = { x: p3.dx, y: p3.dy, z: p3.dz };
+    const e = held.facing(d);
+    const size = (warp.side * Math.max(0.15, pose.z)) / (vm.focal * vp.height);
+    const face = { x: e.y * d.z - e.z * d.y, y: e.z * d.x - e.x * d.z, z: e.x * d.y - e.y * d.x };
+    warpPoints(sprite, warp, pts);
+    heldCover.grid = paintSolid(vp, sprite.solid, { o: { x: pose.x, y: pose.y, z: Math.max(0.15, pose.z) }, size, along: d, across: { x: -e.x, y: -e.y, z: -e.z }, face }, vm.focal, warp.r, warp.g, warp.b, warp.flare * 70);
+  } else blitWarped(vp, sprite, warp, pts);
+  const h = pts.hand ?? pts.mid;
   const grips = vm.hands.grips;
   const gd = (item && (grips[itemForm(item)] ?? grips[parseGear(CONTENT.gear, shown)?.form ?? ''])) || grips.default;
   const z = Math.max(vm.hands.arm.near, pose.z);
@@ -92,4 +100,5 @@ export function drawHeld(vp: Surface, sprite: HeldSprite, warp: Warp, pts: WarpP
   heldCover.on = true;
   drawHand(vp, { at: pose, sx: h.x, sy: h.y, side: 1, look, r: warp.r, g: warp.g, b: warp.b, grip: { axis, def: gd, held, dt }, shape: vm.hands.shapes[gd.shape], cover: heldCover });
   heldCover.on = false;
+  heldCover.grid = null;
 }
