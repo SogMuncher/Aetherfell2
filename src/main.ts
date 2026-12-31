@@ -24,6 +24,7 @@ import { groundMaker } from './jobs/groundMaker';
 import JobWorker from './jobs/jobWorker?worker&inline';
 import { soundWork } from './audio/music/soundBank';
 import { TICK_DT } from './types';
+import { Profiler } from './profiler/profiler';
 
 const TICK_MS = TICK_DT * 1000;
 
@@ -287,7 +288,17 @@ function stepWorld(now = performance.now()): void {
 }
 startTicker(() => stepWorld());
 
+const profiler = new Profiler({
+  watched: () => ({ play, input, autosave, audio, ui, jobs, sim, view: renderer }),
+  running: () => running,
+  party: () => `${play.net.status.role}, ${play.net.status.peers} friends`,
+  localId: localEntityId,
+  open: () => (ui.mapOpen ? 'map open' : ui.settings.open ? 'settings open' : ui.blocking ? 'window open' : ''),
+  say: (l) => ui.line(l),
+}, settings);
+
 function frame(now: number): void {
+  profiler.begin(now);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (running) settingsLink.resolution(dt);
@@ -350,6 +361,7 @@ function frame(now: number): void {
   });
   audio.seeDoll(running ? ui.hologram() : null);
   if (running) spread.frame(now);
+  profiler.end();
   requestAnimationFrame(frame);
 }
 

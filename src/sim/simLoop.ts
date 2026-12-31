@@ -65,7 +65,8 @@ export class Simulation {
   readonly query = new SpatialHash();
   private commands: Command[] = [];
   private events: SimEvent[] = [];
-  private systems: SimSystem[] = [];
+  /** In the order they run, by name (the profiler's report calls them so). */
+  private readonly systems: Record<string, SimSystem>;
   /** The early part of the step to come (see `ahead`). */
   private readonly early: Ahead;
   private ctx: SimContext;
@@ -119,8 +120,8 @@ export class Simulation {
     return makeContext({ ...host, events: () => this.events, parting: () => this.crossing !== undefined });
   }
 
-  private buildSystems(): SimSystem[] {
-    return [
+  private buildSystems(): Record<string, SimSystem> {
+    return {
       // Before these, whenever there was time for it: weather, world and every creature's thinking (sim/ahead.ts).
       playerSystem,
       cheatSystem,
@@ -145,7 +146,7 @@ export class Simulation {
       rpgSystem,
       craftSystem,
       // Travelling groups: each way of being about near a traveller is its folder's own.
-      (ctx) => groupSystem(ctx, GROUP_WAYS),
+      groupSystem: (ctx) => groupSystem(ctx, GROUP_WAYS),
       looksStep,
       socialSystem,
       tuneSystem,
@@ -155,8 +156,8 @@ export class Simulation {
       placeSystem,
       barkSystem,
       // Again on purpose: talk and crafting face people too; both passes share one tick's turning (ai/gait.ts).
-      turnSystem,
-    ];
+      turnAgain: turnSystem,
+    };
   }
 
   enqueue(cmd: Command): void {
@@ -202,7 +203,7 @@ export class Simulation {
       this.tiles.peek = false;
       return this.takeEvents();
     }
-    for (const sys of this.systems) sys(this.ctx);
+    for (const name in this.systems) this.systems[name]?.(this.ctx);
     this.tiles.peek = false;
     checkWipe(this.ctx);
     fallThrough(this.ctx, this.query, this.crossing && this.departures);
