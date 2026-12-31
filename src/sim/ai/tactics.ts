@@ -2,6 +2,7 @@
 import { type Entity, type FightStyle, bareKind } from '../../types';
 import { bodyOf, canHold, limbsLost, thingDef, weaponStats } from '../../content';
 import { takeInHand } from './chores';
+import { boldness, lean, openTo } from './boldness';
 import { type Senses, go } from './senses';
 
 /** Smallest turn from angle `b` to angle `a`, in -PI..PI. */
@@ -57,13 +58,30 @@ export function engage(s: Senses, foe: Entity, given: FightStyle | undefined): t
   // A fight moves fast: think again soon.
   ai.think = 3 + rng.int(4);
   // Winding up its own blow: see it through.
-  if (a.charge) return go(s, 'chase', null, foe.id);
+  if (a.charge || (a.swing && !a.swing.struck)) return go(s, 'chase', null, foe.id);
   const maimed = limbsLost(me) > 0;
   const wary = maimed || me.hp < me.maxHp * style.wary;
   // Out of breath: it stands well off and heaves until it can fight again; that is the moment to press it.
   const spent = (me.status[content.rules.wind.status] ?? 0) > 0;
   const keep = wary || spent ? 2 : 1;
-  const ring = mine + bodies + rng.range(style.space[0], style.space[1]) * keep;
+  const { tell, plan } = content.rules.combat;
+  const { tick } = ctx.state;
+  // What it means to do next, kept to for a while. Its blow thrown, a press is over.
+  // What it dares goes by how bold it feels as it makes the plan.
+  const plot = (press: (bold: number) => number): NonNullable<typeof ai.bout> => {
+    const bold = boldness(ctx, me, foe);
+    // Nobody circles for ever: each wait makes the next move likelier, wise or not.
+    const waits = ai.bout?.foe === foe.id && !ai.bout.press ? (ai.bout.waits ?? 0) + 1 : 0;
+    const chance = press(bold);
+    const go = rng.chance(chance > 0 ? chance + waits * plan.patience * (1 + Math.min(0, bold)) : 0);
+    // Circling is counted from when its own blow has played out.
+    const until = tick + (a.swing ? a.swing.recover - a.swing.t : 0) + (go ? plan.press : Math.round(rng.range(plan.circle[0], plan.circle[1]) * (1 - bold)));
+    return (ai.bout = { foe: foe.id, press: go, until, room: rng.range(style.space[0], style.space[1]) * (1 - bold / 2), dare: go && rng.chance(lean(style.dare, bold)), bold, waits });
+  };
+  const circle = (): number => 0;
+  let bout = ai.bout?.foe === foe.id ? ai.bout : plot(circle);
+  if (bout.press && a.swing) bout = plot(circle);
+  const ring = mine + bodies + bout.room * keep;
   let bearing = Math.atan2(dy, dx);
   const spot = (r: number): true => go(s, 'spar', { x: foe.pos.x + Math.cos(bearing) * r, y: foe.pos.y + Math.sin(bearing) * r }, foe.id);
   // Far off: close in to just out of reach (not straight into a blow).
@@ -72,25 +90,38 @@ export function engage(s: Senses, foe: Entity, given: FightStyle | undefined): t
   const fa = foe.actor;
   // A foe with its back to it: nothing it swings can land here, and there is no better moment (`style.behind`).
   const back = style.behind !== undefined && Math.abs(turn(bearing, foe.angle)) > 1.4;
-  // One that neither guards nor waits a blow out does not mind it at all.
-  const threat = !back && style.guard + style.wait > 0 && !!fa && (!!fa.charge || (!!fa.swing && !fa.swing.struck)) && d < theirs + bodies + 1.2;
-  if (threat) {
-    if (a.weapon !== null && rng.chance(style.guard)) {
-      a.wantGuard = true;
-      // Reading the wind-up: the guard goes toward the side the blow will come from (a feint changes it too late), else straight.
-      const blow = fa?.charge ?? fa?.swing;
-      a.wantGuardAngle = blow && blow.dir !== 'thrust' && rng.chance(style.read) ? Math.atan2(-Math.sin(blow.angle), Math.cos(blow.angle)) : null;
-      return spot(d);
-    }
-    if (rng.chance(style.wait)) return spot(Math.max(d, theirs + bodies + 1));
+  // It sees a blow only after a moment, makes up its mind once about it, and keeps to that a while even if the foe never lets go.
+  const blow = fa?.charge ?? (fa?.swing && !fa.swing.struck ? fa.swing : null);
+  const near = !back && blow !== null && d < theirs + bodies + 1.2;
+  if (ai.answer && tick - ai.answer.at > (blow ? tell.read : tell.read / 2)) delete ai.answer;
+  if (near && !ai.answer) {
+    const how = bout.dare ? 'open' : a.weapon !== null && rng.chance(lean(style.guard, -bout.bold)) ? 'guard' : rng.chance(lean(style.wait, -bout.bold)) ? 'back' : 'open';
+    ai.answer = { how, at: tick + Math.round(rng.range(style.react[0], style.react[1])) };
+    // Reading the wind-up: the guard goes toward the side the blow will come from (a feint changes it too late), else straight.
+    if (how === 'guard') ai.answer.side = blow.dir !== 'thrust' && rng.chance(style.read) ? Math.atan2(-Math.sin(blow.angle), Math.cos(blow.angle)) : null;
   }
+  const answer = ai.answer && tick >= ai.answer.at ? ai.answer.how : 'open';
+  // Not a tick late or early: it thinks again just as it has seen it.
+  if (ai.answer && tick < ai.answer.at) ai.think = Math.min(ai.think, ai.answer.at - tick);
+  const threat = answer !== 'open';
+  if (answer === 'guard') {
+    a.wantGuard = true;
+    a.wantGuardAngle = ai.answer?.side ?? null;
+    return spot(d);
+  }
+  if (answer === 'back') return spot(Math.max(d, theirs + bodies + 1));
   // A foe that runs off past its ring is not circled: go straight after it (unless hurt enough to be glad of the gap).
   const away = d > 0 ? -(foe.vel.x * dx + foe.vel.y * dy) / d : 0;
-  if (!threat && !wary && !spent && away > 1 && d > ring) return go(s, 'chase', null, foe.id);
-  // Stepping in to strike: see it through unless a blow comes.
-  if (ai.mode === 'chase' && !spent && !threat && !a.swing && d < ring + 1.5) return go(s, 'chase', null, foe.id);
-  // An opening (its own blow done with, the foe not winding up): step in and strike.
-  if (!threat && !spent && !a.swing && rng.chance(back ? style.behind! : style.press * (wary ? 0.5 : 1))) return go(s, 'chase', null, foe.id);
+  if (!threat && !wary && !spent && away > 1 && (d > ring || !a.swing)) return go(s, 'chase', null, foe.id);
+  // An opening is seen after a moment and makes it think again: is this its chance?
+  if (!bout.press && !bout.eyed && openTo(ctx, me, foe)) {
+    bout.eyed = true;
+    bout.until = Math.min(bout.until, tick + Math.round(rng.range(style.react[0], style.react[1])));
+  }
+  // Its time is up, or the foe's back is turned: a new plan.
+  if (!spent && !a.swing && !bout.press && (tick >= bout.until || (back && rng.chance(style.behind ?? 0)))) bout = plot((bold) => (back ? 1 : lean(Math.min(1, style.press * 2), bold)));
+  if (bout.press && tick >= bout.until) bout = plot(circle);
+  if (bout.press && !spent) return go(s, 'chase', null, foe.id);
 
   // Otherwise circle at a distance. With others of its side on the same foe, fan out round it in order of where each stands.
   const mates = s.seen.filter((o) => o.e !== foe && o.e.faction === me.faction && o.e.ai?.target === foe.id);

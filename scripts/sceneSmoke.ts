@@ -33,6 +33,13 @@ class Stage {
   scene(kind: SceneKind, ticks = 300): boolean {
     return this.step(ticks, {}, () => this.me.player?.scene?.kind === kind);
   }
+  /** The same with robbers about, who may strike first: nobody is killed waiting (a grave on the spot hides what comes after). */
+  heldUp(): boolean {
+    return this.step(300, {}, () => {
+      this.me.hp = this.me.maxHp;
+      return this.me.player?.scene?.kind === 'holdUp';
+    });
+  }
   answer(test: (o: DialogueOption) => boolean): void {
     this.step(10);
     this.step(1, { choice: this.me.player?.dialogue?.options.findIndex(test) ?? -1 });
@@ -87,7 +94,7 @@ function play(where: string, cells: boolean): void {
     g.clear();
     g.foe(7);
     g.foe(8, 2);
-    if (g.scene('holdUp')) lead = sim.state.entities.get(me.player?.scene?.speaker ?? -1);
+    if (g.heldUp()) lead = sim.state.entities.get(me.player?.scene?.speaker ?? -1);
   }
   check(`${where}: robbers walk up and name a price`, !!lead && Math.hypot(lead.pos.x - me.pos.x, lead.pos.y - me.pos.y) < 6 && g.heard.some((e) => e.type === 'scene' && e.kind === 'holdUp'));
   if (lead) {
@@ -112,7 +119,7 @@ function play(where: string, cells: boolean): void {
   for (let i = 0; i < 8 && !refused; i++) {
     g.clear();
     g.foe(7);
-    if (!g.scene('holdUp')) continue;
+    if (!g.heldUp()) continue;
     refused = true;
     g.answer((o) => o.action === 'farewell');
     check(`${where}: refused, they come for you`, g.step(200, {}, () => me.hp < me.maxHp || [...sim.state.entities.values()].some((e) => e.ai?.target === me.id)));

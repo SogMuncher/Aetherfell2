@@ -245,13 +245,13 @@ export type BehaviourDef =
 export interface FightStyle {
   /** Metres beyond striking distance it hangs back at while it circles and looks for an opening. */
   space: [number, number];
-  /** 0..1 how readily it steps in to strike each time it thinks (else it circles and waits). */
+  /** 0..1 how readily its next plan is to step in and strike (else to circle a while, `rules.combat.plan`). */
   press: number;
   /** 0..1 chance, each time it thinks, that it changes which way round it circles. */
   turn: number;
-  /** 0..1 chance it raises its guard against a foe winding up or swinging close by (only with a weapon in hand). */
+  /** 0..1 chance it answers a foe's blow by raising its guard (only with a weapon in hand). Settled once a blow (`rules.combat.tell.read`), not each time it thinks. */
   guard: number;
-  /** 0..1 chance it steps back out of the foe's reach while a blow is wound up or thrown, to let it miss. */
+  /** 0..1 chance, if it does not guard, that it steps back out of reach of that blow to let it miss. */
   wait: number;
   /** Radians it keeps between itself and others of its side fighting the same foe: they fan out and come from the sides. */
   flank: number;
@@ -259,6 +259,10 @@ export interface FightStyle {
   wary: number;
   /** 0..1 how readily it goes in while the foe has its back to it, whatever the foe swings at (leave out: it never notices which way a foe looks). */
   behind?: number;
+  /** Ticks from a foe's blow beginning until it has seen it and can answer. */
+  react: [number, number];
+  /** 0..1 chance that stepping in to strike it goes through with it whatever is being wound up at it. This, `press`, `guard` and `wait` are for an even fight: how bold it feels sways them (sim/ai/boldness.ts). */
+  dare: number;
   /** 0..1 chance its guard goes up toward the side a foe's wound-up blow will come from (else held straight). */
   read: number;
 }

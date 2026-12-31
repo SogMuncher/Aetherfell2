@@ -41,6 +41,8 @@ for (const cell of [false, true]) {
     for (const e of [...sim.state.entities.values()]) if (e !== me) sim.state.entities.delete(e.id);
     const h = ctx.spawn('hexer', X + 5, Y + 0.5);
     h.angle = Math.PI;
+    // One that would sooner cast than close in (each rolls its own likes).
+    if (h.ai) h.ai.likes = { ...h.ai.likes, cast: 9.9 };
     sheetOf(h).spells = spells.map((s) => ({ ...s, chance: 1 }));
     return h;
   };

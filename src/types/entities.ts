@@ -171,6 +171,12 @@ export interface AiData {
   aim?: Vec2;
   /** Ticks spent pressing on towards a goal without getting anywhere (caught on a wall corner, a low beam): past a second and a half it plans again from here. */
   stuck?: number;
+  /** How it answers the blows of its foe, settled when it saw one (tactics.ts): it reacts from tick `at` on. `side`: where it holds its guard. */
+  answer?: { how: 'guard' | 'back' | 'open'; at: number; side?: number | null };
+  /** How the last blows left it feeling, -1..1, as of tick `at` (sim/morale.ts). */
+  morale?: { v: number; at: number };
+  /** What it means to do in a fight with `foe` until tick `until` (tactics.ts): circle, `room` m beyond reach, or go in and strike; `dare`: whatever comes. `bold`: how it felt about it then (boldness.ts); `waits`: how many times in a row it chose to wait; `eyed`: it has seen an opening since. */
+  bout?: { foe: number; press: boolean; until: number; room: number; dare: boolean; bold: number; waits: number; eyed?: true };
   /** Where it stood when `stuck` started counting (how far it really moved since, not how hard it pushed). */
   held?: Vec2;
   /** A spot close by that it was held fast trying to reach (inside a wall, past a shut door): it waits near it instead of pushing at it again until tick `until`. */

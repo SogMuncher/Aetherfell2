@@ -7,6 +7,7 @@ import { destroy } from './destroy';
 import { linkedHit } from './links';
 import { hurtLimb, limbGone, limbSpot, limbStruck, knitLimbs, regrowLimbs } from '../limbs';
 import { scarred } from '../rescue';
+import { takeToHeart } from '../morale';
 import { guardMiss, parryWindow, practise, worthPractice } from './guarding';
 import { runOn } from './conduct';
 import { bodyOf, dirAngle, fillText, gearEffect, itemDef, pickRegion, rolling, rowAt, statusWeakness, takeBlows, thingDef } from '../../content';
@@ -260,6 +261,7 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
       ...(r.swing ? { dir: r.swing, angle: r.angle ?? dirAngle(r.swing), power: r.charge ?? 0, hold, killed, knock: { x: Math.cos(ka) * kf, y: Math.sin(ka) * kf } } : {}),
     });
   }
+  if (r.swing && src && src !== e) takeToHeart(ctx, src, e, parried ? 'parried' : blocked ? 'blocked' : 'clean', dmg / e.maxHp);
   if (dmg <= 0) return;
   e.hp -= dmg;
   if (e.ai?.asleep) rouse(ctx, e);
@@ -278,6 +280,9 @@ export function applyToEntity(ctx: SimContext, e: Entity, r: EffectRequest): voi
   const firm = Math.min(1, combat.poise.mass / bodyOf(ctx.content, ctx.state.tick, e).mass);
   const rock = (id: string, ticks: number): void => {
     const t = Math.round(ticks * firm);
+    // A blow already let go is seen through: only a heavy hit (a chop, a wound-up blow, a hammer) stops it.
+    const sw = e.actor?.swing;
+    if (r.swing && sw && !sw.struck && t < combat.poise.through) return;
     if (firm === 1 || t >= combat.poise.least) addStatus(ctx, e, id, t);
   };
   if (dmg >= combat.heavyHit.damage && e.actor) rock(combat.heavyHit.status, combat.heavyHit.ticks);

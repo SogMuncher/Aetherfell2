@@ -198,13 +198,19 @@ function launch(ctx: SimContext, e: Entity, angle: number, held: number, weapon:
   // A practised hand gets a blow away quicker.
   const blade = a.sheet.skills.blade.level;
   const flow = (chain > 0 ? rules.chain.windup : 1) * (1 - Math.min(rules.skill.most, (blade - 1) * rules.skill.windup));
-  const { strikeAt, recover } = blowTicks(ctx.content, hd, slow, angle, frac, flow, held);
+  let { strikeAt, recover } = blowTicks(ctx.content, hd, slow, angle, frac, flow, held);
+  const foe = e.ai?.target != null ? ctx.state.entities.get(e.ai.target) : undefined;
+  if (foe) {
+    const { tell } = rules;
+    const shown = Math.max(strikeAt, Math.round((frac > 0 ? tell.loosed : tell.quick) + strikeAt * tell.share));
+    recover += shown - strikeAt;
+    strikeAt = shown;
+  }
   const s = e.actor?.sheet;
   if (s && !e.player?.cheats?.endless) s.stamina = Math.max(0, s.stamina - sh.stamina * (1 + frac * 0.5) * (hd?.stamina ?? 1) * (ang?.stamina ?? 1) * (chain > 0 ? rules.chain.stamina : 1) * bodyTrait(ctx.content, s, 'effort') * (1 + burdenCost(ctx.content, e, ctx.content.rules.burden.swing)));
   a.charge = null;
   a.swing = { dir, angle, t: 0, strikeAt, recover, struck: false, power: frac };
   if (chain > 0) a.swing.chain = chain;
-  const foe = e.ai?.target != null ? ctx.state.entities.get(e.ai.target) : undefined;
   if (foe && weapon) a.swing.aim = aimBlow(ctx, e, foe, angle, weapon.reach * sh.reach, thingDef(ctx.content, e.def).mind?.style?.read ?? 0);
   ctx.emit({ type: 'swing', entity: e.id, dir, angle, x: e.pos.x, y: e.pos.y, power: frac });
 }
