@@ -4,6 +4,7 @@ import { CASTER_SHADER } from './gpuCasters';
 import { FAR_SHADE_SHADER } from './gpuFarShade';
 import { GPU_SPRITE_LIGHT, SPRITE_LIGHT_SHADER } from './gpuSpriteLight';
 import { CAUSTICS_SHADER, GPU_CAUSTICS } from './gpuCaustics';
+import { SQUARES_READ } from './gpuPixelGrid';
 
 
 /** The light pass's Video settings: `scale` 1/2/4 pixels per light sample, `sun` 0 off / 1 near shadows / 2 near and far, `sky` roofs block sky light, `ao` corner rays, `lights` per pixel, their shadows, reflections. */
@@ -70,16 +71,19 @@ ${SOLID_SHADER}
 ${FAR_SHADE_SHADER}
 ${SPRITE_LIGHT_SHADER}
 ${CAUSTICS_SHADER}
+${SQUARES_READ}
 out vec4 o;
 void main(){
   ivec2 px = min(ivec2(gl_FragCoord.xy) * SCALE + SCALE / 2, ivec2(uSize) - 1); // the pixel this light sample stands for
   vec4 al = texelFetch(uAlb, px, 0);
   if (al.a < 0.25) { o = vec4(0.0); return; }
-  vec4 nr = texelFetch(uNrm, px, 0); vec3 n = normalize(nr.xyz * 2.0 - 1.0); bool sprite = al.a < 0.75;
+  vec4 nr = texelFetch(uNrm, px, 0);
+  int level = squareLevel(al, nr); if (level > 0) px = squareMiddle(px, level, uNrm, nr);
+  vec3 n = normalize(nr.xyz * 2.0 - 1.0); bool sprite = al.a < 0.75;
   // A sprite with a painted facing is lit by it (gpuSpriteLight.ts); its openness rides in the albedo's kind byte.
   bool shaped = false; float open = 1.0, jit = 0.3 + fract(dot(vec2(px), vec2(0.7548777, 0.5698403)));
   if (sprite) { vec3 sn = spriteNormal(nr, shaped); if (shaped) { n = sn; open = clamp((al.a - 0.3) * 2.5, 0.0, 1.0); } }
-  bool solid = sprite && nr.g > 0.5; int self = sprite ? int(nr.r * 255.0 + 0.5) + (int(nr.g * 255.0 + 0.5) & 127) * 256 - 1 : -1; // which sprite this pixel is on: it never shades itself
+  bool solid = sprite && nr.g > 0.5; int self = sprite ? int(nr.r * 255.0 + 0.5) + (int(nr.g * 255.0 + 0.5) & 15) * 256 - 1 : -1; // which sprite this pixel is on: it never shades itself
   vec2 nd = (vec2(px) + 0.5) / uSize * 2.0 - 1.0; vec3 r = uFwd + uRight * nd.x * uTan.x + uUp * nd.y * uTan.y;
   float zn = texelFetch(uDepth, px, 0).r * 2.0 - 1.0; float zv = 2.0 * uNear * uFar / (uFar + uNear - zn * (uFar - uNear));
   vec3 p = uEye + r * zv; float dist = length(p - uEye);
@@ -175,7 +179,8 @@ void main(){
     if (net > 0.0) { float seen = netRay.w > 0.5 ? netLit : sunVis; if (seen > 0.0) L += uSun * nearW * cloud * net * seen * causticAt(p, netAt); }
   }
 #if SCALE == 1
-  o = vec4(al.rgb * L * keep, 1.0);
+  L *= al.rgb; if (level > 0) L = evenTone(L);
+  o = vec4(L * keep, 1.0);
 #else
   o = vec4(sqrt(clamp(L * 0.25, 0.0, 1.0)), 1.0); // light alone, kept fine in the dark; spread and applied per pixel
 #endif

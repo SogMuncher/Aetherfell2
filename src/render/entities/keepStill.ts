@@ -1,6 +1,7 @@
 // Keeps a thing still as you walk round it: which of its solid pixels, far picture and shadow show this frame (raycaster/stillness.ts), for tiles and placed things alike
 import { type Still, STILL, fineness, nearShare, nextSide } from '../raycaster/stillness';
 import { type ArtBank, NOT_YET } from './assembler';
+import { GRID } from '../gpu/gpuPixelGrid';
 import type { Sprite } from './sprites';
 
 /** How a still thing is seen this frame. */
@@ -36,6 +37,10 @@ export function turnedBy(yaw: number, vx: number, vy: number, turn: number, side
 export function keepStill(s: Still, bank: ArtBank, at: Seen): void {
   const off = at.d * fineness(bank.asm.ppm);
   s.near = Math.min(at.most, nearShare(off, at.crowd));
+  s.squares = !!bank.asm.def.squares;
+  // Its size follows how far off it is only once it is well past: walking to and fro never makes it flip.
+  s.heldAt = Math.min(at.d * GRID.lag, Math.max(at.d / GRID.lag, s.heldAt || at.d));
+  s.held = s.heldAt / Math.max(at.d, 0.01);
   s.turn.x = Math.cos(at.yaw);
   s.turn.y = Math.sin(at.yaw);
   // As it changes (the year thins it, a lid opens) the last ones stay until the new are made.

@@ -9,6 +9,7 @@ import { compile, loc, makeTexture } from './glUtil';
 import { TONEMAP_SHADER, TONEMAPS } from './gpuTonemap';
 import type { EyesOut } from './gpuEyes';
 import type { ScreenFeelOut } from '../screenFeel';
+import { type PixelGrid, SQUARES_READ } from './gpuPixelGrid';
 import { sendWarps, WARP_SHADER, type WarpData } from './gpuWarp';
 
 /** The scene colour target's format: half floats where the card can draw them, so light past white survives to the tonemapper. */
@@ -31,6 +32,8 @@ const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.
 const vec3 LUM = vec3(0.3, 0.59, 0.11);
 ${TONEMAP_SHADER}
 ${WARP_SHADER}
+uniform sampler2D uAlb, uNrm;
+${SQUARES_READ}
 // Frost on the view: value noise fixed to the screen, chunky at the game's pixel size.
 float fh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float fn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -94,9 +97,12 @@ void main(){
   }
   float step_ = 255.0 / (uLevels - 1.0);
   float d = (BAYER[(px.y & 3) * 4 + (px.x & 3)] / 16.0 - 0.5) * step_;
-  c = floor((c + d) / step_ + 0.5) * step_;
+  // A whole square stays one colour, and its plant's own: its brightness alone goes in steps, with no dither or grain.
+  bool square = uSquares.z > 0.0 && squareLevel(texelFetch(uAlb, px, 0), texelFetch(uNrm, px, 0)) > 0;
+  if (square) { l = dot(c, LUM) + 0.01; step_ *= 0.5; c *= max(floor(l / step_ + 0.5), 0.5) * step_ / l; }
+  else c = floor((c + d) / step_ + 0.5) * step_;
   // Film grain, after the colour steps so it never flips a pixel into the next step (that strobed the sky in rings).
-  if (uGrain > 0.0) c += (fract(sin(dot(vec2(px) + fract(uTime * 7.13) * vec2(113.0, 71.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain * 40.0;
+  if (uGrain > 0.0 && !square) c += (fract(sin(dot(vec2(px) + fract(uTime * 7.13) * vec2(113.0, 71.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain * 40.0;
   c = clamp(c, 0.0, 255.0) / 255.0;
   o = vec4(c, 1.0);
 }`;
@@ -124,6 +130,8 @@ export interface PostFx {
   vignette: number;
   grain: number;
   fringe: number;
+  /** Trees in whole squares: how many of the widest stand on top of each other down the view (0: off; gpuPixelGrid.ts). */
+  squares: number;
   grade: string;
   /** A row of TONEMAPS by name. */
   tonemap: string;
@@ -136,7 +144,7 @@ export interface PostFx {
   /** Eyes get used to light and dark (gpuEyes.ts). */
   eyes: boolean;
 }
-export const POST_FX_DEFAULT: Readonly<PostFx> = { bloom: 0.4, flare: true, vignette: 0.4, grain: 0.15, fringe: 0, grade: 'vivid', tonemap: 'off', shafts: 0.7, pixelFog: false, warp: 1, eyes: true };
+export const POST_FX_DEFAULT: Readonly<PostFx> = { bloom: 0.4, flare: true, vignette: 0.4, grain: 0.15, fringe: 0, squares: 0, grade: 'vivid', tonemap: 'off', shafts: 0.7, pixelFog: false, warp: 1, eyes: true };
 
 export interface PostParams {
   hurt: number;
@@ -257,7 +265,7 @@ export class GpuPost {
   }
 
   /** Finishes the frame onto the canvas. */
-  finish(p: PostParams, x: PostInputs): void {
+  finish(p: PostParams, x: PostInputs, grid: PixelGrid): void {
     const gl = this.gl;
     const pr = this.prog;
     const fx = p.fx;
@@ -278,6 +286,9 @@ export class GpuPost {
     tex(2, 'uDepth', this.depthTex);
     tex(3, 'uCl', x.clouds ?? this.tex);
     tex(4, 'uEyes', x.eyes?.state ?? this.tex);
+    tex(5, 'uAlb', this.alb);
+    tex(6, 'uNrm', this.nrm);
+    gl.uniform4fv(loc(gl, pr, 'uSquares'), grid.now);
     gl.uniform1f(loc(gl, pr, 'uEyesK'), x.eyes?.k ?? 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform2f(loc(gl, pr, 'uSize'), this.w, this.h);

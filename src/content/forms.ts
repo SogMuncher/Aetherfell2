@@ -75,6 +75,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
     // Round crowns: 8 sides turn smoothly enough, and keep a forest's pictures within the atlas; looked down on from all heights.
     views: 8,
     still: true,
+    squares: true,
     parts: trunk({
       radius: [0.3, 0.42],
       length: [2.0, 2.6],
@@ -105,6 +106,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
   pine: {
     wild: ['age', 'room', 'hard'],
     still: true,
+    squares: true,
     ppm: 8,
     colors: { bark: ['#4a3524', '#56402a'], needle: ['#2f5a3e', '#2a5238', '#355f44', '#2c4f3a', '#3a6046'] },
     turns: { needle: 'needle' },
@@ -130,6 +132,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
   birch: {
     wild: ['age', 'room', 'hard'],
     still: true,
+    squares: true,
     ppm: 8,
     colors: { bark: ['#ddd8cc', '#e8e4da', '#cfc9bc'], leaf: ['#7aa040', '#86a84a', '#6e9a3e', '#a8a83a'], fungus: FUNGUS },
     features: { snag: 0.2, fungus: 0.2 },
@@ -164,6 +167,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
   willow: {
     wild: ['age', 'room'],
     still: true,
+    squares: true,
     ppm: 8,
     colors: { bark: ['#5a4a36', '#4e4232'], leaf: ['#6e9a48', '#7aa452', '#648e44'], moss: MOSS },
     features: { snag: 0.2, moss: 0.5 },
@@ -190,6 +194,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
   charredTrunk: {
     wild: ['age', 'room', 'hard'],
     still: true,
+    squares: true,
     ppm: 8,
     colors: { bark: ['#2a2422', '#332a26', '#241f1e'] },
     variants: 5,
@@ -208,6 +213,7 @@ export const FORMS: Record<ArtId, ArtDef> = {
   deadTree: {
     wild: ['age', 'room'],
     still: true,
+    squares: true,
     ppm: 8,
     colors: { bark: ['#8a8278', '#7a7268', '#958c80'] },
     variants: 6,

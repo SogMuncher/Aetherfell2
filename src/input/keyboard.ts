@@ -34,7 +34,7 @@ export class Keyboard {
   }
 }
 
-const GAME_KEYS = new Set(['Space', 'Tab', 'F3', 'F5', 'F9', 'KeyQ', 'AltLeft']);
+const GAME_KEYS = new Set(['Space', 'Tab', 'F3', 'F5', 'F6', 'F7', 'F9', 'KeyQ', 'AltLeft']);
 
 /** Fields that take typed letters. A clicked slider, tick box or dropdown keeps the focus but must not swallow the game's keys. */
 const TYPED = new Set(['text', 'search', 'number', 'password', 'email', 'url', 'tel']);

@@ -209,6 +209,8 @@ export interface ArtDef {
   above?: number;
   /** Stands still as you walk round it: near the eye it is one solid set of pixels, each at its own place, not a picture (render/entities/bodyPoints.ts, raycaster/stillness.ts). */
   still?: boolean;
+  /** A still thing that, near the eye, may be drawn in whole squares of one grid on the screen, as flat pixel art (Video setting `squareTrees`, render/gpu/gpuPixelGrid.ts). */
+  squares?: boolean;
   /** Each placed one is this much bigger or smaller at most (0.15 = ±15%). */
   vary?: number;
   /** It walks: animated walk/rest/attack poses, and it faces where it goes. */

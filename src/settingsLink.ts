@@ -4,6 +4,7 @@ import type { InputSystem } from './input';
 import type { GameUI, Renderer } from './render';
 import { AdaptiveRes } from './render/adaptiveRes';
 import type { SettingsStore } from './settings';
+import { squaresLine } from './squaresLink';
 
 export class SettingsLink {
   private readonly adaptiveRes = new AdaptiveRes();
@@ -54,6 +55,7 @@ export class SettingsLink {
         eyes: settings.bool('eyesAdjust'),
         vignette: settings.num('vignette') / 100,
         grain: settings.num('filmGrain') / 100,
+        squares: settings.num('squareTrees'),
         fringe: settings.num('colourFringe') / 100,
         grade: settings.str('colourGrade'),
         tonemap: settings.str('tonemap'),
@@ -68,6 +70,7 @@ export class SettingsLink {
     input.mouse.fovDegrees = settings.num('fieldOfView');
     input.turnSpeed = settings.num('turnSpeed') / 100;
     this.ui.setDebug(settings.bool('showFps'));
+    this.ui.setNote(squaresLine(settings));
     this.ui.setScale(settings.num('uiScale') / 100);
     audio.setPresent(!settings.bool('muteInBackground') || (document.visibilityState === 'visible' && document.hasFocus()));
   }

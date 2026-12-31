@@ -43,6 +43,7 @@ export class GameUI {
   private side: HTMLElement;
   private menuEl: HTMLElement;
   private debugEl: HTMLElement;
+  private noteEl: HTMLElement;
   private downedEl: HTMLElement;
   private restEl: HTMLElement;
   private sideMode: 'journal' | null = null;
@@ -110,6 +111,7 @@ export class GameUI {
     this.bag.pointerHeld = () => this.pointerHeld;
     this.map = new MapLabels(host);
     this.debugEl = el('div', 'debug hidden', host);
+    this.noteEl = el('div', 'debug note hidden', host);
     this.downedEl = el('div', 'downed hidden', host, 'You are down…');
     this.restEl = el('div', 'resting hidden', host, '');
     this.menuEl = el('div', 'panel menu', host);
@@ -156,6 +158,12 @@ export class GameUI {
   /** Interface size: 1 = as designed. */
   setScale(s: number): void {
     setUiScale(this.root, s);
+  }
+
+  /** A lasting line at the top of the screen (empty: none). */
+  setNote(text: string): void {
+    setText(this.noteEl, text);
+    this.noteEl.classList.toggle('hidden', !text);
   }
 
   setDebug(on: boolean): void {

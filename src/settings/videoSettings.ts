@@ -1,6 +1,9 @@
 // Video settings as data: pixel size, view feel, and each part of the lighting with presets that set them all at once.
 import type { SettingDef } from './settings';
 
+/** How many of the widest squares of `squareTrees` stand on top of each other down the view. */
+export const SQUARE_SIZES = [{ value: '90', label: 'Small' }, { value: '67', label: 'Medium' }, { value: '45', label: 'Big' }, { value: '34', label: 'Huge' }] as const;
+
 export const VIDEO_SETTINGS: readonly SettingDef[] = [
   {
     id: 'resolution',
@@ -57,6 +60,15 @@ export const VIDEO_SETTINGS: readonly SettingDef[] = [
       { value: '48', label: 'Rich' },
       { value: '256', label: 'Smooth' },
     ],
+  },
+  {
+    id: 'squareTrees',
+    group: 'Video', section: 'Screen',
+    label: 'Trees in whole squares (test)',
+    help: 'Near trees are drawn as flat pixel art on one grid, whatever side you see. F6 turns it on and off, F7 changes the size.',
+    kind: 'choice',
+    value: '0',
+    options: [{ value: '0', label: 'Off' }, ...SQUARE_SIZES],
   },
   { id: 'screenShake', group: 'Video', section: 'Motion', label: 'Screen shake', help: 'The view jolts when you are hit or land hard.', kind: 'toggle', value: true },
   { id: 'headBob', group: 'Video', section: 'Motion', label: 'Head bob', help: 'The view bobs a little as you walk.', kind: 'toggle', value: true },

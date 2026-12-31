@@ -5,6 +5,7 @@
  * (region, shade) codes; each individual's colours are one row of a small palette texture, so a forest of differently
  * coloured trees shares a handful of pictures instead of filling the atlas.
  */
+import type { PixelGrid } from './gpuPixelGrid';
 import type { Billboard } from '../entities/spriteRenderer';
 import type { Sprite } from '../entities/sprites';
 import type { Env } from '../lighting';
@@ -268,7 +269,7 @@ export class GpuSprites {
   }
 
   /** Writes this frame's cards, and draws those near ones that are solid sets of pixels: before the land, so none of it is painted behind them. */
-  drawSolid(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, list: readonly Billboard[], sway: WindSway, drawn: Drawn, give: GpuGive): void {
+  drawSolid(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, list: readonly Billboard[], sway: WindSway, drawn: Drawn, give: GpuGive, grid: PixelGrid): void {
     const gl = this.gl;
     const n = Math.min(GPU_SPRITES.max, list.length);
     // Palette rows only start over between frames, and there are more rows than one frame can use.
@@ -293,7 +294,7 @@ export class GpuSprites {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.pal);
     gl.activeTexture(gl.TEXTURE0);
-    this.points.draw(vp, cam, eye, env, sway, drawn, give);
+    this.points.draw(vp, cam, eye, env, sway, drawn, give, grid);
     this.before = drawn;
   }
 
