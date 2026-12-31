@@ -1,9 +1,23 @@
 // Wind on plants and grass for the GPU: the frame's lean and grass-wave uniforms, and the GLSL that bends billboards and lightens grass
 import type { Vec2 } from '../../types';
-import { SWAY } from '../../content/sway';
+import { GIVE, SWAY } from '../../content/sway';
 import { SURFACE_FOG } from '../../content/surfaceFog';
 
 const f = (n: number): string => n.toFixed(4);
+
+/**
+ * Vertex GLSL: `windAt(q, high, far)`: the lean (share of a full wind's) the air round the eye gives a plant `q` m from the field's corner
+ * (`high` 0.5: a tall one, 0: a small one; GpuGive's springs), and `far` where that field ends. `uLeanW`: what added to a place gives `q`; z: 0 while no air moves.
+ */
+export const LEAN_VERTEX = `
+uniform sampler2D uLean; uniform vec3 uLeanW;
+vec2 windAt(vec2 q, float high, vec2 far){
+  if (uLeanW.z <= 0.0) return far;
+  vec2 d = abs(q - ${f(GIVE.span / 2)});
+  float past = smoothstep(${f(SWAY.near[0])}, ${f(SWAY.near[1])}, max(d.x, d.y));
+  if (past >= 1.0) return far;
+  return mix(textureLod(uLean, vec2(q.x / ${f(GIVE.span * 2)} + high, q.y / ${f(GIVE.span)}), 0.0).xy, far, past);
+}`;
 
 /** A billboard's flip and sway share one float: the sign flips it, the size past 1 is its sway (gpuSprites, gpuCasters). */
 export function packFlip(flip: boolean, sway: number): number {
@@ -42,7 +56,7 @@ const noise = (x: number, y: number): number => {
   (u *= u * (3 - 2 * u)), (v *= v * (3 - 2 * v));
   return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v;
 };
-/** `grassGust` (below) on this side: the same gust that lays the grass over at (x, y) shakes the boughs above it. */
+/** `grassGust` (below) on this side: the same gust that lays the grass over at (x, y) bends the plants on it. */
 export function gustAt(wave: Float32Array, x: number, y: number): number {
   const [dx, dy, k, run] = wave as unknown as [number, number, number, number];
   if (k <= 0) return 0;
@@ -57,26 +71,14 @@ export function gustAt(wave: Float32Array, x: number, y: number): number {
   return (t * t * (3 - 2 * t) - 0.3) * k;
 }
 
-/** Vertex GLSL: `swayed(p, foot, sway, height, up)` bends a picture's corner `p` (`up` 0 at its foot, 1 at its top). */
-export const SWAY_VERTEX = `
-uniform vec4 uSway;
-vec3 swayed(vec3 p, vec3 foot, float sw, float h, float up){
-  if (sw <= 0.0) return p;
-  float ph = foot.x * 0.37 + foot.y * 0.61;
-  float t = uSway.z * mix(${f(SWAY.beat[1])}, ${f(SWAY.beat[0])}, clamp(h / ${f(SWAY.tall)}, 0.0, 1.0)) * 6.2832 + ph;
-  vec2 lean = uSway.xy * (0.7 + 0.3 * sin(t)) + vec2(sin(t * 1.31), cos(t * 0.87 + ph)) * (${f(SWAY.still)} + length(uSway.xy) * ${f(SWAY.flutter)});
-  return p + vec3(lean * sw * h * up * up, 0.0);
-}`;
-
-/** The same lean (m, at its top) as `swayed` gives a thing of `height` m standing at (x, y), for one that bends as a whole. */
-export function swayOf(wind: Float32Array, x: number, y: number, sway: number, height: number): [number, number] {
-  if (sway <= 0) return [0, 0];
+/** The wind (share of a full one) on a plant of `height` m at (x, y) past the air field round the eye: the gusts that roll over the grass there, and a slow breath. `farWind` in GLSL below is the same. */
+export function farWind(sway: WindSway, x: number, y: number, height: number): [number, number] {
+  const [dx, dy, k] = sway.wave as unknown as [number, number, number];
   const ph = x * 0.37 + y * 0.61;
-  const [wx, wy, time] = wind as unknown as [number, number, number];
-  const t = time * (SWAY.beat[1] + (SWAY.beat[0] - SWAY.beat[1]) * Math.min(1, height / SWAY.tall)) * 6.2832 + ph;
-  const own = SWAY.still + Math.hypot(wx, wy) * SWAY.flutter;
-  const k = 0.7 + 0.3 * Math.sin(t);
-  return [(wx * k + Math.sin(t * 1.31) * own) * sway * height, (wy * k + Math.cos(t * 0.87 + ph) * own) * sway * height];
+  const t = (sway.lean[2] as number) * (SWAY.beat[1] + (SWAY.beat[0] - SWAY.beat[1]) * Math.min(1, height / SWAY.tall)) * 6.2832 + ph;
+  const own = SWAY.still + k * SWAY.flutter;
+  const blow = k * 0.7 + gustAt(sway.wave, x, y);
+  return [dx * blow + Math.sin(t * 1.31) * own, dy * blow + Math.cos(t * 0.87 + ph) * own];
 }
 
 /** GLSL: the soft noise gusts are made of. */
@@ -94,14 +96,9 @@ float windNoise(vec2 q){
   return mix(mix(windHash(c), windHash(c + ivec2(1, 0)), f.x), mix(windHash(c + ivec2(0, 1)), windHash(c + ivec2(1, 1)), f.x), f.y);
 }`;
 
-/**
- * Fragment GLSL: `grassWave(p)`, the lightening (or slight darkening) of wavy ground at world spot p. Near the eye blades
- * lie over with the surface fog's own air (gpuSurfaceFog `bindAir`: its eddies, wind, and every body, swing and spell
- * that pushes it); past that field, gust patches of noise rolling downwind stand in for it.
- */
-export const SWAY_GROUND = `
+/** GLSL: `grassGust(p)`, how much harder (or softer) than the mean it blows at world spot p, in patches rolling downwind. */
+const GUST = `
 uniform vec4 uWave;
-uniform sampler2D uAir; uniform vec4 uAirW; // the air field's corner (m), z: 1 while it runs
 ${WIND_NOISE}
 float grassGust(vec2 p){
   if (uWave.z <= 0.0) return 0.0;
@@ -111,7 +108,31 @@ float grassGust(vec2 p){
   float r = uWave.w / ${f(SWAY.wave.length)};
   float n = 0.55 * windNoise(q - vec2(r, 0.0)) + 0.3 * windNoise(q * 2.3 + vec2(-2.0 * r, 17.0)) + 0.15 * windNoise(q * 4.7 + vec2(-5.0 * r, 41.0));
   return (smoothstep(0.42, 0.8, n) - 0.3) * uWave.z;
+}`;
+
+/** Vertex GLSL: `swayed(p, foot, sway, height, up)` bends a picture's corner `p` (`up` 0 at its foot, 1 at its top). */
+export const SWAY_VERTEX = `
+uniform vec4 uSway;
+${GUST}${LEAN_VERTEX}
+vec2 farWind(vec2 foot, float h){
+  float ph = foot.x * 0.37 + foot.y * 0.61, k = uWave.z, own = ${f(SWAY.still)} + k * ${f(SWAY.flutter)};
+  float t = uSway.z * mix(${f(SWAY.beat[1])}, ${f(SWAY.beat[0])}, clamp(h / ${f(SWAY.tall)}, 0.0, 1.0)) * 6.2832 + ph;
+  return uWave.xy * (k * 0.7 + grassGust(foot)) + vec2(sin(t * 1.31), cos(t * 0.87 + ph)) * own;
 }
+vec3 swayed(vec3 p, vec3 foot, float sw, float h, float up){
+  if (sw <= 0.0 || up <= 0.0) return p;
+  vec2 lean = windAt(foot.xy + uLeanW.xy, h > ${f(SWAY.high)} ? 0.5 : 0.0, farWind(foot.xy, h));
+  return p + vec3(lean * sw * h * up * up, 0.0);
+}`;
+
+/**
+ * Fragment GLSL: `grassWave(p)`, the lightening (or slight darkening) of wavy ground at world spot p. Near the eye blades
+ * lie over with the surface fog's own air (gpuSurfaceFog `bindAir`: its eddies, wind, and every body, swing and spell
+ * that pushes it); past that field, gust patches of noise rolling downwind stand in for it.
+ */
+export const SWAY_GROUND = `
+uniform sampler2D uAir; uniform vec4 uAirW; // the air field's corner (m), z: 1 while it runs
+${GUST}
 float grassWave(vec2 p){
   float far = grassGust(p);
   if (uAirW.z <= 0.0) return far * ${f(SWAY.wave.gain)};

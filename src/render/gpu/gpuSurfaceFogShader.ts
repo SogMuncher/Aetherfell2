@@ -57,17 +57,19 @@ void main(){
   o = vec4(wall ? 1.0 : 0.4 * bank, a, clamp(sl, -1.0, 1.0) * 0.5 + 0.5);
 }`;
 
-const READ = `
+/** `beyond`: how the air moves past the field and in cells new to it. */
+const readOf = (beyond: string): string => `
 uniform sampler2D uVel, uWalls; uniform vec2 uShift;
 bool inField(vec2 c){ return c.x >= 0.0 && c.y >= 0.0 && c.x < N && c.y < N; }
-// Old fields are read where this cell was before the field moved (uShift cells); new cells start still.
-vec2 velAt(vec2 c){ return inField(c) ? texture(uVel, c / N).xy : vec2(0.0); }
+// Old fields are read where this cell was before the field moved (uShift cells).
+vec2 velAt(vec2 c){ return inField(c) ? texture(uVel, c / N).xy : ${beyond}; }
 bool wallAt(vec2 c){ return inField(c) && texelFetch(uWalls, ivec2(c), 0).r > 0.5; }
 // Fog is heavier than air: it slides down the ground's slope (walls' b, a) on its own.
 vec2 driftAt(ivec2 c){ c = clamp(c, ivec2(0), ivec2(int(N) - 1)); return -(texelFetch(uWalls, c, 0).ba * 2.0 - 1.0) * ${f1(F.downhill)}; }
 // 1 when no wall stands between cell c and a stir at s (cells): a blast behind a wall leaves this side be.
 float openTo(vec2 c, vec2 s){ vec2 d = s - c; float n = min(ceil(length(d) * CELL * 2.0), 16.0);
   for (float i = 1.0; i < 16.0; i++){ if (i >= n) break; if (wallAt(c + d * (i / n))) return 0.0; } return 1.0; }`;
+const READ = readOf('vec2(0.0)');
 
 // The swirl pattern (dye) the air carries: it winds into spirals round eddies and slowly returns to this world-fixed pattern.
 const DYE = `
@@ -102,11 +104,13 @@ vec2 v(ivec2 c){ return texelFetch(uVel, clamp(c, ivec2(0), ivec2(int(N) - 1)), 
 void main(){ ivec2 c = ivec2(gl_FragCoord.xy); o = vec4(0.5 * ((v(c + ivec2(1, 0)).y - v(c - ivec2(1, 0)).y) - (v(c + ivec2(0, 1)).x - v(c - ivec2(0, 1)).x)), 0.0, 0.0, 1.0); }`;
 
 export const VEL_FS = `${HEAD}
-${READ}
+// The wind blows in from outside: were that air still, the field would only ever feel a quarter of it.
+uniform vec2 uWind;
+${readOf('uWind')}
 ${STIRS}
-uniform sampler2D uCurl; uniform float uDt, uSettle, uSwirl, uTime; uniform vec2 uWind, uOrg;
+uniform sampler2D uCurl; uniform float uDt, uSettle, uSwirl, uTime; uniform vec2 uOrg;
 float curlAt(vec2 c){ return inField(c) ? texelFetch(uCurl, ivec2(c), 0).r : 0.0; }
-vec2 vt(vec2 i){ return inField(i) ? texelFetch(uVel, ivec2(i), 0).xy : vec2(0.0); }
+vec2 vt(vec2 i){ return inField(i) ? texelFetch(uVel, ivec2(i), 0).xy : uWind; }
 vec4 cr(float t){ float t2 = t * t, t3 = t2 * t; return 0.5 * vec4(-t3 + 2.0 * t2 - t, 3.0 * t3 - 5.0 * t2 + 2.0, -3.0 * t3 + 4.0 * t2 + t, t3 - t2); }
 // Catmull-Rom back trace kept within its four middle cells: a bilinear one blurs every swirl away within a second or two.
 vec2 velCubic(vec2 p){
@@ -201,7 +205,9 @@ void main(){
   vec2 c = gl_FragCoord.xy; vec4 w = texelFetch(uWalls, ivec2(c), 0);
   if (w.r > 0.5) { o = vec4(0.0); return; }
   vec2 b = c + uShift - (texture(uVel, c / N).xy + driftAt(ivec2(c))) * uDt / CELL;
-  o = vec4(inField(b) ? texture(uDen, b / N).rg : vec2(w.g, dyeAt(c)), 0.0, 1.0);
+  // What blows in is what blew out across the field: banks already drawn together, not thin fog that thickens only on its way over.
+  bool kept = inField(b) || (w.g > 0.002 && max(abs(b.x), abs(b.y)) < 2.0 * N);
+  o = vec4(kept ? texture(uDen, inField(b) ? b / N : fract(b / N)).rg : vec2(w.g, dyeAt(c)), 0.0, 1.0);
 }`;
 
 /** Texels across the coarse map of how much fog lies round each spot, each over the 8 m round it. */

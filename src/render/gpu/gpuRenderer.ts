@@ -367,7 +367,7 @@ export class GpuRenderer {
     const fog = this.surfaceFog.grown(f.time) > 0;
     if (fog) this.surfaceFog.pass.step(f.time, f.realm, f.env, f.weather, f.eye, this.solid, this.clouds, f.fogStirs, f.tiles);
     if (this.waterField.grown(f.time) > 0) this.waterField.pass.step(f.time, f.realm, f.eye, f.tiles, f.ripples.waders, f.ripples.drops, f.ripples.field);
-    if (this.give.grown(f.time) > 0) this.give.pass.step(f.time, f.realm, f.eye, f.tiles, f.fogStirs.gusts, f.bodies ?? NONE_NEAR);
+    if (this.give.grown(f.time) > 0) this.give.pass.step(f.time, f.realm, f.eye, f.tiles, f.fogStirs.gusts, f.bodies ?? NONE_NEAR, this.surfaceFog.pass);
     if (this.pause(3)) return;
     this.sky.paint();
     this.post.begin(w, h);
@@ -390,7 +390,7 @@ export class GpuRenderer {
     if (this.hullWater.grown(f.time) > 0) this.hullWater.pass.draw(vp, f.eye, f.env, f.time, f.ripples);
     this.farBuildings.draw(vp, cam, f.eye, f.env, f.volume, f.hearts?.spent ?? NONE);
     this.hiz.capture(this.post.depthTexture, w, h, vp, f.eye, NEAR, FAR, this.post.sceneTarget);
-    this.sprites.draw(vp, cam, f.eye, f.env, this.sway);
+    this.sprites.draw(vp, cam, f.eye, f.env, this.sway, this.give.pass);
     this.motes.drawLit(vp, cam, f.env, h, f.motes);
     this.post.surfaces(false);
     if (this.pause(7)) return;

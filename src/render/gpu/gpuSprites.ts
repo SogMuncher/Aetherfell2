@@ -48,7 +48,7 @@ interface Band {
   held: { s: Sprite; coded: boolean; slot: Slot }[];
 }
 
-const UNIFORMS = ['uAtlas', 'uPal', 'uShape', 'uVP', 'uRight', 'uEye', 'uFog', 'uFogDist', 'uSway', 'uCover'] as const;
+const UNIFORMS = ['uAtlas', 'uPal', 'uShape', 'uVP', 'uRight', 'uEye', 'uFog', 'uFogDist', 'uSway', 'uWave', 'uLean', 'uLeanW', 'uCover'] as const;
 
 export class GpuSprites {
   private readonly prog: WebGLProgram;
@@ -298,7 +298,7 @@ export class GpuSprites {
   }
 
   /** The cards themselves, after `drawSolid`. */
-  draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, sway: WindSway): void {
+  draw(vp: Float32Array, cam: CamBasis, eye: { x: number; y: number; z: number }, env: Env, sway: WindSway, give: GpuGive): void {
     const gl = this.gl;
     const count = this.drawn;
     if (count === 0) return;
@@ -326,6 +326,8 @@ export class GpuSprites {
     gl.uniform3f(u.uRight, -cam.fwd[1] / fl, cam.fwd[0] / fl, 0);
     gl.uniform3f(u.uEye, eye.x, eye.y, eye.z);
     gl.uniform4fv(u.uSway, sway.lean);
+    gl.uniform4fv(u.uWave, sway.wave);
+    give.bindLean(u.uLean, u.uLeanW, 4, 0, 0);
     gl.uniform3f(u.uFog, env.fog[0] / 255, env.fog[1] / 255, env.fog[2] / 255);
     gl.uniform1f(u.uFogDist, env.fogDist);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
