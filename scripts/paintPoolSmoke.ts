@@ -94,5 +94,31 @@ bench.work('paint');
 pool.pump(0);
 check('and one that comes late changes nothing', deer.sprite('idle', 0, 4) === painted);
 
+// A wood you walk into: far more pictures than the cores can paint in time.
+const tree = bankOf('oak', true);
+const clock = performance.now.bind(performance);
+tree.sprite('idle', 0, 1);
+performance.now = () => clock() + 60000;
+artPaintBudget(1e9);
+check('a late tree is never painted here, which would stop every frame of a wood', tree.sprite('idle', 0, 1) === NOT_YET && tree.stoodIn);
+performance.now = clock;
+artPaintBudget(1e9);
+const gone = pool as unknown as { waiting: Map<string, unknown> };
+for (let side = 2; side < 8; side++) tree.sprite('idle', 0, side);
+const queued = gone.waiting.size;
+tree.leave();
+check('what waits to be painted of a tree left behind is let go', queued > 0 && gone.waiting.size === 0, `${queued} -> ${gone.waiting.size}`);
+
+const two = [new Bench(), new Bench()];
+let hired = 0;
+const pair = new JobPool(() => two[hired++] as unknown as Worker, 2);
+artPaintOn(pair);
+const wood = Array.from({ length: 6 }, (_, i) => new ArtBank(assemble('birch', FORMS.birch ?? CONTENT.art.birch!, i), 1, undefined, true, true, true));
+for (let side = 0; side < 6; side++) for (const t of wood) t.sprite('idle', 0, side);
+for (let i = 0; i < 40; i++) for (const b of two) b.work('paint');
+pair.pump(0);
+const shapes = two.reduce((n, b) => n + b.sent, 0);
+check('all pictures of one tree are painted on the core that has worked out its shape', shapes <= wood.length + 2 && wood.every((t) => t.sprite('idle', 0, 5) !== NOT_YET && !t.stoodIn), `${shapes} shapes worked out for ${wood.length} trees`);
+
 console.log(failures() === 0 ? 'paint pool checks passed' : `${failures()} paint pool checks FAILED`);
 if (failures() > 0) throw new Error('paint pool checks failed');

@@ -1,5 +1,6 @@
 import type { RulesDef } from '../types';
 import { FISHING } from './fish';
+import { FRAME } from './frame';
 import { TEMPER } from './temper';
 
 /**
@@ -196,7 +197,7 @@ export const RULES: RulesDef = {
   people: { spread: 0.2, hurt: 0.35, saved: 0.25, fed: 0.3, witness: 16, remember: 12 },
   rout: { hurt: 0.5, clear: 10, away: 300, shake: 45, sight: 130, rest: 120 },
   gather: { toolStrike: 3, toolWear: 0.15, without: 0.34, perLevel: 0.08, xp: 4, grade: 0.15 },
-  carry: { base: 30, perMight: 4, perLabour: 3, perBuild: 1.2, xp: 0.06 },
+  carry: { base: 30, perMight: 4, perLabour: 3, xp: 0.06 },
   ice: { bears: 900, groans: 0.4, wears: 12, every: 6, low: 0.6, takes: 0.7, trust: 200 },
   footing: { firm: 0.25, grip: 1.9, mud: 0.6, wade: 0.45 },
   crouch: { height: 0.62 },
@@ -208,7 +209,8 @@ export const RULES: RulesDef = {
   wind: { status: 'winded', from: 0.15, until: 0.45 },
   burden: { pace: 0.5, swim: 2, rest: 0.8, swing: 0.4, most: 0.6 },
   conduct: { shock: { reach: 4, keep: 0.6, jumps: 3, look: 'lightning' } },
-  pace: { aged: 0.72, swim: 0.5, guard: 0.5, over: 0.55, held: 0.25, athletics: 0.03, build: 0.45, crouch: 0.45, channel: 0.6, draw: 0.8 },
+  pace: { aged: 0.72, swim: 0.5, guard: 0.5, over: 0.55, held: 0.25, athletics: 0.03, crouch: 0.45, channel: 0.6, draw: 0.8 },
+  frame: FRAME,
   temper: TEMPER,
   senses: {
     voice: { calls: ['Over here!', 'Psst! This way!', 'Hey! You there!', 'Help! Somebody!', 'Look what I found!', 'Come and see this!', 'Who left this here?'], again: 3 },

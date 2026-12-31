@@ -14,7 +14,7 @@ export class Flame {
   power = 1;
   /** Fed harder for a moment (something thrown on, a blow of air). */
   fed = 0;
-  constructor(readonly x: number, readonly h: number, readonly z: number, readonly wide: number, private readonly bright = 1) {}
+  constructor(public x: number, readonly h: number, readonly z: number, readonly wide: number, private readonly bright = 1) {}
 
   step(dt: number, wind: number): void {
     this.fed *= Math.exp(-dt * 3);
@@ -39,7 +39,7 @@ export class Flame {
   lamp(): Lamp {
     const F = ROAD.fire;
     const k = F.strong * this.bright * Math.sqrt(this.wide * 2) * this.power;
-    return { x: this.x, h: this.h + this.wide * 0.9, z: this.z, rgb: [F.colour[0] * k, F.colour[1] * k, F.colour[2] * k], reach: F.reach * Math.sqrt(this.wide * 2) * (0.9 + this.power * 0.1) };
+    return { x: this.x, h: this.h + this.wide * 0.9, z: this.z, rgb: [F.colour[0] * k, F.colour[1] * k, F.colour[2] * k], reach: F.reach * Math.max(0.85, Math.sqrt(this.wide * 2)) * (0.9 + this.power * 0.1) };
   }
 
   draw(p: Picture): void {

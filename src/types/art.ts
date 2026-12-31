@@ -17,6 +17,7 @@
  */
 import type { DamageKind } from './effects';
 import type { SwingDir } from './input';
+import type { BodyForm } from './player';
 import type { DeliveryType } from './defs/magic';
 
 export type ArtId = string;
@@ -319,6 +320,8 @@ export interface DressDef {
   without?: readonly string[];
   /** Stretched along [forward, up, side] (a long spear, a heavy axe head). Default [1, 1, 1]. */
   stretch?: Vec3;
+  /** A body of flesh: `stretch` thickens trunk and limbs (the head hardly), each part by its own share of this too (artForm.ts). */
+  form?: BodyForm;
   /** The texture of every part in these colour slots: an armour shell is cloth, leather or metal by its material. */
   surfaces?: Readonly<Record<string, Surface>>;
 }

@@ -156,7 +156,7 @@ export function lookDress(look: BodyLook | undefined, dress: DressDef | undefine
   const colors: Record<string, readonly string[]> = { ...dress?.colors };
   for (const [slot, c] of Object.entries(look.colors)) colors[slot] = [c];
   const off = [...CONTENT.making.features, ...Object.keys(CONTENT.making.styles)].filter((f) => !look.features.includes(f));
-  return { ...dress, colors, features: [...(dress?.features ?? []), ...look.features], without: [...(dress?.without ?? []), ...off], stretch: [look.wide, look.tall, look.wide] };
+  return { ...dress, colors, features: [...(dress?.features ?? []), ...look.features], without: [...(dress?.without ?? []), ...off], stretch: [look.wide, look.tall, look.wide], form: CONTENT.rules.frame.builds[look.shape]?.form ?? {} };
 }
 
 /** How far past the halfway line between two sides (in sides) the view must go before the picture turns, so it never flickers there. */
@@ -274,7 +274,7 @@ export class ArtSprites {
         def: outfit?.def ?? bare,
         outfitId: outfit?.id,
         dress: storied(lookDress(look, outfit?.hides.length ? { ...role, without: [...(role?.without ?? []), ...outfit.hides] } : role), story),
-        lookKey: (look ? `${look.tall},${look.wide},${Object.values(look.colors).join('')},${look.features.join()}` : folkKey(e)) + story.key,
+        lookKey: (look ? `${look.shape},${look.tall},${look.wide},${Object.values(look.colors).join('')},${look.features.join()}` : folkKey(e)) + story.key,
       };
       this.dressedNow.set(e.id, dn);
     }

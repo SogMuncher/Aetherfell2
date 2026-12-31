@@ -60,7 +60,7 @@ export function warnSounds(a: GameAudio, ev: SimEvent, state: SimState, localId:
       const sw = ent?.actor?.swing;
       const lands = sw ? Math.max(0, (sw.strikeAt - sw.t) / TICK_RATE) : 0;
       // A wound-up blow is a deeper, louder whoosh, and it goes by as the blow does.
-      swing(e, out, t, { reach: (w?.reach ?? 1.4) * (1 + ev.power * 0.5), speed: (w?.speed ?? 1) * (1 - ev.power * 0.35), level: (mine ? 0.15 : 0.1) * (1 + ev.power * 0.8) * m.k, lands, ...edgeOf(ent) });
+      swing(e, out, t, { reach: (w?.reach ?? 1.4) * (1 + ev.power * 0.5), speed: (1 / Math.max(0.5, w?.speed ?? 1)) * (1 - ev.power * 0.35), level: (mine ? 0.15 : 0.1) * (1 + ev.power * 0.8) * m.k, lands, ...edgeOf(ent) });
       if (mine || !ent) {
         if (Math.random() < 0.35 + ev.power * 0.5) a.say(ent, 'attack', 0.5 * (0.7 + ev.power * 0.5), 30);
         return true;

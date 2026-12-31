@@ -2,7 +2,7 @@
 import { giftOf, heartActs } from '../hearts';
 import type { Entity, ReadonlyTiles, ReadonlyVolume, SimContext, SimSystem, StuckState, ThingDef, TileInfo } from '../../types';
 import { lyingOf } from '../rest';
-import { bodyHeight, bodyOf, itemDef, motionOf, rolling, thingDef } from '../../content';
+import { bodyHeight, bodyOf, bodyTrait, itemDef, motionOf, rolling, thingDef } from '../../content';
 import { impacts, shotMagic } from './impacts';
 import { separateBodies } from './separate';
 import { drift, stirWater } from '../splash';
@@ -279,7 +279,7 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
   const thrower = e.thrownBy;
   const speed0 = Math.hypot(e.vel.x, e.vel.y, e.vz);
   let struck = false;
-  const h = bodyHeight(ctx.content, ctx.state.tick, e, d);
+  const h = e.player ? Math.min(ctx.content.rules.frame.stoop, bodyHeight(ctx.content, ctx.state.tick, e, d)) : bodyHeight(ctx.content, ctx.state.tick, e, d);
   const { radius } = bodyOf(ctx.content, ctx.state.tick, e, d);
 
   // A walker caught inside something of the 3D layer (raised round them, or put down inside a floor) climbs out on top; on a craft whose mast or rail swung into them, they are put beside it.
@@ -367,7 +367,7 @@ function move(ctx: SimContext, e: Entity, d: ThingDef, dt: number): boolean {
       if (fall && -e.vz > fall.safe && !plunge(tiles, e, floor)) {
         const light = giftOf(ctx, e, 'leap');
         if (light) heartActs(ctx, light.of, { x: e.pos.x, y: e.pos.y, z: floor }, e.id);
-        else hurt(ctx, e.id, e.id, Math.round((-e.vz - fall.safe) * fall.share * e.maxHp), 'fall');
+        else hurt(ctx, e.id, e.id, Math.round((-e.vz - fall.safe) * fall.share * e.maxHp * bodyTrait(ctx.content, e.actor?.sheet, 'fall')), 'fall');
       }
     }
     if (e.vz < -3 && e.thrownBy !== null) struck = true;

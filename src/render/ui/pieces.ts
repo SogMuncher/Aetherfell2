@@ -12,7 +12,8 @@ const SELECTOR: Readonly<Record<UiPieceId, string>> = {
   belt: '.belt',
   shelf: '.shelf',
   button: 'button',
-  pressed: 'button.on, button:active:not([disabled])',
+  // (What is pressed on the making road is a picture of its own.)
+  pressed: 'button.on:not(.bare), button:active:not([disabled]):not(.bare)',
   slot: '.slot',
   plate: '.plate',
   band: '.band, .panel:not(.page):not(.book) > h2, .panel:not(.page):not(.book) > .grip > h2',
