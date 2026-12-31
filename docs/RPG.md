@@ -72,6 +72,7 @@
   `lure` goes round an armed trap (`contact` thing) and waits beyond it so the foe walks over it. Check: `wilesSmoke`.
   `paths.ts`: A* over 1 m cells (tiles, 3D walls, floors within a step, doors count as open), straightened; `goVia` walks it
   (`ai.path`/`ai.aim`), opening shut doors ahead. Long ways come back partial and are searched again from nearer.
+  Fires (`ai/heat.ts`: things that light and hurt by touch, ground and floors alight) are gone round by the search and by every step (`steer`); one in a passage too narrow is dared, flames underfoot never; a body in a fire's touch steps out. Check `heatSmoke`.
   Fine treads in a cell (doorsteps) are climbed one by one. Brains with `doors` open doors in any walk and shut them
   behind (`ai.shut`); kept (watch) doors are left to the watch.
   Townsfolk routines: `RoleDef.routine` (else `rules.routine`) lists place words per day part + `rain`; `hauntNow`
