@@ -16,7 +16,7 @@ export class Ahead {
   private readonly set: { e: Entity; x: number; y: number; z: number }[] = [];
 
   /** `open` starts the step (who came and went, where everyone is); `early` are the systems before the thinking (one may hand its work out in pieces). */
-  constructor(private readonly ctx: SimContext, private readonly tiles: WorldTiles, private readonly open: () => void, private readonly early: readonly ((ctx: SimContext) => Generator<void> | void)[]) {}
+  constructor(private readonly ctx: SimContext, private readonly tiles: WorldTiles, private readonly open: () => void, private early: readonly ((ctx: SimContext) => Generator<void> | void)[]) {}
 
   /** Works on it while `more` says so (left out: to the end). True once there is nothing left to do before the step. */
   run(more?: () => boolean): boolean {
