@@ -41,8 +41,8 @@ export interface Sheet {
   /** Spells a brain picks from to prepare (when and how readily); players prepare theirs in the runebook. */
   spells?: SpellHabit[];
   stats: Stats;
-  /** How broad the body is (1 = middling; travellers, as they were made): a broad one carries more and walks slower. */
-  build?: number;
+  /** A traveller's size (1 = middling) and build (a row of `rules.frame.builds`), as they were made: what they are worth is `bodyTrait` (content/frame.ts). */
+  frame?: { tall: number; wide: number; build: number };
   skills: Record<SkillId, Skill>;
   /** How pressing each need is (0..1, content/needs.ts); travellers have some only while the world's needs switch is on. */
   needs?: Record<string, number>;
@@ -176,7 +176,7 @@ export interface PlayerData {
   rivals?: Record<number, RivalNote>;
 }
 
-/** A chosen body: which shape of the recipe, stretched taller/wider, exact colours per region, features on. */
+/** A chosen body: which build (`rules.frame.builds`), stretched taller/wider, exact colours per region, features on. */
 export interface BodyLook {
   shape: number;
   tall: number;
@@ -190,6 +190,7 @@ export interface Making {
   /** Where they come from: a row of `MakingRules.origins`. */
   origin?: string;
   skills: SkillId[];
+  /** '' = none: they set out with bare hands, or in what they stand in. */
   weapon: string;
   armour: string;
   look: BodyLook;
@@ -215,12 +216,32 @@ export interface MakingRules {
   armours: Readonly<Record<string, { name: string; worn: readonly string[] }>>;
   /** Worn whatever the class (the glider). */
   wornToo: readonly string[];
-  tall: readonly number[];
-  wide: readonly number[];
+  /** Least and most height and weight, against the middling body. */
+  tall: readonly [number, number];
+  wide: readonly [number, number];
   /** Colour regions of the traveller's look and the choices for each. */
   colors: Readonly<Record<string, readonly string[]>>;
   /** Features that can be switched on or off. */
   features: readonly string[];
   /** Styles to choose from, by group (hair, beard): kept in the look's features as `<group>.<style>`. A group the body need not have can also be none. */
   styles: Readonly<Record<string, readonly string[]>>;
+}
+
+/** What a body's size, build and Grace change (content/frame.ts). */
+export type BodyTrait = 'life' | 'carry' | 'reach' | 'pace' | 'swing' | 'effort' | 'hunger' | 'noise' | 'fall';
+
+/** How thick each part of a body is against the figure's own (1 = as drawn); what is left out is 1. */
+export type BodyForm = Readonly<Partial<Record<'shoulders' | 'chest' | 'belly' | 'hips' | 'arms' | 'legs', number>>>;
+
+export interface FrameRules {
+  /** The tallest walk under a lintel with their head bent: no body needs more room (m) than this. */
+  stoop: number;
+  /** A trait never leaves this range, whatever adds up. */
+  range: readonly [number, number];
+  /** The middling Grace. */
+  grace: number;
+  /** `better`: whether more of it is good (1) or bad (-1) for whoever has it. */
+  traits: Readonly<Record<BodyTrait, { name: string; better: 1 | -1; /** Told the other way round: less time is more speed. */ inverse?: boolean; tall?: number; wide?: number; grace?: number }>>;
+  /** The builds a traveller may have (`BodyLook.shape` picks one): how they look, and what they add to each trait. */
+  builds: readonly { name: string; about: string; form: BodyForm; traits: Readonly<Partial<Record<BodyTrait, number>>> }[];
 }

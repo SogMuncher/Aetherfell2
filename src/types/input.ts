@@ -213,4 +213,14 @@ export interface RuneDrawView {
  * What your own hands do in the windows, as it is heard: a thing set down or drawn out from among others, the bag (or
  * whatever is worn) undone or done up, a sheet opened or folded away; and what making a traveller sounds like.
  */
-export type HandAct = 'lay' | 'take' | 'bag' | 'paper' | 'press' | 'pen' | 'step' | 'cloth' | 'swing' | 'dye' | 'wood' | 'buckle' | 'stone' | 'dice' | 'seal';
+export type HandAct = 'lay' | 'take' | 'bag' | 'paper' | 'press' | 'pen' | 'step' | 'cloth' | 'swing' | 'dye' | 'wood' | 'buckle' | 'stone' | 'dice' | 'seal'
+  | 'touch' | 'notch' | 'strap' | 'turn' | 'slab' | 'unroll' | 'fold' | 'wax' | 'sleep' | 'hat' | 'cape' | 'hair' | 'worn'
+  /** Out of the mouth of whoever is being made. */
+  | 'hm' | 'heave' | 'breath' | 'awe' | 'laugh';
+
+/** What is heard about whoever walks the making road: how near the fire is (0..1) and to which side (-1..1), and how much of the night is left. */
+export interface RoadHeard {
+  fire: number;
+  side: number;
+  night: number;
+}

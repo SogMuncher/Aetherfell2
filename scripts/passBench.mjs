@@ -37,6 +37,7 @@ try {
   }, JSON.stringify({ adaptive: '0', ...JSON.parse(process.env.SETTINGS ?? '{}') }));
   await p.goto(`http://localhost:${PORT}/`);
   await p.click('[data-a=solo]', { noWaitAfter: true });
+  await p.click('.making .stones button:last-child', { noWaitAfter: true });
   await p.click('[data-m=go]', { noWaitAfter: true });
   for (;;) {
     await p.waitForTimeout(300);

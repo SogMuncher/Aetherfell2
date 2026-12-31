@@ -1,5 +1,6 @@
-import type { BodyRegionId, BreakDef, Content, Entity, HeldLightDef, ItemDef, ItemId, ThingDef, WeaponStats } from '../types';
+import type { BodyRegionId, BreakDef, Content, Entity, HeldLightDef, ItemDef, ItemId, Sheet, ThingDef, WeaponStats } from '../types';
 import { joinWear, splitGrade, splitWear, unbound } from '../types';
+import { bodyTrait } from './frame';
 import { gearItem, parseGear } from './gearItems';
 import { taleNo } from './tales';
 import { spellFor, spellKey } from './spellcraft';
@@ -140,9 +141,9 @@ export function wornWeight(c: ItemContent, worn: Readonly<Record<BodyRegionId, I
 }
 
 /** The load (kg) you carry before you slow down: the one rule the sim moves you by and the windows show. */
-export function carryLimit(c: ItemContent, sheet: { stats: { might: number }; skills: { labour: { level: number } }; build?: number }): number {
+export function carryLimit(c: ItemContent, sheet: { stats: { might: number }; skills: { labour: { level: number } }; frame?: Sheet['frame'] }): number {
   const cr = c.rules.carry;
-  return (cr.base + sheet.stats.might * cr.perMight + (sheet.skills.labour.level - 1) * cr.perLabour) * (1 + ((sheet.build ?? 1) - 1) * cr.perBuild);
+  return (cr.base + sheet.stats.might * cr.perMight + (sheet.skills.labour.level - 1) * cr.perLabour) * bodyTrait(c, { frame: sheet.frame }, 'carry');
 }
 
 /** The item after taking `n` blows, or null when that breaks it. */

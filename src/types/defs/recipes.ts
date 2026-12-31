@@ -94,8 +94,6 @@ export interface CarryRules {
   base: number;
   perMight: number;
   perLabour: number;
-  /** More of the whole per 1.0 of build over the middling (Sheet.build). */
-  perBuild: number;
   /** Labour experience per second walking while loaded past half the limit or pulling. */
   xp: number;
 }

@@ -1,6 +1,6 @@
 // Everyone's hunger, tiredness and cold as felt in the body: travellers' grow and ease here, and each stage reached puts on its status
 import type { Entity, SimContext, SimSystem } from '../../types';
-import { isNight, skyOver, ticksPerHour } from '../../content';
+import { bodyTrait, isNight, skyOver, ticksPerHour } from '../../content';
 import { feltCold, landChill } from './feltCold';
 
 /**
@@ -33,7 +33,7 @@ export const travelSystem: SimSystem = (ctx) => {
         n[need] = aim > v ? Math.min(aim, v + R.chill.rise * hours) : Math.max(aim, v - R.chill.fall * hours);
       } else {
         const def = content.needs[need];
-        if (def) n[need] = Math.min(1, v + (def.perDay * hours) / 24);
+        if (def) n[need] = Math.min(1, v + (def.perDay * (need === 'hunger' ? bodyTrait(content, a.sheet, 'hunger') : 1) * hours) / 24);
       }
       stage(ctx, e, need, n[need] ?? 0);
     }

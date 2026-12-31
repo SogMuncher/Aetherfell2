@@ -1,6 +1,6 @@
 // Every creature hears the moments loud enough to reach it (rules.senses.loud, its kind's ears, muffled by walls and shut doors): `startle` brains bolt, others go to see what a noise they could not see was
 import type { BrainDef, Entity, SimContext, SimEvent, TileInfo } from '../../types';
-import { bodyOf, feelingOf, isCreature, soundShare, thingDef, wornWeight } from '../../content';
+import { bodyOf, bodyTrait, feelingOf, isCreature, soundShare, thingDef, wornWeight } from '../../content';
 import { facingShare } from '../sight';
 import { rouse } from '../rest';
 import { overSurf } from '../surf';
@@ -43,7 +43,7 @@ function loudness(ctx: SimContext, ev: SimEvent): number {
   const e = ctx.state.entities.get(ev.entity);
   if (!e) return 0;
   const speed = Math.hypot(e.vel.x, e.vel.y) / S.step.pace;
-  return quiet * Math.min(S.step.most, m * speed * (1 + wornWeight(ctx.content, e.worn) * S.step.worn) * (S.step.ground[ev.surface] ?? 1) * (e.actor?.crouch ? S.step.crouch : 1));
+  return quiet * Math.min(S.step.most, m * speed * bodyTrait(ctx.content, e.actor?.sheet, 'noise') * (1 + wornWeight(ctx.content, e.worn) * S.step.worn) * (S.step.ground[ev.surface] ?? 1) * (e.actor?.crouch ? S.step.crouch : 1));
 }
 
 /** Keenest ears of any kind: how far round a noise listeners are looked for. */
