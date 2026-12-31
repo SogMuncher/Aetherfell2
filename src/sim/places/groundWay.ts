@@ -26,12 +26,23 @@ function put(ctx: SimContext, thing: string, x: number, y: number): Entity | nul
   return ctx.spawn(thing, x, y, { z, prevZ: z });
 }
 
+/** Where a camp thing goes: a fire is never lit under somebody's feet, but beside them. */
+function roomFor(ctx: SimContext, thing: string, x: number, y: number): Vec2 {
+  if (!thingDef(ctx.content, thing).contact) return { x, y };
+  for (let i = 0; i < 16; i++) {
+    const at = { x: x + Math.cos(i * 2.4) * i * 0.3, y: y + Math.sin(i * 2.4) * i * 0.3 };
+    if (!ctx.tiles.blocked(at.x, at.y) && !ctx.tiles.info(at.x, at.y).liquid && !ctx.query.near(at.x, at.y, 1.6).some((o) => o.actor && !o.dead)) return at;
+  }
+  return { x, y };
+}
+
 /** Its camp set out round its middle; the ids of what is there now. */
 function pitch(ctx: SimContext, b: Group): number[] {
   const ids: number[] = [];
   for (const g of ctx.content.groups[b.kind]?.pitch ?? []) {
     if (g.stash && b.looted) continue;
-    const e = put(ctx, g.thing, b.home.x + g.at[0], b.home.y + g.at[1]);
+    const at = roomFor(ctx, g.thing, b.home.x + g.at[0], b.home.y + g.at[1]);
+    const e = put(ctx, g.thing, at.x, at.y);
     if (e) ids.push(e.id);
     if (e && g.stash) {
       b.stash = e.id;

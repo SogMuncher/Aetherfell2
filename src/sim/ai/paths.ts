@@ -1,7 +1,8 @@
 // Finds a walkable way between two points (A* over 1 m cells: ground, walls of the 3D layer, doors, deep water) for creatures that must get somewhere.
 import type { SimContext, Vec2 } from '../../types';
 import { GROUND_Z } from '../../types';
-import { iceBears, isNight, thingDef } from '../../content';
+import { iceBears, isNight } from '../../content';
+import { type Fire, alightAt, anyAlight, berth, firesOf } from './heat';
 
 /** Largest box of cells one search may cover (side), and how many cells it may open before giving up. */
 const SIDE = 160;
@@ -84,19 +85,22 @@ export function walkable(ctx: SimContext, cx: number, cy: number, from: number):
   return ice > 0 && iceBears(ctx.content, ice) < ctx.content.rules.ice.trust ? NaN : h;
 }
 
-/** Fires a walker can see and would burn in (a thing that lights and hurts by touch, never a hidden plate) near the way being looked for: x, y, z. */
-const fires: number[] = [];
-/** How near a cell's middle may be to one. */
+/** Fires (heat.ts) near the way being looked for. */
+const fires: Fire[] = [];
+/** Something burns underfoot somewhere: cells alight are shut to the search. */
+let flames = false;
+/** How near a cell's middle may be to one, at least (a wide body keeps further off). */
 const SINGE = 1.05;
+let wideness = 0;
 /** What a step beside one costs, in cells walked: gone round where there is another way, dared where there is none (a fire in a narrow passage). */
 const DARE = 200;
 /** Cells (their low 6 bits each way) a fire may be near enough to singe: only there is each fire asked. */
 const warm = new Uint8Array(4096);
 
 function markFires(on: number): void {
-  for (let i = 0; i < fires.length; i += 3) {
-    const x = Math.floor(fires[i] ?? 0);
-    const y = Math.floor(fires[i + 1] ?? 0);
+  for (const f of fires) {
+    const x = Math.floor(f.x);
+    const y = Math.floor(f.y);
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) warm[(((y + dy) & 63) << 6) | ((x + dx) & 63)] = on;
   }
 }
@@ -104,19 +108,14 @@ function markFires(on: number): void {
 function seeFires(ctx: SimContext, a: Vec2, b: Vec2): void {
   markFires(0);
   fires.length = 0;
-  for (const o of ctx.query.reacting()) {
-    if (o.dead || Math.abs(o.pos.x - (a.x + b.x) / 2) > SIDE / 2 || Math.abs(o.pos.y - (a.y + b.y) / 2) > SIDE / 2) continue;
-    const d = thingDef(ctx.content, o.def);
-    if (d.contact && d.light) fires.push(o.pos.x, o.pos.y, o.z);
-  }
+  flames = anyAlight(ctx);
+  for (const f of firesOf(ctx)) if (Math.abs(f.x - (a.x + b.x) / 2) <= SIDE / 2 && Math.abs(f.y - (a.y + b.y) / 2) <= SIDE / 2) fires.push(f);
   markFires(1);
 }
 
 function burns(x: number, y: number, h: number): boolean {
   if (warm[((y & 63) << 6) | (x & 63)] === 0) return false;
-  for (let i = 0; i < fires.length; i += 3) {
-    if (Math.hypot((fires[i] ?? 0) - x - 0.5, (fires[i + 1] ?? 0) - y - 0.5) < SINGE && Math.abs((fires[i + 2] ?? 0) - h) < OTHER_FLOOR) return true;
-  }
+  for (const f of fires) if (Math.hypot(f.x - x - 0.5, f.y - y - 0.5) < Math.max(SINGE, berth(f, wideness)) && Math.abs(f.z - h) < OTHER_FLOOR) return true;
   return false;
 }
 
@@ -181,6 +180,7 @@ function pop(): number {
 export function findPath(ctx: SimContext, a: Vec2, b: Vec2, z: number, keeper?: string, toZ?: number, radius = 0): Vec2[] | null {
   keeps = keeper;
   side = Math.max(SLIM, radius * 0.8 + 0.06);
+  wideness = radius;
   upstairs = toZ !== undefined;
   seeFires(ctx, a, b);
   const far = Math.hypot(b.x - a.x, b.y - a.y);
@@ -249,7 +249,8 @@ function search(ctx: SimContext, a: Vec2, b: Vec2, z: number, toZ?: number): Vec
     // Shut from one height may be open from another (a stair from its side, and from its foot).
     if (seen[i] !== stamp || (toZ !== undefined && walk[i] === 2)) {
       seen[i] = stamp;
-      const h = walkable(ctx, x, y, fromH);
+      let h = walkable(ctx, x, y, fromH);
+      if (flames && alightAt(ctx, x + 0.5, y + 0.5, h)) h = NaN;
       walk[i] = Number.isNaN(h) ? 2 : 1;
       high[i] = h;
       cost[i] = Infinity;

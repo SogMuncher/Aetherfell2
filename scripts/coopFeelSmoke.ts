@@ -141,6 +141,8 @@ function put(f: Feel, thing: string, dx: number, dy: number, init: Partial<Entit
   f.hostSelf.hp = f.hostSelf.maxHp = 5000;
   if (f.hostSelf.actor) f.hostSelf.actor.weapon = 'sword';
   const foe = put(f, 'raider', 4, 0, { hp: 5000, maxHp: 5000 });
+  // Some robbers ask for a purse first (by their id): this one is here to fight.
+  if (foe.ai) foe.ai.asked = [f.hostSelf.id];
   await f.run(800);
   const host = f.s.host.play.sim;
   const step = host.step.bind(host);

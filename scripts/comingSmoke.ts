@@ -7,7 +7,7 @@ import { bindTo } from '../src/sim/social/bonds';
 import { inGrass } from '../src/sim/sight';
 import { heatOf, markScore } from '../src/sim/scoreMarks';
 import { CUBE, STONE } from './matterKit';
-import type { Entity, SimContext, SimEvent } from '../src/types';
+import { bagOf, type Entity, type SimContext, type SimEvent } from '../src/types';
 
 const { sim, me } = world(4242);
 me.hp = me.maxHp = 1e6;
@@ -39,6 +39,8 @@ function stage(z?: number): void {
 }
 function rival(way: string, dx: number, dy: number): Entity {
   const e = ctx.spawn('raider', me.pos.x + dx, me.pos.y + dy, { z: me.z, prevZ: me.z });
+  // No fire flask by luck of the dice: thrown up close it sends them running from their own flames.
+  bagOf(e).length = 0;
   markScore(ctx, e, me, CONTENT.scores.fled, {}, true);
   const s = e.scores?.[0];
   if (s) s.way = way;

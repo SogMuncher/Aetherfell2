@@ -15,6 +15,7 @@ import { drive, facesFor, facesWhileStepping, turnBody } from './gait';
 import { footing } from '../footing';
 import { crewStep } from './crewing';
 import { temper } from './temper';
+import { fireAt, heatAhead } from './heat';
 
 /**
  * Every creature (animal, monster or villager) thinks the same way: now and then it senses what is
@@ -66,7 +67,10 @@ function lead(ctx: SimContext, e: Creature, night: boolean): void {
   const reach = weaponStats(ctx.content, def, a.weapon)?.reach ?? 1.4;
   const inArms = a.holding !== null ? ctx.state.entities.get(a.holding) : undefined;
   // Standing about with nothing to decide this step: how fast it would walk is not worked out (it is most of a town).
-  const still = ai.think > 1 && (ai.mode === 'idle' || ai.mode === 'graze') && !e.crew && e.rider === undefined && !isPanicking(ctx.content, e.status);
+  // In a fire's touch, wherever it was going: out of it first (one lying asleep there wakes by the hurt).
+  const singed = ai.asleep || a.aloft ? undefined : fireAt(ctx, e, e.pos);
+  if (singed && ai.think > 1 && isPanicking(ctx.content, e.status) && ai.mode !== 'flee') ai.think = 1;
+  const still = !singed && ai.think > 1 && (ai.mode === 'idle' || ai.mode === 'graze') && !e.crew && e.rider === undefined && !isPanicking(ctx.content, e.status);
   // The same pace rule as a traveller's: a full bag, plate, a crate in the arms, deep water or a raised guard slow it.
   const base = still ? 0 : (def.actor?.speed ?? 3) * bodyPace(ctx.content, e, { held: inArms ? thingDef(ctx.content, inArms.def) : null, swimming: !a.aloft && !!ctx.tiles.info(e.pos.x, e.pos.y).liquid && swims(ctx.tiles, e), ground: a.onGround && !a.aloft ? footing(ctx, e).step : undefined });
 
@@ -187,6 +191,12 @@ function lead(ctx: SimContext, e: Creature, night: boolean): void {
     }
   }
   if (isPanicking(ctx.content, e.status)) speed = base * 1.2;
+  if (singed && level === null && (!goal || speed === 0)) {
+    const off = Math.hypot(e.pos.x - singed.x, e.pos.y - singed.y);
+    const way = steer(ctx, e, off > 0.05 ? Math.atan2(e.pos.y - singed.y, e.pos.x - singed.x) : e.angle);
+    drive(ctx, e, Math.cos(way) * base * 0.6, Math.sin(way) * base * 0.6);
+    return;
+  }
 
   if (goal) {
     const dx = goal.x - e.pos.x;
@@ -194,7 +204,7 @@ function lead(ctx: SimContext, e: Creature, night: boolean): void {
     const d = Math.hypot(dx, dy);
     const tr = target ? bodyOf(ctx.content, ctx.state.tick, target).radius : 0;
     const onWay = ai.path !== undefined;
-    const stop = ai.mode === 'spar' ? 0.3 : target && (ai.mode === 'chase' || ai.mode === 'attack') ? reach * 0.7 + tr : onWay && ai.path?.length ? (tight(ai.path[0], goal) ? 0.3 : 0.6) : 0.4;
+    const stop = ai.mode === 'spar' ? 0.3 : target && (ai.mode === 'chase' || ai.mode === 'attack') ? reach * 0.7 + tr : onWay && ai.path?.length ? (tight(ai.path[0], goal) ? 0.3 : 0.6) : beside(ctx, e, goal);
     if (onWay || (brain.doors && d > stop)) openAhead(ctx, e, dx, dy, d);
     // Pressing on but held fast (a wall corner the straight line grazes, a beam at head height): plan again from here.
     // Judged by how far it really got, since pushing against a wall keeps its velocity up while it goes nowhere.
@@ -203,7 +213,7 @@ function lead(ctx: SimContext, e: Creature, night: boolean): void {
     if (sw && level !== null && (d > stop || target)) {
       swimStep(ctx, e, sw, level, goal, d > stop ? speed : speed * 0.35);
     } else if (d > stop) {
-      const dir = steer(ctx, e, Math.atan2(dy, dx), onWay ? d : Infinity);
+      const dir = steer(ctx, e, Math.atan2(dy, dx), onWay ? d : Infinity, d);
       drive(ctx, e, Math.cos(dir) * speed, Math.sin(dir) * speed);
       e.angle = dir;
       if (ai.mode === 'spar' && target) {
@@ -336,7 +346,16 @@ function climbs(ctx: SimContext, e: Creature, a: number, far: number): boolean {
 /** The ways it tries, straight on first (radians off it). */
 const ASIDE = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4];
 
-function steer(ctx: SimContext, e: Creature, want: number, upTo = Infinity): number {
+/** How near a goal counts as there: one in a fire's touch, as near as it can be without burning. */
+function beside(ctx: SimContext, e: Creature, goal: Vec2): number {
+  const f = fireAt(ctx, e, goal);
+  return f ? Math.max(0.4, Math.hypot(goal.x - f.x, goal.y - f.y) + f.reach + 0.8) : 0.4;
+}
+
+/** Further round than this is turning back: a fire in a passage too narrow to go round is dared instead, as a found way does (paths.ts `DARE`). */
+const BACK = 1.6;
+
+function steer(ctx: SimContext, e: Creature, want: number, upTo = Infinity, goal = Infinity): number {
   const radius = bodyOf(ctx.content, ctx.state.tick, e).radius;
   const feel = Math.max(1.2, radius * 3);
   // The body's footprint, as physics tests it (a line that only grazes a tree still catches a shoulder on it).
@@ -345,7 +364,9 @@ function steer(ctx: SimContext, e: Creature, want: number, upTo = Infinity): num
     const [x0, x1, y0, y1] = [Math.floor(x - r), Math.floor(x + r), Math.floor(y - r), Math.floor(y + r)];
     return ctx.tiles.blocked(x0, y0) || (x1 !== x0 && ctx.tiles.blocked(x1, y0)) || (y1 !== y0 && (ctx.tiles.blocked(x0, y1) || (x1 !== x0 && ctx.tiles.blocked(x1, y1))));
   };
+  let dare: number | undefined;
   for (const o of ASIDE) {
+    if (dare !== undefined && Math.abs(o) > BACK) return dare;
     const a = want + o;
     // Straight on it looks no further than the next turn of the way (which may lie right by a wall).
     const probe = Math.min(o === 0 ? upTo : upTo + 0.3, feel);
@@ -357,7 +378,13 @@ function steer(ctx: SimContext, e: Creature, want: number, upTo = Infinity): num
     if (v.bricks.size && !(o === 0 && e.ai.path && climbs(ctx, e, a, probe)) && (v.solidBetween(x, y, e.z + 0.6, e.z + 1.5) || v.solidBetween(x - r, y - r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x + r, y - r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x - r, y + r, e.z + 0.6, e.z + 1.5) || v.solidBetween(x + r, y + r, e.z + 0.6, e.z + 1.5))) continue;
     // Creatures avoid deep water (but happily cross ice).
     if (ctx.tiles.info(x, y).liquid && ctx.tiles.ground(x, y) < -0.4 && !ctx.tiles.info(e.pos.x, e.pos.y).liquid && !thingDef(ctx.content, e.def).actor?.swim) continue;
+    // The faster it goes, the sooner it must start to turn.
+    const hot = heatAhead(ctx, e, a, Math.min(goal, upTo, probe + Math.hypot(e.vel.x, e.vel.y) * 0.3), radius);
+    if (hot) {
+      if (hot === 'fire' && o === 0) dare = a;
+      continue;
+    }
     return a;
   }
-  return want + Math.PI;
+  return dare ?? want + Math.PI;
 }

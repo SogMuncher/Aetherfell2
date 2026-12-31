@@ -30,6 +30,8 @@ const find = (id?: number): Entity | undefined => (id === undefined ? undefined 
 const bodies = (g: Group): Entity[] => (g.live ?? []).flatMap((id) => { const e = find(id); return e && !e.dead && e.ai?.band === g.id ? [e] : []; });
 const beast = (g: Group): Entity | undefined => (g.live ?? []).map(find).find((e) => e?.def === 'packShellback' && !e.dead);
 const middle = (g: Group): Vec2 => { const b = bodies(g); return { x: b.reduce((s, e) => s + e.pos.x, 0) / b.length, y: b.reduce((s, e) => s + e.pos.y, 0) / b.length }; };
+/** Whoever of a band under test caught fire (their own camp's is the only one about). */
+const burnt = new Set<string>();
 /** Runs on with the traveller kept `off` m from the band (undefined: left where they are), until `done` or `n` ticks. */
 function until(n: number, done: () => boolean, g?: Group): SimEvent[] {
   const all: SimEvent[] = [];
@@ -37,9 +39,7 @@ function until(n: number, done: () => boolean, g?: Group): SimEvent[] {
     me.hp = me.maxHp = 1e6;
     // Nobody else's business: only the bands under test are about.
     for (const e of [...state.entities.values()]) if (e.actor && !e.player && e.ai?.band === undefined && e.def !== 'packShellback') state.entities.delete(e.id);
-    // Nor a camp fire on their way: this is about what the beast carries, not whether it lives.
-    const b = g && beast(g);
-    if (b) b.hp = b.maxHp;
+    for (const e of g ? [...bodies(g), beast(g)] : []) if (e?.status.burning) burnt.add(`${e.def} ${e.id}`);
     if (g && i % 20 === 0 && bodies(g).length) stand({ x: middle(g).x - 4, y: middle(g).y - 4 });
     all.push(...run(sim, 1));
   }
@@ -178,4 +178,5 @@ if (down) { stand(down); run(sim, 40); const e = find(down.id); if (e) state.que
 check('a mark kicked over is down', !!down?.down, JSON.stringify(down));
 ev = until(3000, () => t.journey !== 'dogCrew', t);
 check('and the thieves lose the trail at it', t.journey === 'lieUp', `${t.journey}/${t.stage} ${JSON.stringify(says(ev).slice(-3))}`);
+check('nobody of a crew, nor its beast, walks into the camp fire', burnt.size === 0, [...burnt].join());
 if (failures()) throw new Error(`${failures()} failed`);
