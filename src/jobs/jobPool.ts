@@ -41,6 +41,9 @@ const HELP = 1500;
 /** Quick jobs a core holds at once: one being done and one to go on with. */
 const QUICK_EACH = 2;
 
+/** How much later (m of priority) a core takes a quick job whose shared part no core holds yet, and one that another core holds: what is worked out once from a part (a tree's shape) serves all its pictures there. */
+const HOLD = { none: 30, other: 60 } as const;
+
 export class JobPool {
   private readonly waiting = new Map<string, Ask>();
   private readonly running = new Map<number, { key: string; ask: Ask; core: Core }>();
@@ -132,10 +135,24 @@ export class JobPool {
     }
   }
 
-  private best(fits: (a: Ask) => boolean): [string, Ask] | null {
+  private best(fits: (a: Ask) => boolean, later?: (a: Ask) => number): [string, Ask] | null {
     let best: [string, Ask] | null = null;
-    for (const e of this.waiting) if (fits(e[1]) && (!best || e[1].prio < best[1].prio)) best = e;
+    let least = Infinity;
+    for (const e of this.waiting) {
+      if (!fits(e[1])) continue;
+      const at = e[1].prio + (later?.(e[1]) ?? 0);
+      if (!best || at < least) (best = e), (least = at);
+    }
     return best;
+  }
+
+  /** How much later core `c` should take job `a` for where its first shared part is. */
+  private apart(c: Core, a: Ask): number {
+    const name = HELD[a.kind]?.[0];
+    if (!name) return 0;
+    const part = (a.args as Record<string, unknown>)[name];
+    if (c.held.has(part)) return 0;
+    return this.cores.some((o) => o.held.has(part)) ? HOLD.other : HOLD.none;
   }
 
   /** Gives an idle core the most wanted job of its lane. */
@@ -157,7 +174,7 @@ export class JobPool {
     for (;;) {
       const c = this.cores.reduce((a, b) => (b.quick < a.quick || (b.quick === a.quick && a.busy && !b.busy) ? b : a), this.cores[0]!);
       if (!c || c.quick >= QUICK_EACH) return;
-      const best = this.best((a) => QUICK.has(a.kind));
+      const best = this.best((a) => QUICK.has(a.kind), (a) => this.apart(c, a));
       if (!best) return;
       c.quick++;
       this.hand(c, ...best);

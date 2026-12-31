@@ -213,7 +213,7 @@ export class TileBillboards {
       if (Math.hypot((f.chunk.cx + 0.5) * CHUNK_SIZE - camX, (f.chunk.cy + 0.5) * CHUNK_SIZE - camY) > far) this.cache.delete(key);
       else for (const t of f.items) stands.add(t.bank);
     }
-    for (const [key, b] of this.banks) if (!stands.has(b)) this.banks.delete(key);
+    for (const [key, b] of this.banks) if (!stands.has(b)) b.leave(), this.banks.delete(key);
   }
 
   /**

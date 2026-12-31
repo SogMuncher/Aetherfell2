@@ -85,8 +85,8 @@ export function artPaintBudget(ms: number): void {
 }
 
 /** Other cores to paint on (none: every picture is painted here). */
-let cores: Pick<JobPool, 'ask' | 'workers'> | null = null;
-export function artPaintOn(pool: Pick<JobPool, 'ask' | 'workers'> | null): void {
+let cores: Pick<JobPool, 'ask' | 'drop' | 'workers'> | null = null;
+export function artPaintOn(pool: Pick<JobPool, 'ask' | 'drop' | 'workers'> | null): void {
   cores = pool;
 }
 /** How far (m) the thing whose picture is asked for next stands: the nearest is painted first. */
@@ -98,8 +98,6 @@ export function artPaintNear(d: number): void {
 const LATE = 250;
 /** With something to show meanwhile it may take this long (ms): painting it here would stop the frame. */
 const LATEST = 1500;
-/** And a thing that keeps still this long: another side of it, or another of its kind, will do for a tree far off. */
-const LATEST_STILL = 8000;
 let banksMade = 0;
 /** Stands for a picture still being painted, of a thing never drawn before: draw nothing yet. */
 export const NOT_YET: Sprite = { w: 1, h: 1, px: new Uint32Array(1), worldW: 0, worldH: 0 };
@@ -156,7 +154,7 @@ export class ArtBank {
   readonly banded: boolean;
   /** How many look-down views it has (1 = level only). */
   readonly bands: number;
-  /** Its pictures may take their time (scenery nobody waits for): they are never painted here, holding up the frame. */
+  /** Its pictures may take their time (as those of all that keeps still do): they are never painted here, holding up the frame. */
   patient = false;
   /** The last picture asked for was a stand-in (painting time ran out): ask again next frame. */
   stoodIn = false;
@@ -203,13 +201,14 @@ export class ArtBank {
       cores?.ask('paint', `paint${this.id}|${key}`, args, nearness, 0, (made) => this.keep(key, side, pose, made));
     }
     const waited = away ? now - (this.asked.get(key) ?? now) : Infinity;
-    const still = away && !!this.asm.def.still;
-    if (spent || waited < (still ? LATEST_STILL : LATEST) || (away && this.patient)) {
+    // A shape's first picture takes a tenth of a second or more: a wood of late ones painted here stopped every frame.
+    const patient = away && (this.patient || !!this.asm.def.still);
+    if (spent || waited < LATEST || patient) {
       this.stoodIn = true;
       // Turned this finely a stand-in would jump back: whoever asks keeps the last one up.
       if (this.steps > BODY_STEPS) return NOT_YET;
-      const soon = away && (spent || waited < LATE || this.patient);
-      const s = this.standIn(pose, a, f, d, lean, tk, nf, side) ?? (soon || still ? this.nearestSide(side) ?? this.alike(side) : undefined) ?? (soon ? NOT_YET : undefined);
+      const soon = away && (spent || waited < LATE || patient);
+      const s = this.standIn(pose, a, f, d, lean, tk, nf, side) ?? (soon ? this.nearestSide(side) ?? this.alike(side) : undefined) ?? (soon ? NOT_YET : undefined);
       if (s) return s;
     }
     this.stoodIn = false;
@@ -223,6 +222,12 @@ export class ArtBank {
     if (!this.later || !cores?.workers || this.pics.has(key) || this.asked.has(key) || performance.now() > budgetEnd) return;
     this.asked.set(key, performance.now());
     cores.ask('paint', `paint${this.id}|${key}`, this.paintArgs(pose, frame, a, dir, this.lean), nearness, 0, (made) => this.keep(key, Math.round(dir * (this.fine ? this.steps : 1)), pose, made));
+  }
+
+  /** It stands nowhere any more: what is still waiting to be made of it is not wanted. */
+  leave(): void {
+    for (const key of this.asked.keys()) cores?.drop(key === 'points' ? `points${this.id}` : `paint${this.id}|${key}`);
+    this.asked.clear();
   }
 
   private solid: BodyPoints | null = null;
