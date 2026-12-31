@@ -80,6 +80,7 @@ never `Math.random()`/clock in sim. `SimState` is plain data. All art/audio gene
 | drawing (sky/clouds: `RENDER-SKY.md`, sprites/held item: `RENDER-SPRITES.md`, GPU passes: `GPU-RENDER.md`) | `docs/RENDER.md` | `render` |
 | boats, the sea, harbours, fish, sea beasts | `docs/SEA.md` | `realms` |
 | HUD, windows, input, settings | `docs/UI.md` | `ui` (tsc only) |
+| the performance recorder (F8) and reading its reports | `docs/PROFILER.md` | `profilerSmoke` |
 | sound and music | `docs/AUDIO.md` | `audio` |
 | co-op networking | `docs/MULTIPLAYER.md` | `multiplayer` |
 | realms run on different machines (one runner per realm) | `docs/AUTHORITY.md` | `multiplayer` |
