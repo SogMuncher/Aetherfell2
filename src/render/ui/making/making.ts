@@ -5,6 +5,7 @@ import { ROAD, type StopId } from '../../../content/makingRoad';
 import { ArtSprites } from '../../entities/artSprites';
 import { NOT_YET } from '../../entities/assembler';
 import type { UiCallbacks } from '../uiTypes';
+import { HandTurn } from '../handTurn';
 import { el } from '../pieces';
 import { rowAt } from './canvas';
 import { ink, type Ink } from './light';
@@ -502,6 +503,7 @@ export function buildMaking(menu: HTMLElement, name: string, calls: MakingCalls,
     road.settle();
     const was = shown.worn;
     stop = i;
+    hand.grab();
     road.goTo(xOf(i));
     dress();
     if (Object.keys(was ?? {}).length !== Object.keys(shown.worn ?? {}).length) {
@@ -528,15 +530,23 @@ export function buildMaking(menu: HTMLElement, name: string, calls: MakingCalls,
     if (Math.floor(to) !== Math.floor(road.turned)) calls.hands('turn');
     road.turned = to;
   }
-  let drag: { x: number; was: number } | null = null;
+  const hand = new HandTurn();
+  let held: number | null = null;
   grab.addEventListener('pointerdown', (ev) => {
-    drag = { x: ev.clientX, was: road.turned };
+    held = ev.clientX;
+    hand.grab(ev.timeStamp);
     grab.setPointerCapture(ev.pointerId);
   });
   grab.addEventListener('pointermove', (ev) => {
-    if (drag) turn(drag.was + Math.round((ev.clientX - drag.x) / 22) / 2);
+    if (held === null) return;
+    turn(road.turned + hand.pull(ev.clientX - held, ev.timeStamp));
+    held = ev.clientX;
   });
-  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) grab.addEventListener(k, () => (drag = null));
+  grab.addEventListener('pointerup', (ev) => {
+    if (held !== null) hand.letGo(ev.timeStamp);
+    held = null;
+  });
+  for (const k of ['pointercancel', 'lostpointercapture'] as const) grab.addEventListener(k, () => (held = null));
   menu.addEventListener('wheel', wheel, { passive: false });
   function wheel(ev: WheelEvent): void {
     ev.preventDefault();
@@ -556,6 +566,7 @@ export function buildMaking(menu: HTMLElement, name: string, calls: MakingCalls,
     dress();
     taken();
     road.jolt(0.6);
+    hand.grab();
     road.spin();
     for (const c of Object.values(m.look.colors)) road.motes.burst(8, road.x, 0.4 + Math.random() * 1.3, ROAD.view.near, 2, rgbOf(c), { up: 0.8, fall: 5, life: 0.7, wide: 0.4 });
     calls.hands('dice');
@@ -609,6 +620,7 @@ export function buildMaking(menu: HTMLElement, name: string, calls: MakingCalls,
     began += dt;
     const [cw, ch] = [menu.clientWidth || 640, menu.clientHeight || 360];
     const wide = Math.max(200, Math.min(700, Math.round((ROAD.view.high * cw) / ch)));
+    if (hand.speed) turn(road.turned + hand.coast(dt));
     road.frame(dt, wide);
     if (curtain.isConnected && (road.ready || began > 3)) {
       if (!curtain.classList.contains('up')) calls.hands('unroll');

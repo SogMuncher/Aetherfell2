@@ -199,7 +199,7 @@ for (const raised of [false, true]) {
 // A cape hangs behind: whatever way the wind comes, standing or walking, its hem never blows out through the front of the body.
 {
   const asm = assemble('villager', CONTENT.art['villager'] as ArtDef, 0, { features: ['cape'] });
-  const cape = asm.joints.findIndex((j) => j.part.feature === 'cape' && j.part.flow);
+  const cape = asm.joints.findIndex((j) => j.part.cloth);
   let far = -Infinity;
   for (const pose of ['idle', 'walk'] as const) for (let air = 0; air <= 8; air++) for (let f = 0; f < poseFrames(asm.def, pose); f++) {
     for (const q of poseSolids(asm, pose, f, air)) if (q.joint === cape) far = Math.max(far, q.c[0] - (q.a[1] ?? 0) * q.size[1]);

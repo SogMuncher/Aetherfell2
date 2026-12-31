@@ -1,6 +1,7 @@
 // The road a new traveller is made on: what stands along it, the traveller walking it, things tossed to them, all lit and drawn each frame
-import type { ArtDef, Entity, ItemId, SwingState } from '../../../types';
-import { CONTENT, itemDef, thingDef } from '../../../content';
+import type { ArtDef, Entity, ItemId } from '../../../types';
+import { TICK_RATE } from '../../../types';
+import { CONTENT, bodyTrait, itemDef, showBlow, thingDef } from '../../../content';
 import { ROAD, ROAD_ART, type RoadArt } from '../../../content/makingRoad';
 import { ArtSprites } from '../../entities/artSprites';
 import { ArtBank, type Assembled, artPaintBudget, artPaintNear, artVariants, assemble, NOT_YET, VIEW_DIRS } from '../../entities/assembler';
@@ -19,7 +20,10 @@ const RIGHT = 0;
 const NO_LAMPS: readonly Lamp[] = [];
 const UNLIT = { shed: [0, 0, 0], sun: 0 };
 const ease = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
-const trial = (t: number): SwingState => ({ dir: 'right', angle: 0, t, strikeAt: 5, recover: 20, struck: true, power: 0.5 });
+/** Turned a little aside for a trial blow, so a stab is seen to go out and not only to come at you. */
+const ASIDE = -1;
+/** What they hold swung as it is made to be, at its own pace, `t` ticks in (null: not begun, or done). */
+const trial = (e: Entity, t: number): ReturnType<typeof showBlow> => (t < 0 ? null : showBlow(CONTENT, thingDef(CONTENT, e.def), e.actor?.weapon ?? null, t, e.actor ? bodyTrait(CONTENT, e.actor.sheet, 'swing') : 1));
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
 /** A value on a spring: kicked, it swings about where it wants to be and settles. */
@@ -284,9 +288,9 @@ export class Road {
     const bare = CONTENT.art.player;
     if (!bare) return;
     artPaintBudget(1000);
-    for (const t of swinging ? [-1, 0, 2, 3, 4, 5, 7, 8, 10, 12, 14, 16, 18] : [-1]) {
-      const ghost = { ...e, id: 2, actor: { ...e.actor!, onGround: true, swing: t < 0 ? null : trial(t) } } as Entity;
-      this.art.pick(ghost, 'player', bare, { dir: FRONT }, this.time);
+    for (let t = -1; t < 0 || (swinging && trial(e, t)); t++) {
+      const ghost = { ...e, id: 2, actor: { ...e.actor!, onGround: true, charge: null, swing: null, ...trial(e, t) } } as Entity;
+      this.art.pick(ghost, 'player', bare, { dir: t < 0 ? FRONT : FRONT + ASIDE }, this.time);
     }
   }
 
@@ -466,14 +470,14 @@ export class Road {
       this.spinLeft -= step;
       this.dir += step;
     } else {
-      const want = going ? (this.speed > 0 ? RIGHT : RIGHT + VIEW_DIRS / 2) : FRONT + this.turned;
+      const want = going ? (this.speed > 0 ? RIGHT : RIGHT + VIEW_DIRS / 2) : FRONT + this.turned + (this.swinging ? ASIDE : 0);
       const off = ((((want - this.dir) % VIEW_DIRS) + VIEW_DIRS * 1.5) % VIEW_DIRS) - VIEW_DIRS / 2;
       const most = (dt / ROAD.walk.turn) * 0.5;
       this.dir += clamp(off, -most, most);
     }
     this.wideOf.step(dt);
     this.highOf.step(dt);
-    if (this.swinging && (this.swing += dt * 20) > 20) this.swinging = false;
+    if (this.swinging && (this.swing += dt * TICK_RATE) > 0 && !(this.who && trial(this.who, this.swing))) this.swinging = false;
   }
 
   private drawBody(lamps: readonly Lamp[], sky: ReturnType<typeof skyAt>): void {
@@ -487,7 +491,7 @@ export class Road {
     e.angle = v < -0.2 ? Math.PI : 0;
     if (e.actor) {
       e.actor.onGround = true;
-      e.actor.swing = this.swinging && this.swing >= 0 ? trial(this.swing) : null;
+      Object.assign(e.actor, { charge: null, swing: null }, this.swinging ? trial(e, this.swing) : null);
     }
     const got = this.art.pick(e, id, bare, { dir: (Math.round(this.dir * 2) / 2 + VIEW_DIRS) % VIEW_DIRS }, this.time);
     if (got.sprite !== NOT_YET && (got.sprite !== this.seen || got.colours !== this.seenColours)) {

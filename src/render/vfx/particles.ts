@@ -96,7 +96,11 @@ export class Particles implements FireSink, MoteSink, SpellSink {
     const k = d.colourTo === undefined ? 0 : Math.random();
     const to = d.colourTo ?? d.colour;
     const ch = (sh: number): number => ((d.colour >> sh) & 255) * (1 - k) + ((to >> sh) & 255) * k;
-    this.spawn({ kind: d.kind, x, y, z, vx, vy, vz, life: d.life * lifeMul, size: d.size * sizeMul, r: ch(16), g: ch(8), b: ch(0), glow: !!d.glow });
+    if (d.fine) {
+      const { dim } = CONTENT.particles[d.kind];
+      const [r, g, b] = [ch(16) / 255, ch(8) / 255, ch(0) / 255];
+      this.motes.add({ kind: d.kind, x, y, z, vx, vy, vz, life: d.life * lifeMul, size: d.size * sizeMul, r, g, b, r2: r * dim[0], g2: g * dim[1], b2: b * dim[2], glow: d.glow ? 1 : 0 });
+    } else this.spawn({ kind: d.kind, x, y, z, vx, vy, vz, life: d.life * lifeMul, size: d.size * sizeMul, r: ch(16), g: ch(8), b: ch(0), glow: !!d.glow });
   }
 
   /** A point of light for this picture alone, its own small size: whatever it sits on, it is put there afresh in the next. */

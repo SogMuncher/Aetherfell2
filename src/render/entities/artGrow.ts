@@ -1,4 +1,5 @@
 // Builds one individual of any art recipe into placed solids: fixed parts at their spots (joints), grown parts by their rules
+import { clothPanels } from './cloth';
 import type { ArtDef, ArtPart, DressDef, PartShape, Span, Surface, Vec3 } from '../../types';
 import { pack } from '../color';
 import { SLOT_SURFACE } from '../../content/spriteLooks';
@@ -43,6 +44,8 @@ export interface Solid {
   wear?: string;
   /** As ArtPart.least. */
   least?: number;
+  /** A panel of cloth (cloth.ts): its row and column in the net. */
+  cloth?: readonly [row: number, col: number];
   /** How loosely it hangs on what it grew from (`looser`), at its foot and at its tip, and which bough of the thing it is part of (0..1, any number): what wind and pushes do to each pixel is worked out from these alone. */
   limb?: readonly [foot: number, tip: number, bough: number];
   /** Where it stood when built and its individual's number: its material's grain is fixed there, however it is posed since. */
@@ -231,6 +234,11 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef, habit?: Ha
       const lc = colorOf(p.color, p.shade ?? 0);
       const limb = [0, looser(size[1] * (p.shape === 'cone' ? 1 : 2), Math.min(size[0], size[2])), (joint * SPREAD) % 1] as const;
       solids.push({ shape: p.shape, c, a, size, limb, color: lc.color, region: lc.region, tone: lc.tone, surface: surfaceOf(p, dress), joint, ...(p.curve ? { curve: curveOf(p.curve) } : {}), ...(p.least ? { least: p.least } : {}), ...(p.card ? { card: p.card } : {}), ...(p.stain ? { stain: p.stain } : {}), ...(p.wear ? { wear: p.wear } : {}) });
+      if (p.cloth) {
+        const whole = solids.pop()!;
+        for (const { row, col, ...q } of clothPanels(p)) solids.push({ ...whole, ...q, cloth: [row, col] });
+        continue;
+      }
       const link = linkOf(p.shape, c, a, size, joint, limb);
       for (const child of p.children ?? []) grow(child, [link], depth + 1);
     }

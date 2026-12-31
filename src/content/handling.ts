@@ -1,7 +1,8 @@
 // How a weapon handles, worked out: its damage kind's profile, its weight, then its own overrides (data in rules.combat.handling).
-import type { Content, Entity, Handling, HandlingDef, HandlingTune, ItemId, SwingDir, SwingFeel, ThingDef, WeaponStats } from '../types';
+import type { ActorData, Content, Entity, Handling, HandlingDef, HandlingTune, ItemId, SwingDir, SwingFeel, ThingDef, WeaponStats } from '../types';
 import { SWING_DIRS } from '../types/input';
-import { rowAt } from './swingAngle';
+import { aimAngle, dirAngle, nearestDir, rowAt } from './swingAngle';
+import { wieldOf } from './wields';
 import { itemDef, itemWeapon, weaponStats } from './itemDefs';
 import { thingDef } from './helpers';
 
@@ -70,6 +71,32 @@ export function feelAt(hd: Handling, angle: number): SwingFeel {
 export function chargeTicks(c: Content, hd: Handling | null, angle: number): number {
   const ch = c.rules.combat.charge;
   return ch.tap + Math.max(1, Math.round((ch.full - ch.tap) * (hd ? hd.charge * feelAt(hd, angle).windup : 1)));
+}
+
+/**
+ * Ticks a blow at `angle` takes from being let go: until it lands, and until its bearer can act again. `frac` = how wound up (0: a tap, all its
+ * windup still ahead), `pace` = the weapon's own (and whatever slows the arm), so a hammer comes round slowly even fully wound and a knife is there at once.
+ */
+export function blowTicks(c: Content, hd: Handling | null, pace: number, angle: number, frac: number, flow = 1, held = 0): { strikeAt: number; recover: number } {
+  const r = c.rules.combat;
+  const sh = rowAt(r.swings, angle);
+  const feel = hd ? feelAt(hd, angle) : undefined;
+  // (Never so quick that the cut itself cannot be seen.)
+  const strikeAt = frac > 0 ? Math.max(2, Math.round(r.charge.snap * pace * (feel?.swing ?? 1))) : Math.max(1, Math.round(sh.windup * pace * (feel?.windup ?? 1) * flow) - held);
+  return { strikeAt, recover: strikeAt + Math.round(sh.recover * pace * (feel?.swing ?? 1) * (1 + frac * 0.35)) };
+}
+
+/** A full blow of the kind `held` is made for, `t` ticks in, for showing it off: wound up, let go and brought home at its own pace (`body`: its bearer's own share in that). Null once done. */
+export function showBlow(c: Content, def: ThingDef, held: ItemId | null, t: number, body = 1): Pick<ActorData, 'charge' | 'swing'> | null {
+  const w = weaponStats(c, def, held);
+  const hd = actorHandling(c, def, held);
+  const angle = aimAngle(dirAngle(wieldOf(c, held).best), w?.swings);
+  const dir = nearestDir(angle);
+  const wound = chargeTicks(c, hd, angle);
+  if (t < wound) return { charge: { dir, angle, t, hold: wound, full: false }, swing: null };
+  const shot = w?.shoots;
+  const { strikeAt, recover } = shot ? { strikeAt: 0, recover: Math.max(1, Math.round(shot.nock * (w.speed ?? 1))) + 10 } : blowTicks(c, hd, (w?.speed ?? 1) * body, angle, 1);
+  return t < wound + recover ? { charge: null, swing: { dir, angle, t: t - wound, strikeAt, recover, struck: t - wound >= strikeAt, power: 1 } } : null;
 }
 
 /** How whatever an actor swings handles (its held item, else its natural weapon). */

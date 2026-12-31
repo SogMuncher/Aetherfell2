@@ -12,7 +12,7 @@ import { Viewport } from './viewport';
 import { LEVEL_CELL, TerrainLod } from './raycaster/terrainLod';
 import { farColours } from './raycaster/lodLooks';
 import { project } from './raycaster/camera';
-import { loadOf, placer } from './handPlace';
+import { HeldLoad, placer } from './handPlace';
 import { HandLag, Later } from '../handLag';
 import { still } from './entities/viewLunge';
 import { camBasis } from './gpu/glUtil';
@@ -327,7 +327,8 @@ export class Renderer {
     const [lx, ly] = env.sunDir[2] > 0 ? env.sunDir : env.moonDir;
     const level = Math.hypot(lx, ly);
     if (level > 0.01) Object.assign(this.sprites.flora.light, { x: lx / level, y: ly / level });
-    const billboards = this.sprites.collect(p, state, tiles, f.localId, alphaOf, this.time, this.hitFlash, this.gpu.hiz.tester(cam));
+    this.held.step(state, me, p, alphaOf, f.dt, this.sprites.stillOf(me?.actor?.holding));
+    const billboards = this.sprites.collect(p, state, tiles, f.localId, alphaOf, this.time, this.hitFlash, this.gpu.hiz.tester(cam), this.held.at);
     this.sea.step(state, cx, cy, f.alpha, alphaOf);
     const hull = me?.aboard == null ? undefined : state.entities.get(me.aboard);
     const still = tiles.waterLevel(cx, cy);
@@ -360,7 +361,7 @@ export class Renderer {
     const feel = this.feel.step(f.dt, state, tiles, env, me ?? undefined);
     this.gpu.draw({
       eye: { x: cam.x, y: cam.y, z: cam.z }, yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll, fovDegrees: this.fov,
-      env, weather: state.weather, fallingStars: this.fallingStars.list, hearts: this.hearts(state, cam.x, cam.y), volume: state.volume, frames: framesBetween(state, alphaOf), doors: this.doors, lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, eye: this.steadyEye, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind, swim: this.afloat, tick: state.tick, place: placer(p), load: loadOf(state, me, alphaOf), bag: f.bag ?? null, runes: f.runes || f.pages || f.bookMap || pour ? { view: f.runes ?? null, pages: f.pages ?? null, map: !!f.bookMap, pour, fov: this.fov, aspect: s.width / s.height } : null }) : null, realm: state.realm, time: this.time, ripples: this.ripples, tracks: this.tracks, bodies: this.wakes.bodies, moss: this.moss, fogStirs: this.fogStirs, airWarps: this.airWarps, runeCircles: this.runeCircles.list, miniMap,
+      env, weather: state.weather, fallingStars: this.fallingStars.list, hearts: this.hearts(state, cam.x, cam.y), volume: state.volume, frames: framesBetween(state, alphaOf), doors: this.doors, lightmap: this.lightmap, light: this.options.light, tiles, burning: state.burning, billboards, motes: this.particles.motes, windSide: wind.x * p.RX + wind.y * p.RY, paintHand: me ? (s) => this.paintView(s, me, env, { yaw: f.yaw, pitch: f.pitch, bob: this.bob, bobAmp: this.bobAmp, eye: this.steadyEye, alpha: f.selfAlpha ?? f.alpha, dt: f.dt, time: this.time, wind, swim: this.afloat, tick: state.tick, place: placer(p), load: this.held.view, bag: f.bag ?? null, runes: f.runes || f.pages || f.bookMap || pour ? { view: f.runes ?? null, pages: f.pages ?? null, map: !!f.bookMap, pour, fov: this.fov, aspect: s.width / s.height } : null }) : null, realm: state.realm, time: this.time, ripples: this.ripples, tracks: this.tracks, bodies: this.wakes.bodies, moss: this.moss, fogStirs: this.fogStirs, airWarps: this.airWarps, runeCircles: this.runeCircles.list, miniMap,
       mapPage: () => pagePlace(this.viewModel.runeLayout?.open ?? null, camBasis(cam.yaw, cam.pitch, this.fov, 1, cam.roll)),
       heldMap: () => this.bookMap.step(f.dt, state, me ?? undefined, mx, my, tiles.ground(mx, my), f.yaw, this.viewModel.runeLayout?.map ?? null),
       post: { hurt: this.hurt, underwater, downed: me?.player && me.player.downed > 0 ? 0.8 : me?.player?.rest ? 0.45 : 0, asleep: !!me?.player?.rest, feel, levels: this.options.colourLevels, fx: this.options.fx },
@@ -372,6 +373,8 @@ export class Renderer {
     this.bagSheet.draw(me ? this.viewModel.bagLayout : null);
     return true;
   }
+
+  private readonly held = new HeldLoad();
 
   /** Where the inside of the held bag is drawn. */
   get bagPlace(): BagPlace | null {

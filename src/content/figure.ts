@@ -2,6 +2,9 @@
 import { beards, hair, hats } from './hairStyles';
 import type { ArtPart, Vec3 } from '../types';
 
+/** Where a cape is held, from one shoulder round the nape to the other: gathered, so it falls in folds. */
+const CAPE_HEM: readonly Vec3[] = [[-0.03, 1.4, 0.2], [-0.12, 1.42, 0.15], [-0.086, 1.436, 0.086], [-0.16, 1.442, 0], [-0.086, 1.436, -0.086], [-0.12, 1.42, -0.15], [-0.03, 1.4, -0.2]];
+
 /**
  * A person as a paperdoll has them: thighs, calves and forearms that swell and narrow to the joint, a chest wider than it
  * is deep over a waist, deltoids, boots with a turned cuff, a tunic that flares from the belt. Joints, roles and gear
@@ -23,20 +26,22 @@ export function figure(height = 1.75): ArtPart[] {
     { id: 'leg', shape: 'drum', at: p(0.004, 0.7, 0.081), size: p(0.09, 0.225, 0.077), curve: [0.6, 0.94, 0.8], pivot: p(0, 0.92, 0.084), color: 'legs', surface: 'cloth', mirror: true, wear: 'legs', stride: { swing: 26, phase: 0, lift: 0.04 }, act: 'leg' },
     { id: 'shin', parent: 'leg', shape: 'drum', at: p(-0.014, 0.345, 0.095), size: p(0.072, 0.18, 0.0615), curve: [0.6, 1, 0.8], pivot: p(0, 0.5, 0.086), color: 'legs', surface: 'cloth', mirror: true, wear: 'legs', stride: { swing: 42, phase: 0.12, fold: true }, act: 'shin' },
     { parent: 'shin', shape: 'drum', at: p(-0.01, 0.15, 0.096), size: p(0.066, 0.11, 0.06), curve: [0.68, 0.76, 1.12], color: 'boots', surface: 'leather', mirror: true },
-    { parent: 'shin', shape: 'ball', at: p(0.044, 0.038, 0.102), size: p(0.108, 0.046, 0.05), yaw: 14, color: 'boots', surface: 'leather', mirror: true },
+    { id: 'foot', parent: 'shin', shape: 'ball', at: p(0.044, 0.038, 0.102), pivot: p(-0.01, 0.085, 0.096), size: p(0.108, 0.046, 0.05), yaw: 14, act: 'foot', color: 'boots', surface: 'leather', mirror: true },
     { shape: 'ball', at: p(-0.012, 0.865, 0), size: p(0.092, 0.1, 0.148), color: 'legs', surface: 'cloth', feature: '!robe' },
     // Trunk: one long curve from the waist to the shoulders, which slope up into the neck; it twists from the hips.
     { id: 'torso', shape: 'drum', at: p(0.004, 1.21, 0), size: p(0.122, 0.225, 0.188), curve: [0.62, 0.96, 0.8], pivot: p(0, 0.98, 0), color: 'tunic', surface: 'cloth', idle: 1, breath: 0.018, act: 'torso', wear: 'torso' },
     { parent: 'torso', shape: 'drum', at: p(-0.006, 1.478, 0), size: p(0.096, 0.05, 0.17), curve: [1, 0.62, 0.32], color: 'tunic', surface: 'cloth', wear: 'torso', plain: true },
     { parent: 'torso', shape: 'drum', at: p(-0.004, 0.875, 0), size: p(0.15, 0.115, 0.204), curve: [1, 0.86, 0.66], color: 'tunic', surface: 'cloth', feature: '!robe' },
+    // What of the hem lies on each thigh goes with it, so no leg comes through however far it steps.
+    { parent: 'leg', shape: 'drum', at: p(0.008, 0.83, 0.085), size: p(0.11, 0.098, 0.094), curve: [1.02, 1, 0.9], color: 'tunic', surface: 'cloth', mirror: true, feature: '!robe', over: 'legs' },
     { parent: 'torso', shape: 'drum', at: p(0, 0.992, 0), size: p(0.098, 0.024, 0.127), color: 'belt', surface: 'leather' },
     { parent: 'torso', shape: 'ball', at: p(0.095, 0.99, 0), size: p(0.014, 0.024, 0.026), color: '#b8a058', surface: 'metal' },
     { parent: 'torso', shape: 'ball', at: p(0.066, 1.436, 0), size: p(0.038, 0.05, 0.042), color: 'skin', surface: 'skin' },
     { parent: 'torso', shape: 'drum', at: p(0, 0.55, 0), size: p(0.175, 0.45, 0.235), curve: [1, 0.8, 0.7], pivot: p(0, 0.98, 0), color: 'tunic', surface: 'cloth', feature: 'robe', plumb: true },
     { parent: 'torso', shape: 'drum', at: p(0.07, 0.79, 0), size: p(0.098, 0.22, 0.15), curve: [1, 0.9, 0.62], color: 'apron', surface: 'leather', feature: 'apron' },
     { parent: 'torso', shape: 'drum', at: p(0.056, 1.17, 0), size: p(0.082, 0.17, 0.1), curve: [0.84, 1, 0.8], color: 'apron', surface: 'leather', feature: 'apron' },
-    { parent: 'torso', shape: 'drum', at: p(-0.1, 0.99, 0), size: p(0.066, 0.43, 0.225), curve: [1, 0.86, 0.72], pivot: p(-0.09, 1.42, 0), color: 'cape', surface: 'cloth', feature: 'cape', stride: { swing: 7, phase: 0.25 }, idle: 2, flow: { drag: 9, flutter: 2.5, most: 70, fore: 2 } },
-    { parent: 'torso', shape: 'drum', at: p(-0.012, 1.42, 0), size: p(0.118, 0.055, 0.215), curve: [1, 0.86, 0.5], color: 'cape', surface: 'cloth', feature: 'cape' },
+    { parent: 'torso', shape: 'box', at: p(-0.1, 1.43, 0), size: p(0.01, 0.4, 0.2), color: 'cape', surface: 'cloth', feature: 'cape', cloth: { hem: CAPE_HEM.map((v) => p(...v)), drop: 0.98 * k, rows: 6, flare: 1.4, off: 0.028 * k } },
+    { parent: 'torso', shape: 'drum', at: p(-0.012, 1.428, 0), size: p(0.126, 0.062, 0.222), curve: [1, 0.92, 0.6], color: 'cape', surface: 'cloth', feature: 'cape', over: 'torso' },
     // A guild's sash from the shoulder; an old hurt's wrapping, one body part each.
     { parent: 'torso', shape: 'drum', at: p(0, 1.21, 0), size: p(0.126, 0.03, 0.25), roll: -50, color: 'sash', surface: 'cloth', feature: 'sash' },
     { parent: 'torso', shape: 'drum', at: p(0, 1.2, 0), size: p(0.123, 0.075, 0.192), curve: [0.92, 0.97, 1], roll: -7, color: 'wrap', surface: 'cloth', feature: 'wrapTorso' },
@@ -80,6 +85,6 @@ export function young(parts: readonly ArtPart[], height = 1.75): ArtPart[] {
     const h = p.id === 'head' || (!!p.parent && under.has(p.parent));
     const s = h ? [HEAD, HEAD, HEAD] : [0.95, LEG * 1.02, WIDE];
     const size = p.size.map((v, i) => (typeof v === 'number' ? v * (s[i] ?? 1) : [v[0] * (s[i] ?? 1), v[1] * (s[i] ?? 1)])) as unknown as ArtPart['size'];
-    return { ...p, size, ...(p.at ? { at: at(p.at, h) } : {}), ...(p.pivot ? { pivot: at(p.pivot, h) } : {}) };
+    return { ...p, size, ...(p.at ? { at: at(p.at, h) } : {}), ...(p.pivot ? { pivot: at(p.pivot, h) } : {}), ...(p.cloth ? { cloth: { ...p.cloth, hem: p.cloth.hem.map((v) => at(v, false)), drop: p.cloth.drop * LEG } } : {}) };
   });
 }

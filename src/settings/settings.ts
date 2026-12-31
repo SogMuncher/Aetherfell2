@@ -83,6 +83,7 @@ export const SETTINGS: readonly SettingDef[] = [
       { value: '10', label: 'Every 10 minutes' },
     ],
   },
+  { id: 'benchmark', group: 'Game', label: 'Record performance', help: 'The same as pressing F8. Turned off, it saves a small report file with your downloads.', kind: 'toggle', value: false },
 
   // Co-op
   { id: 'allowGuestCheats', group: 'Co-op', label: 'Let friends use cheats', help: 'When you host, friends can use the Debug cheats menu too. You always can.', kind: 'toggle', value: false },

@@ -22,7 +22,7 @@ import type { HudTheme, RulesDef } from './defs/rules';
 import type { CraftGroupDef, RecipeDef } from './defs/recipes';
 import type { MiniMapDef, UiLookDef } from './defs/ui';
 import type { ItemDef } from './defs/items';
-import type { ArtDef, ArtId, MoveDef, MoveId, PostureDef } from './art';
+import type { ArtDef, ArtId, MoveDef, MoveId, PostureDef, WieldDef } from './art';
 import type { MaterialDef, MotionDef, RealmDef, ThingDef } from './defs/things';
 import type { PaletteDef, PaletteId } from './palettes';
 import type { ShownState, StateLookDef } from './matter';
@@ -165,6 +165,8 @@ export interface Content {
   miniMap: MiniMapDef;
   /** How bodies move their joints through each swing and the throw, seen from outside (content/moves.ts). */
   moves: Readonly<Record<MoveId, MoveDef>>;
+  /** How each kind of weapon is fought with, in the order they are tried (content/wields.ts). */
+  wields: Readonly<Record<string, WieldDef>>;
   /** Body states seen from outside (swimming, gliding, climbing, in the air, casting), in the order they are tried (content/postures.ts). */
   postures: Readonly<Record<string, PostureDef>>;
   /** How each kind of body turns and gathers speed, and turns its parts in pictures (content/motion.ts). */

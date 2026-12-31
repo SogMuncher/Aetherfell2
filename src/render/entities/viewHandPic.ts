@@ -115,7 +115,5 @@ export function showHand(vp: { width: number; height: number; pixels: Uint32Arra
   }
   handSeen.pics[who] = id;
   if (!pic) return;
-  const flat = Math.max(0.05, ax * ax + ay * ay);
-  const deep = (dot(A, R) * cell) / flat;
-  layHand(vp, pic, { x: hold.sx, y: hold.sy, cell: (cell * vm.focal * vp.height) / z, turn, r: hold.r, g: hold.g, b: hold.b, z, zx: ax * deep, zy: -ay * deep }, hold.cover);
+  layHand(vp, pic, { x: hold.sx, y: hold.sy, cell: (cell * vm.focal * vp.height) / z, turn, r: hold.r, g: hold.g, b: hold.b, z }, hold.cover);
 }

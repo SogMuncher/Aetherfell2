@@ -1,5 +1,5 @@
 import type { Entity, Handling, ItemDef, SimContext, SimSystem, SwingState, WeaponStats } from '../../types';
-import { actorHandling, aimAngle, bodyTrait, burdenCost, chargeTicks, dirAngle, dragAngle, feelAt, handsOf, isDisabled, itemDef, lookDrag, nearestDir, rowAt, swingSlow, thingDef, weaponStats } from '../../content';
+import { actorHandling, aimAngle, blowTicks, bodyTrait, burdenCost, chargeTicks, dirAngle, dragAngle, feelAt, handsOf, isDisabled, itemDef, lookDrag, nearestDir, rowAt, swingSlow, thingDef, weaponStats } from '../../content';
 import { giftOf, heartActs } from '../hearts';
 import { openWater, splash } from '../splash';
 import { strikeSurface, wearHeld, mow } from './meleeSurface';
@@ -198,8 +198,7 @@ function launch(ctx: SimContext, e: Entity, angle: number, held: number, weapon:
   // A practised hand gets a blow away quicker.
   const blade = a.sheet.skills.blade.level;
   const flow = (chain > 0 ? rules.chain.windup : 1) * (1 - Math.min(rules.skill.most, (blade - 1) * rules.skill.windup));
-  const strikeAt = frac > 0 ? Math.max(1, Math.round(rules.charge.snap * (ang?.swing ?? 1))) : Math.max(1, Math.round(sh.windup * slow * (ang?.windup ?? 1) * flow) - held);
-  const recover = strikeAt + Math.round(sh.recover * slow * (ang?.swing ?? 1) * (1 + frac * 0.35));
+  const { strikeAt, recover } = blowTicks(ctx.content, hd, slow, angle, frac, flow, held);
   const s = e.actor?.sheet;
   if (s && !e.player?.cheats?.endless) s.stamina = Math.max(0, s.stamina - sh.stamina * (1 + frac * 0.5) * (hd?.stamina ?? 1) * (ang?.stamina ?? 1) * (chain > 0 ? rules.chain.stamina : 1) * bodyTrait(ctx.content, s, 'effort') * (1 + burdenCost(ctx.content, e, ctx.content.rules.burden.swing)));
   a.charge = null;
