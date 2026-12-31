@@ -37,6 +37,9 @@ function until(n: number, done: () => boolean, g?: Group): SimEvent[] {
     me.hp = me.maxHp = 1e6;
     // Nobody else's business: only the bands under test are about.
     for (const e of [...state.entities.values()]) if (e.actor && !e.player && e.ai?.band === undefined && e.def !== 'packShellback') state.entities.delete(e.id);
+    // Nor a camp fire on their way: this is about what the beast carries, not whether it lives.
+    const b = g && beast(g);
+    if (b) b.hp = b.maxHp;
     if (g && i % 20 === 0 && bodies(g).length) stand({ x: middle(g).x - 4, y: middle(g).y - 4 });
     all.push(...run(sim, 1));
   }
