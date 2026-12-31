@@ -38,16 +38,17 @@ const BEARDS: Readonly<Record<string, readonly Lock[]>> = {
   moustache: [ball([0.092, 1.578, 0.026], [0.02, 0.016, 0.032], { mirror: true, roll: 24 })],
 };
 
+/** Set down on the brow: the brim just over the eyes, the crown round the whole top of the head. */
 const HATS: Readonly<Record<string, readonly Lock[]>> = {
   brimmed: [
-    { shape: 'drum', at: [-0.006, 1.738, 0], size: [0.158, 0.014, 0.162] },
-    { shape: 'drum', at: [-0.008, 1.803, 0], size: [0.102, 0.062, 0.096], curve: [1, 0.94, 0.66] },
+    { shape: 'drum', at: [-0.008, 1.7, 0], size: [0.166, 0.013, 0.166], tilt: -5 },
+    { shape: 'drum', at: [-0.014, 1.762, 0], size: [0.116, 0.066, 0.108], curve: [1, 0.94, 0.66], tilt: -5 },
   ],
   // A hedge-mage's: a wide brim, a tall crown with its tip bent back.
   pointed: [
-    { shape: 'drum', at: [-0.006, 1.734, 0], size: [0.176, 0.013, 0.18] },
-    { shape: 'drum', at: [-0.014, 1.83, 0], size: [0.104, 0.092, 0.1], curve: [1, 0.72, 0.46] },
-    { shape: 'drum', at: [-0.046, 1.965, 0], size: [0.05, 0.062, 0.046], curve: [1, 0.66, 0.2], tilt: -32 },
+    { shape: 'drum', at: [-0.008, 1.7, 0], size: [0.184, 0.013, 0.184], tilt: -5 },
+    { shape: 'drum', at: [-0.018, 1.794, 0], size: [0.118, 0.098, 0.11], curve: [1, 0.78, 0.44], tilt: -5 },
+    { shape: 'drum', at: [-0.054, 1.932, 0], size: [0.05, 0.062, 0.046], curve: [1, 0.66, 0.2], tilt: -32 },
   ],
 };
 

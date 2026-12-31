@@ -133,12 +133,17 @@ for (const raised of [false, true]) {
     const i = me.player?.dialogue?.options.findIndex((o) => o.action === 'dismiss') ?? -1;
     return run(sim, 1, () => ({ choice: i })).some((ev) => ev.type === 'took' && ev.entity === me.id);
   };
+  // Robbed before, they may be at you already: a blow under way is called off, and the sword is a fresh one (worn, it is no longer that plain ware).
+  const rehire = (): void => {
+    if (v.actor) Object.assign(v.actor, { weapon: 'gear:sword:iron:common', swing: null, charge: null });
+    talk('hire');
+  };
   v.site = 999;
-  talk('hire');
+  rehire();
   strip();
   const had = countItem(bagOf(me), 'gear:sword:iron:common') === 1 && !v.actor?.weapon;
   check(`a hand let go takes their own sword back from you${where}`, had && !parts() && v.actor?.weapon === 'gear:sword:iron:common' && countItem(bagOf(me), 'gear:sword:iron:common') === 0, `${had} ${v.actor?.weapon}`);
-  talk('hire');
+  rehire();
   strip();
   removeItem(bagOf(me), 'gear:sword:iron:common', 1);
   check(`a hand let go whose sword you sold calls it theft${where}`, parts());

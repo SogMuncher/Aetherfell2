@@ -86,6 +86,7 @@ import { EYES } from './eyes';
 import { SCREEN_FEEL } from './screenFeel';
 import { MINI_MAP } from './miniMap';
 import { MOVES } from './moves';
+import { WIELDS } from './wields';
 import { POSTURES } from './postures';
 import { MOTIONS } from './motion';
 import { WORLD } from './world';
@@ -130,13 +131,14 @@ export { dialsOf, makeFor, type MakeDial } from './gearMakes';
 export { gearEffect, gearId, gearItem, parseGear, pickRegion, rollGear, rollOutfit } from './gearItems';
 export { bodyTrait } from './frame';
 export { bodyLoad, bodyPace, burdenCost, burdenOf, iceBears } from './pace';
+export { wieldMoves, wieldOf } from './wields';
 export { breakOf, carryLimit, gearCondition, heldLight, itemDef, itemWeapon, mended, takeBlows, weaponStats, withWear, wornGlider, wornWeight } from './itemDefs';
 export { gearProblems } from './gearCheck';
 import { TALES } from './tales';
 export { taleLines, taleNo, taleOf, taleWords, withTale } from './tales';
 export { handTaken, tileAhead } from './picking';
 export { pieceOf, placedBy, placesInWorld } from './pieces';
-export { actorHandling, chargeTicks, feelAt, handlingOf, thrownDamage, tunedValue, tuneHeld } from './handling';
+export { actorHandling, blowTicks, chargeTicks, feelAt, handlingOf, showBlow, thrownDamage, tunedValue, tuneHeld } from './handling';
 export { aimAngle, blendShape, dirAngle, dirBlend, dragAngle, dragLook, lookDrag, nearestDir, rowAt, thrustShare, valueAt, wrapAngle } from './swingAngle';
 
 /** Every definition in the game, in one object. */
@@ -208,6 +210,7 @@ export const CONTENT: Content = {
   eyes: EYES,
   miniMap: MINI_MAP,
   moves: MOVES,
+  wields: WIELDS,
   postures: POSTURES,
   motions: MOTIONS,
 };

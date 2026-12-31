@@ -23,7 +23,7 @@ const LAMP: ArtPart[] = [
 /** Drawn close about the face, down onto the shoulders. */
 const HOOD: ArtPart[] = [
   { parent: 'head', shape: 'ball', at: v(-0.035, 1.61, 0), size: v(0.118, 0.145, 0.118), color: 'hood', surface: 'cloth' },
-  { parent: 'torso', shape: 'cone', at: v(-0.01, 1.38, 0), size: v(0.16, 0.17, 0.2), color: 'hood', surface: 'cloth' },
+  { parent: 'torso', shape: 'cone', at: v(-0.01, 1.38, 0), size: v(0.16, 0.17, 0.2), color: 'hood', surface: 'cloth', over: 'torso' },
 ];
 
 const story = { wrap: ['#c8bda0'], sash: ['#8c2e3e'] };

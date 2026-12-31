@@ -195,13 +195,18 @@ export function dressed(id: ArtId, def: ArtDef, wornBy: Readonly<Record<string, 
     const { surface, details, grow: g } = w;
     // A heavier make is a bulkier shell; its cut, work and trims are laid over it.
     const fitted = g ? { grow: [fit.grow[0] * g[0], fit.grow[1] * g[1], fit.grow[2] * g[2]] as Vec3, shift: fit.shift } : fit;
+    // What lies over it is held out by it: a hem by greaves, a cape's collar by a cuirass.
+    parts = parts.map((p) => (p.over === region ? { ...p, size: p.size.map((v, i) => mid(v) * Math.max(1, i === 1 ? 1 : (fitted.grow[i] ?? 1))) as unknown as Vec3 } : p));
     for (const p of parts) if (p.wear === region) {
       const s = shell(p, fitted, color, surface);
       if (!s) continue;
       extra.push(s);
+      // Under a hem there is only the shell: its plates and bands lie below it.
+      const hem = parts.find((o) => o.over === region && o.at && !!p.id && o.parent === p.id);
+      const under = hem?.at ? hem.at[1] - mid(hem.size[1]) : Infinity;
       if (!p.plain) for (const q of details) {
         const on = onShell(s, q, colour, surface);
-        if (on) extra.push(on);
+        if (on && (on.at?.[1] ?? 0) + mid(on.size[1]) * 0.5 < under) extra.push(on);
       }
     }
     hides.push(...(fit.hides ?? []));

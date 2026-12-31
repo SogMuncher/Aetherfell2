@@ -5,6 +5,7 @@ import type { ArtDef } from '../../types';
 import { paintSolids } from './bodyPaint';
 import { type BodyPoints, paintPoints, pointsOf } from './bodyPoints';
 import type { CardPic } from './paintFinish';
+import { clothReach } from './cloth';
 import { AIR_EXTREMES, type Pose, extent, poseFrames, poseSolids } from './posing';
 import type { Sprite } from './sprites';
 
@@ -46,7 +47,7 @@ function bounds(sets: readonly Solid[][]): Room {
 }
 
 /** Has cloth or hair the air moves: only then is the air part of a picture. */
-export const flowsInAir = (asm: PaintArgs['asm']): boolean => !!asm.def.gait && asm.joints.some((j) => j.part.flow);
+export const flowsInAir = (asm: PaintArgs['asm']): boolean => !!asm.def.gait && asm.joints.some((j) => j.part.flow || j.part.cloth);
 
 /** The room all frames of a pose share, so the body does not jump. */
 export function roomFor(asm: PaintArgs['asm'], pose: Pose): Room {
@@ -62,8 +63,9 @@ export function roomFor(asm: PaintArgs['asm'], pose: Pose): Room {
   }
   const airs = flowsInAir(asm) ? AIR_EXTREMES : [0];
   const sets: Solid[][] = [];
-  for (let i = 0; i < poseFrames(asm.def, pose); i++) for (const air of airs) sets.push(poseSolids(asm, pose, i, air));
-  return bounds(sets);
+  for (let i = 0; i < poseFrames(asm.def, pose); i++) for (const air of airs) sets.push(poseSolids(asm, pose, i, air, undefined, true));
+  const room = bounds(sets);
+  return { radius: Math.max(room.radius, clothReach(asm)), top: room.top };
 }
 
 /** A thing that keeps still, as its solid set of pixels (bodyPoints.ts). */

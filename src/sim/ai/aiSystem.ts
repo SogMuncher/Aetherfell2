@@ -3,7 +3,7 @@ import { drawOn, stopDrawing } from './spellDrawing';
 import { rideStep } from './mounted';
 import { GROUND_Z } from '../../types';
 import { SWING_DIRS } from '../../types';
-import { bodyOf, bodyPace, burdenCost, dirAngle, isCreature, isDark, isDisabled, isPanicking, swims, thingDef, weaponStats } from '../../content';
+import { bodyOf, bodyPace, burdenCost, dirAngle, isCreature, isDark, isDisabled, isPanicking, swims, thingDef, weaponStats, wieldOf } from '../../content';
 import { decide } from './behaviours';
 import { sense } from './senses';
 import { tendDoors } from './watch';
@@ -229,7 +229,9 @@ function lead(ctx: SimContext, e: Creature, night: boolean): void {
       const wp = weaponStats(ctx.content, def, a.weapon);
       const dirs = wp?.swings && wp.swings.length ? wp.swings : SWING_DIRS;
       // Far reach favours the thrust, close quarters the sweeps; now and then a chop or a slash between.
-      const w = dirs.map((s) => (s === 'thrust' ? (d > reach * 0.75 ? 3 : 1) : s === 'overhead' ? 1.2 : s === 'left' || s === 'right' ? 2.5 : 1));
+      // Most of all it uses what it holds as that is made to be used.
+      const best = a.weapon ? wieldOf(ctx.content, a.weapon).best : null;
+      const w = dirs.map((s) => (s === 'thrust' ? (d > reach * 0.75 ? 3 : 1) : s === 'overhead' ? 1.2 : s === 'left' || s === 'right' ? 2.5 : 1) * (s === best ? 2.5 : 1));
       let roll = rng.range(0, w.reduce((x, y) => x + y, 0));
       let pick = dirs[0] ?? 'thrust';
       // Where the roll fell inside the chosen way (0..1) also sets how far off its exact angle the blow leans.

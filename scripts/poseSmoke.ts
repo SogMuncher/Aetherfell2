@@ -62,7 +62,9 @@ for (const who of ['player', 'villager'] as const) {
   // Cloth and hair: a strong wind gives a different picture than still air.
   const calm = picture(e, 7);
   wind.x = 6;
-  const blown = picture(e, 7);
+  // (Cloth takes the wind up over a moment.)
+  for (let k = 1; k < 10; k++) picture(e, 7 + k * 0.1);
+  const blown = picture(e, 8);
   wind.x = 0;
   check(`a ${who}'s hair and clothes move in the wind`, calm !== blown);
 }
