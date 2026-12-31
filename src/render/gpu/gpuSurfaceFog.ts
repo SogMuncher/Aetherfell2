@@ -165,9 +165,14 @@ export class GpuSurfaceFog {
 
   /** One step of the fluid (call once a frame, after the solid field is current). */
   /** For a program that includes SWAY_GROUND: the field's air (uAir) and its corner (uAirW, z 0 while it is idle). */
+  /** Whether its air runs. */
+  get moves(): boolean {
+    return this.ok && this.airLive && !Number.isNaN(this.ox);
+  }
+
   bindAir(p: WebGLProgram, unit: number): void {
     const gl = this.gl;
-    const on = this.ok && this.airLive && !Number.isNaN(this.ox);
+    const on = this.moves;
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, this.vel[0]);
     gl.uniform1i(loc(gl, p, 'uAir'), unit);

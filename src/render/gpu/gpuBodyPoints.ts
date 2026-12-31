@@ -2,7 +2,7 @@
  * Near things that are one solid set of pixels (entities/bodyPoints.ts; which and when: raycaster/stillness.ts). Every pixel keeps its
  * own place in the world; only its square faces you, as big as a pixel of its far picture is there. A square lies like a low
  * pyramid, highest in its middle, so two beside each other share a border that slides as you walk and never trade places at once;
- * one turning away from you, melting into the far card or right before your eye shrinks to nothing instead of going out.
+ * one turning away from you, melting into the far card shrinks to nothing instead of going out. Leaves keep their size right up to your eye and part round it.
  * One buffer a set. Nearest first: a big thing is a draw of its own, small ones alike and about as far off (a field, a bed of flowers) are drawn in one.
  */
 import type { Billboard } from '../entities/spriteRenderer';
@@ -14,21 +14,21 @@ import { compile, FAR, loc, NEAR } from './glUtil';
 import type { CamBasis } from './glUtil';
 import { FACING_BYTES, SOLID } from './gpuSurfaces';
 import { GIVE_VERTEX, type GpuGive } from './gpuGive';
-import { gustAt, swayOf, type WindSway } from './gpuSway';
+import { farWind, LEAN_VERTEX, type WindSway } from './gpuSway';
 import { LIMBS, SWAY } from '../../content/sway';
 import { MELT, SPRITE_COLOUR, SPRITE_FADE, SPRITE_GLOW } from './gpuSpritesShader';
 
 /**
  * `max` things at once (past that the rest stay cards). `size`: a square against its cell, so the steps of a slope close up. In depth it falls by
  * `slope` cells from its middle to its edge; past `whole` of the way there it drops off to `deep`, so that rim only shuts gaps and covers no leaf. `away`: how far
- * turned from the eye a square of wood starts to shrink and is gone (a leaf shows both its faces). `clear`: leaves this near the eye (m) shrink, so a low
- * crown never walls you in (not on what stays under your eye: a fern at your feet). `grain`: once a leaf is under this many pixels of the screen, fewer and bigger ones stand for all (`least` share of them), the last `ease` of those
+ * turned from the eye a square of wood starts to shrink and is gone (a leaf shows both its faces). `part`: leaves nearer the eye than
+ * the second number (m) are brushed aside, none nearer than the first. `beside`: this near a thing (m) even what the rest of it should hide is drawn, for parted leaves bare it. `grain`: once a leaf is under this many pixels of the screen, fewer and bigger ones stand for all (`least` share of them), the last `ease` of those
  * drawn growing in; a thing of no more leaves than `few` keeps them all, and one of under `wisp` pixels this fine (m), all stalks and blades, has them the third size. `flat`: a thing whose leaves are smaller than this (pixels) needs no pyramids: plain squares, which the card can skip behind what is nearer.
  * `lots`: things are drawn near to far in lots parted at these distances (m); of each next lot, what those before hide whole is dropped before it is drawn.
  * `ring`: things of no more pixels than `few` stand in rings this deep (m) round you; those of one set in one ring are one draw.
  * A set not drawn for `rest` frames is let go.
  */
-const POINTS = { max: 1024, size: 1.58, whole: 0.72, slope: 1, deep: 3, away: [0, -0.3], clear: [0.5, 2.2], grain: 4.2, least: 0.45, ease: 0.15, few: 1200, wisp: [400, 0.08, 1.12], flat: 4, lots: [6, 11], ring: 3, rest: 1800 } as const;
+const POINTS = { max: 1024, size: 1.58, whole: 0.72, slope: 1, deep: 3, away: [0, -0.3], part: [0.42, 1.3], beside: 1.6, grain: 4.2, least: 0.45, ease: 0.15, few: 1200, wisp: [400, 0.08, 1.12], flat: 4, lots: [6, 11], ring: 3, rest: 1800 } as const;
 /** Kept a thing: place and colours' row; tint and scale; heat, flash, fade, sway; turn (cos, sin), how much of it shows, billboard number; lean x, y, height, distance (squared) from the eye; which way its own right lies (-1: mirrored), hangs. */
 const STRIDE = 22;
 /** What the card is told of each thing drawn, four numbers a name (`EACH`), the rest being the set's. */
@@ -41,8 +41,8 @@ const f = (v: number): string => v.toFixed(3);
 const VS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 // uVP: from metres off the eye onto the screen; uGrid: the set's cell 0, 0, 0 and its cell.
-// iAt: its foot from the eye, scale; iTurn: turn, which way its right lies, how much of it shows; iSway: what the wind and a push do to its top; iTint: tint, colours' row; iFx: heat, flash, fade, hangs; iHow: its height, how far it reaches over your eye (0..1), its number, 1 seen from outside it; iLeaf: a leaf's size, how many of its pixels, how fast the last grow in, wood's size;
-// iStir: how far what hangs loosest on it swings (m; 0: it keeps still), its own beat (where in it, radians a second), how far a leaf trembles (m).
+// iAt: its foot from the eye, scale; iTurn: turn, which way its right lies, how much of it shows; iSway: the wind on it past the air field (share of a full one), what a push does to its top; iTint: tint, colours' row; iFx: heat, flash, fade, hangs; iHow: its height, 0.5 a tall one (0: small), its number, 1 seen from well outside it; iLeaf: a leaf's size, how many of its pixels, how fast the last grow in, wood's size;
+// iStir: how far what hangs loosest on it swings (m; 0: it keeps still), its own beat (where in it, radians a second), how far a full wind leans its top (m).
 uniform mat4 uVP; uniform vec4 uGrid; uniform vec3 uFog; uniform float uFogDist, uFpx, uMost, uAfter; uniform vec2 uView; uniform sampler2D uPal;
 in uvec4 aCell; in vec4 aInk; in vec4 aOut; in uvec2 aWays;
 ${EACH.map((name, i) => `layout(location = ${4 + i}) in vec4 ${name};`).join(' ')} layout(location = ${LIMB_AT}) in vec4 aLimb;
@@ -50,8 +50,8 @@ flat out uvec4 fOut;
 #ifdef PYRAMID
 flat out vec4 fBox;
 #endif
-${SPRITE_COLOUR}${MELT}${SPRITE_GLOW}${FACING_BYTES}${COVERED}${GIVE_VERTEX}
-uniform vec3 uWind; // direction x strength, time
+${SPRITE_COLOUR}${MELT}${SPRITE_GLOW}${FACING_BYTES}${COVERED}${GIVE_VERTEX}${LEAN_VERTEX}
+uniform float uTime;
 uint toBytes(vec4 v){ uvec4 b = uvec4(v * 255.0 + 0.5); return b.x | b.y << 8 | b.z << 16 | b.w << 24; }
 void main(){
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0;
@@ -69,28 +69,33 @@ void main(){
   float free = iFx.w > 0.5 ? 1.0 - up1 : up1;
   float right = q.z * iTurn.z;
   vec3 off3 = iAt.xyz + vec3(iTurn.x * q.x - iTurn.y * right, iTurn.y * q.x + iTurn.x * right, q.y) * scale;
-  off3.xy += iSway.xy * (up1 * up1) + iSway.zw * (free * mix(1.0, free, 0.4));
+  if (iStir.w > 0.0 && up1 > 0.0) off3.xy += windAt(iAt.xy + uLeanW.xy, iHow.y, iSway.xy) * (iStir.w * up1 * up1);
+  off3.xy += iSway.zw * (free * mix(1.0, free, 0.4));
   if (iStir.x > 0.0) {
     // Every bough in its own time, by how loosely it hangs; its leaves tremble each for itself; struck, the tips whip after the trunk.
-    float loose = aLimb.x, bough = aLimb.y * 6.2832, t = uWind.z * iStir.z + iStir.y + bough;
-    off3 += (vec3(sin(t), cos(t * 0.83 + bough), 0.7 * sin(t * 1.37 + bough * 2.0)) * 0.6 + vec3(uWind.xy * (0.4 + 0.4 * sin(t * 0.61)), 0.0)) * (iStir.x * loose);
+    float loose = aLimb.x, bough = aLimb.y * 6.2832, t = uTime * iStir.z + iStir.y + bough;
+    vec2 wind = windAt(off3.xy + uLeanW.xy, iHow.y, iSway.xy); float blown = min(${f(SWAY.still)} + length(wind) * ${f(1 - SWAY.still)}, 1.3);
+    off3 += (vec3(sin(t), cos(t * 0.83 + bough), 0.7 * sin(t * 1.37 + bough * 2.0)) * (0.5 * blown) + vec3(wind * 0.8, 0.0)) * (iStir.x * loose);
     off3.xy += iSway.zw * (loose * ${f(LIMBS.whip)} * cos(bough));
     if ((int(aOut.w * 127.0 + 0.5) & 1) == 1) {
       // A shiver that runs through the leaves, so neighbours keep together.
-      float own = dot(vec3(aCell.xyz), vec3(0.53, 0.41, 0.47)) + bough, b = uWind.z * ${f(LIMBS.beat * 2 * Math.PI)} + own;
-      off3 += vec3(sin(b), sin(b * 0.79 + own * 0.6), cos(b * 1.13)) * (iStir.w * loose);
+      float own = dot(vec3(aCell.xyz), vec3(0.53, 0.41, 0.47)) + bough, b = uTime * ${f(LIMBS.beat * 2 * Math.PI)} + own;
+      off3 += vec3(sin(b), sin(b * 0.79 + own * 0.6), cos(b * 1.13)) * (uGrid.w * scale * (${f(LIMBS.leaf[0])} + ${f(LIMBS.leaf[1])} * blown) * loose);
     }
     off3 += givesAt(off3, off3.z - iAt.z) * loose;
   }
-  vec4 at = uVP * vec4(off3, 1.0);
-  if (at.w < 0.05) return;
   int kind = int(aOut.w * 127.0 + 0.5);
   bool leaf = (kind & 1) == 1;
+  float near = length(off3);
+  // Leaves you walk into are brushed aside round your eyes, never made smaller.
+  if (near < ${f(POINTS.part[1])}) off3 *= mix(1.0, (${f(POINTS.part[0])} + near * ${f(1 - POINTS.part[0] / POINTS.part[1])}) / max(near, 1e-3), leaf ? 1.0 : aLimb.x);
+  vec4 at = uVP * vec4(off3, 1.0);
+  if (at.w < 0.05) return;
   float cell = uGrid.w * scale, h = max(cell * (leaf ? iLeaf.x : iLeaf.w) * uFpx / at.w, 1.0) * 0.5;
   vec2 c0 = (at.xy / at.w * 0.5 + 0.5) * uView;
   if (any(lessThan(c0, vec2(-h))) || any(greaterThan(c0, uView + h))) return;
   float own = length(e), len = max(own * scale, 1e-3), whole = kind > 0 ? 1.0 : smoothstep(${f(POINTS.away[1])}, ${f(POINTS.away[0])}, dot(aOut.xyz, e) / own);
-  if (leaf) whole *= mix(1.0, smoothstep(${f(POINTS.clear[0])}, ${f(POINTS.clear[1])}, len), iHow.y) * clamp((iLeaf.y - float(gl_VertexID)) * iLeaf.z, 0.0, 1.0);
+  if (leaf) whole *= clamp((iLeaf.y - float(gl_VertexID)) * iLeaf.z, 0.0, 1.0);
   if (iTurn.w < 1.0) whole *= clamp((iTurn.w * 1.3 - melts(ivec2(int(aCell.x) + int(aCell.z) * 157, int(aCell.y)))) / 0.3, 0.0, 1.0);
   if (whole <= 0.02) return;
   h *= whole;
@@ -152,7 +157,7 @@ interface Held {
   no: number;
 }
 
-const UNIFORMS = ['uVP', 'uGrid', 'uFog', 'uFogDist', 'uFpx', 'uMost', 'uView', 'uPal', 'uAfter', 'uCover', 'uWind', 'uGive', 'uGiveW'] as const;
+const UNIFORMS = ['uVP', 'uGrid', 'uFog', 'uFogDist', 'uFpx', 'uMost', 'uView', 'uPal', 'uAfter', 'uCover', 'uTime', 'uGive', 'uGiveW', 'uLean', 'uLeanW'] as const;
 type Prog = { prog: WebGLProgram; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> | null };
 
 export class GpuBodyPoints {
@@ -242,7 +247,7 @@ export class GpuBodyPoints {
   }
 
   /** What the card is told of thing `i`, the `at`th drawn; how many of its set's pixels it needs. */
-  private tell(i: number, at: number, eye: { x: number; y: number; z: number }, fpx: number, sway: WindSway): number {
+  private tell(i: number, at: number, eye: { x: number; y: number; z: number }, fpx: number, sway: WindSway, give: GpuGive): number {
     const v = (k: number): number => this.data[i * STRIDE + k] as number;
     const set = this.of[i] as BodyPoints;
     const [x, y, z, scale] = [v(0), v(1), v(2), v(7)];
@@ -252,12 +257,11 @@ export class GpuBodyPoints {
     const share = fine ** 3;
     const n = set.wood + Math.ceil((set.n - set.wood) * share);
     const size = set.n < POINTS.wisp[0] && set.cell < POINTS.wisp[1] ? POINTS.wisp[2] : POINTS.size;
-    const [bx, by] = swayOf(sway.lean, x, y, v(11), v(18));
-    const over = Math.min(1, Math.max(0, (z + v(18) - eye.z) * 2 + 0.5));
+    // Well inside the air field round the eye nobody asks for the wind past it.
+    const inside = give.blows && Math.max(Math.abs(x - eye.x), Math.abs(y - eye.y)) + set.reach * scale + 1 < SWAY.near[0];
+    const [bx, by] = v(11) > 0 && !inside ? farWind(sway, x, y, v(18)) : [0, 0];
     // How far its boughs swing: less and less as its far card takes over, and not at all where nobody could see it.
-    const k = Math.hypot(sway.lean[0] as number, sway.lean[1] as number);
-    const blown = v(11) > 0 ? SWAY.still + k * (1 - SWAY.still) + Math.max(0, gustAt(sway.wave, x, y)) * LIMBS.gust : 0;
-    const far = v(11) * v(18) * LIMBS.swing * Math.min(1, Math.sqrt(v(18) / LIMBS.tall)) * blown * v(14);
+    const far = v(11) * v(18) * LIMBS.swing * Math.min(1, Math.sqrt(v(18) / LIMBS.tall)) * v(14);
     const stirs = far * fpx > LIMBS.least * off ? far : 0;
     const beat = (SWAY.beat[1] + (SWAY.beat[0] - SWAY.beat[1]) * Math.min(1, v(18) / SWAY.tall)) * LIMBS.quick * 2 * Math.PI;
     this.each.set([
@@ -266,9 +270,9 @@ export class GpuBodyPoints {
       bx, by, v(16), v(17),
       v(4), v(5), v(6), v(3),
       v(8), v(9), v(10), v(21),
-      v(18) / scale, over, v(15), off > set.reach * scale ? 1 : 0,
+      v(18) / scale, v(18) > SWAY.high ? 0.5 : 0, v(15), off > set.reach * scale + POINTS.beside ? 1 : 0,
       size / fine, share < 1 ? n : 1e9, 1 / ((n - set.wood) * POINTS.ease + 1), size,
-      stirs, x * 0.37 + y * 0.61, beat, set.cell * scale * (LIMBS.leaf[0] + LIMBS.leaf[1] * blown),
+      stirs, x * 0.37 + y * 0.61, beat, v(11) * v(18),
     ], at * EACH_N);
     return n;
   }
@@ -295,7 +299,7 @@ export class GpuBodyPoints {
     for (const [set, h] of this.sets) if (this.frame - h.used > POINTS.rest) gl.deleteBuffer(h.buf), gl.deleteVertexArray(h.vao), this.sets.delete(set);
     if (!order.length) return;
     order.sort((a, b) => (key[a] as number) - (key[b] as number) || (t[a * STRIDE + 19] as number) - (t[b * STRIDE + 19] as number));
-    const need = order.map((i, at) => this.tell(i, at, eye, fpx, sway));
+    const need = order.map((i, at) => this.tell(i, at, eye, fpx, sway, give));
     gl.bindBuffer(gl.ARRAY_BUFFER, this.eachBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.each, 0, order.length * EACH_N);
     for (let r = 0; r < 16; r++) this.vp[r] = r < 12 ? (vp[r] as number) : (vp[r - 12] as number) * eye.x + (vp[r - 8] as number) * eye.y + (vp[r - 4] as number) * eye.z + (vp[r] as number);
@@ -332,7 +336,8 @@ export class GpuBodyPoints {
         gl.uniform1i(u.uCover, 2);
         gl.uniform1i(u.uGive, 3);
         gl.uniform3f(u.uGiveW, eye.x - give.x, eye.y - give.y, give.on ? 1 : 0);
-        gl.uniform3f(u.uWind, sway.lean[0] as number, sway.lean[1] as number, sway.lean[2] as number);
+        give.bindLean(u.uLean, u.uLeanW, 4, eye.x, eye.y);
+        gl.uniform1f(u.uTime, sway.lean[2] as number);
         gl.uniform1f(u.uAfter, covered);
         gl.uniform3f(u.uFog, env.fog[0] / 255, env.fog[1] / 255, env.fog[2] / 255);
         gl.uniform1f(u.uFogDist, env.fogDist);
