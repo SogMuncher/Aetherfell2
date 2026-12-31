@@ -26,7 +26,6 @@ for (const raised of [false, true]) {
   const home = { x: me.pos.x, y: me.pos.y };
   me.hp = me.maxHp = 1e7;
   if (me.player) me.player.cheats = { ...me.player.cheats, endless: true };
-  if (me.actor) me.actor.weapon = 'gear:sword:iron:common';
   const face = (e: Entity): number => Math.atan2(e.pos.y - me.pos.y, e.pos.x - me.pos.x);
   /** Looking at its middle, not over a low beast. */
   const down = (e: Entity, d: number): number => Math.atan2(thingDef(CONTENT, e.def).body.height * 0.6 - 1.6 + e.z - me.z, Math.max(0.8, d));
@@ -42,9 +41,9 @@ for (const raised of [false, true]) {
     Object.assign(me.prev, home);
     me.z = me.prevZ = z;
     me.status = {};
-    // (Rested too: a winded traveller is an opening they would go for.)
+    // (Rested, with a whole sword: they press one who is winded, or whose blade broke in the last bout.)
     if (me.actor) {
-      Object.assign(me.actor, { swing: null, charge: null, guard: null });
+      Object.assign(me.actor, { swing: null, charge: null, guard: null, weapon: 'gear:sword:iron:common' });
       me.actor.sheet.stamina = me.actor.sheet.maxStamina;
     }
     const e = spawner(sim).spawn(kind, me.pos.x + 4, me.pos.y, { z, prevZ: z });
