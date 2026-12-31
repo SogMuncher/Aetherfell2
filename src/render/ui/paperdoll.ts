@@ -27,7 +27,6 @@ interface Drag {
   sx: number;
   sy: number;
   x: number;
-  at: number;
   ghost: HTMLElement | null;
 }
 
@@ -89,7 +88,7 @@ export class PaperdollWindow {
       ev.preventDefault();
       ev.stopPropagation();
       if (this.overText(ev.clientX, ev.clientY)) this.text.wheel(ev.deltaY * 0.5);
-      else this.figure.push(ev.deltaY > 0 ? D.turn.wheel : -D.turn.wheel);
+      else this.figure.hand.push(ev.deltaY > 0 ? D.turn.wheel : -D.turn.wheel);
     }, { passive: false });
     el.addEventListener('pointerdown', (ev) => this.down(ev));
     el.addEventListener('pointermove', (ev) => this.move(ev));
@@ -326,7 +325,8 @@ export class PaperdollWindow {
     if (!region && this.overText(ev.clientX, ev.clientY)) return;
     this.el.setPointerCapture(ev.pointerId);
     this.figure.held = !region;
-    this.drag = { region, pointer: ev.pointerId, sx: ev.clientX, sy: ev.clientY, x: ev.clientX, at: ev.timeStamp, ghost: null };
+    if (!region) this.figure.hand.grab(ev.timeStamp);
+    this.drag = { region, pointer: ev.pointerId, sx: ev.clientX, sy: ev.clientY, x: ev.clientX, ghost: null };
   }
 
   private move(ev: PointerEvent): void {
@@ -337,9 +337,8 @@ export class PaperdollWindow {
       return;
     }
     if (!d.region) {
-      this.figure.drag((ev.clientX - d.x) * D.turn.pull, (ev.timeStamp - d.at) / 1000);
+      this.figure.side += this.figure.hand.pull(ev.clientX - d.x, ev.timeStamp);
       d.x = ev.clientX;
-      d.at = ev.timeStamp;
       return;
     }
     if (!d.ghost) {
@@ -363,8 +362,7 @@ export class PaperdollWindow {
   private up(ev: PointerEvent): void {
     const d = this.drag;
     if (!d || d.pointer !== ev.pointerId) return;
-    // Held still before it was let go, it is no flick.
-    if (!d.region && ev.timeStamp - d.at > 80) this.figure.push(0);
+    if (!d.region) this.figure.hand.letGo(ev.timeStamp);
     this.cancelDrag();
     if (!d.region) return;
     if (!d.ghost) this.click(d.region);

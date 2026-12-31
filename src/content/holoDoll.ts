@@ -33,8 +33,8 @@ export const HOLO = {
   flight: { arrive: 0.74, bow: { corner: 0.2, rune: 0.26, part: 0.18, text: 0.12 }, over: 0.012, from: 0.1, stretch: 0.45, echoes: 3 },
   /** The knock each landing gives the whole pane (view heights a second) and the spring that takes it up. */
   knock: { corner: 0.1, rune: 0.012, part: 0.11, pane: 0.05, stiff: 520, damp: 26 },
-  /** The figure turns by itself once round in `round` s; left alone after the pointer it takes it up again at `ease` (1/s). A flick keeps turning it, slowed by `drag` (1/s). */
-  turn: { round: 15, ease: 2.6, stop: 9, drag: 3.2, wheel: 5, pull: 0.03 },
+  /** The figure turns by itself once round in `round` s; left alone after the pointer it takes it up again at `ease` (1/s), pointed at it stops at `stop` (1/s). `wheel`: the push of a notch (eighths of a turn a second). */
+  turn: { round: 15, ease: 2.6, stop: 9, wheel: 2.6 },
   /** Light running up the figure: seconds between, and how long it takes. */
   scan: { every: 4.5, takes: 1.1 },
   /** Letters never fly smaller than `small` of their size, so they are letters all the way; type sizes, the least they shrink to when there is much to say. */
@@ -43,5 +43,11 @@ export const HOLO = {
   shade: 0.62,
   beam: { rest: 0.03, fly: 0.2, motes: 9 },
 } as const;
+
+/**
+ * Any figure turned by hand, in eighths of a turn: `pull` a pixel (below 0: its near side goes with the pointer, so dragged left it turns
+ * clockwise seen from above). Let go it keeps the speed of the last `recall` ms, up to `most` a second, slowed by `drag` (1/s) till `least`.
+ */
+export const HAND_TURN = { pull: -0.03, recall: 80, most: 14, drag: 1.4, least: 0.5 } as const;
 
 export type HoloKind = keyof typeof HOLO.open;
