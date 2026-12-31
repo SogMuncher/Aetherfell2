@@ -29,6 +29,8 @@ export const PARTICLES: Record<ParticleKind, ParticleDef> = {
   frost: { ...STILL, weight: 0.2, wind: 1, gust: 6, collide: true, bounce: 0.2, wall: 0.3, scatter: 0.4, rest: 0.5, slide: 6, roll: 0.2, ageInAir: true, landLife: 0.5, fade: 0.4, opacity: 1, pixels: 1, streak: 0.02, dim: [0.85, 0.95, 1] },
   // Fine dust hanging in still air: drifts, takes any stir, and shows only where light falls on it (a sun shaft, a doorway).
   mote: { weight: 0.01, wind: 0.6, gust: 8, drag: 2, swirl: 0.15, jitter: 0.04, collide: true, bounce: 0, wall: 0.1, scatter: 0.2, rest: 0.3, slide: 1, roll: 0.5, ageInAir: true, fade: 0.5, opacity: 0.75, pixels: 1, dim: [1, 1, 1] },
+  // What rises off things lying about: thin, slow, bent by every breath of air.
+  wisp: { ...STILL, weight: 0, wind: 0.12, gust: 6, drag: 0.15, jitter: 0.05, collide: false, bounce: 0, wall: 0, scatter: 0, rest: 1, slide: 1, roll: 0, ageInAir: true, fade: 0.75, opacity: 0.5, pixels: 1, dim: [0.75, 0.85, 1] },
 };
 
 /**

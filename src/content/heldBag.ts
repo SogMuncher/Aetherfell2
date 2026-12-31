@@ -6,6 +6,8 @@ export const HELD_BAG = {
   /** The mouth, how square it is, its rolled lip, and the part of it things lie in. */
   mouth: { w: 0.66, h: 0.37, square: 2.7, lip: 0.02 },
   area: { w: 0.58, h: 0.315 },
+  /** How a thing is seen in it: turned by `turn` rad (and up to `vary` more, each its own), `slide` rad more for each view height it slides, seen from `tip` rad above; what the hand carries turns `carried` rad for each it swings. */
+  look: { turn: 0.45, vary: 0.7, slide: 14, tip: 0.55, carried: 1.4 },
   /** A thing's picture, how many of a stack are seen lying there and how far they spread, and how much a touched one rises. */
   thing: { size: 0.082, pile: 4, spread: 0.3, lift: 0.014, grow: 1.12, bright: 1.3 },
   /** The arm's spring bringing it up from `low` (1/s2, 1/s), and the faster one dropping it. */

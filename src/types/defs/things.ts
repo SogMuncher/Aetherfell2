@@ -292,6 +292,8 @@ export interface ThingDef {
   hot?: boolean;
   /** A fire that smokes: grey puffs rise from `rise` metres above it (under a roof they leave from the top of what stands over it: a chimney), about `rate` a second, only given off within `seen` m of the eye (default 45; a propeller's trail is seen from far off). `fx` = another burst (content/effects.ts); `pace` = only at full rate once the craft it is fitted to flies this fast (m/s; a propeller's trail); `spread` = from anywhere this many metres around its middle (default 0.15). */
   smoke?: { rise: number; rate: number; fx?: string; pace?: number; spread?: number; seen?: number };
+  /** Lying about, it is found by what rises off it: `strands` threads of `fx` winding up at `rise` m/s round a ring `round` m wide, `turn` rad a second, `rate` motes a second in all, seen from `seen` m. */
+  wisps?: { fx: string; strands: number; rise: number; round: number; turn: number; rate: number; seen: number };
   /** Pictures `<sprite>0..frames-1` turned through in order as the craft it is fitted to flies, `turn` frames a metre (a propeller). */
   spin?: { frames: number; turn: number };
   /** What its chain is drawn with: a picture every `every` metres (default chain links; a rope ladder's rungs). */

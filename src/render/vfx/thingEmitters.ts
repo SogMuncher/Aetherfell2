@@ -70,6 +70,13 @@ export function emitThings(out: MoteSink, state: SimState, camX: number, camY: n
       const z = e.ride || state.volume.openSky(e.pos.x, e.pos.y, rise) ? rise : state.volume.worldTop(e.pos.x, e.pos.y) + 0.2;
       out.one(fx(d.smoke.fx ?? 'tileSmoke'), e.pos.x + (Math.random() - 0.5) * 2 * r, e.pos.y + (Math.random() - 0.5) * 2 * r, z + (Math.random() - 0.5) * 2 * r, wind.x * 0.4, wind.y * 0.4, 1.0, 0.75 + Math.random() * 0.5);
     }
+    const w = d.wisps;
+    if (w && e.heldBy === null && !e.stuck && dx * dx + dy * dy < w.seen * w.seen && Math.hypot(e.vel.x, e.vel.y, e.vz) < 0.5 && Math.random() < dt * w.rate) {
+      const strand = Math.floor(Math.random() * w.strands);
+      const way = (state.tick / TICK_RATE) * w.turn + e.id * 2.4 + (strand / w.strands) * Math.PI * 2;
+      const [c, s] = [Math.cos(way), Math.sin(way)];
+      out.one(fx(w.fx), e.pos.x + c * w.round * 0.5, e.pos.y + s * w.round * 0.5, e.z + 0.06, -c * w.round * 0.25, -s * w.round * 0.25, w.rise * (0.9 + Math.random() * 0.2), 0.7 + Math.random() * 0.5, 0.7 + Math.random() * 0.6);
+    }
     // A torch in someone's hand burns at the end of their arm (your own is drawn with the view model).
     const held = d.actor || e.alight ? heldLight(CONTENT, e) : undefined;
     if (e.alight && Math.random() < dt * 22) out.one(fx('torchFlame'), e.pos.x + (Math.random() - 0.5) * 0.15, e.pos.y + (Math.random() - 0.5) * 0.15, e.z + 0.15, wind.x * 0.05, wind.y * 0.05, 0.8 + Math.random() * 0.6);
