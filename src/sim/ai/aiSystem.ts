@@ -1,4 +1,5 @@
 import type { AiData, Creature, Entity, SimContext, Vec2 } from '../../types';
+import { windsUp } from './boldness';
 import { drawOn, stopDrawing } from './spellDrawing';
 import { rideStep } from './mounted';
 import { GROUND_Z } from '../../types';
@@ -140,6 +141,8 @@ function lead(ctx: SimContext, e: Creature, night: boolean): void {
       const gap = target ? Math.hypot(target.pos.x - e.pos.x, target.pos.y - e.pos.y) || 1 : 1;
       const away = target ? (target.vel.x * (target.pos.x - e.pos.x) + target.vel.y * (target.pos.y - e.pos.y)) / gap : 0;
       speed = goal && (Math.hypot(goal.x - e.pos.x, goal.y - e.pos.y) > 3 || away > 1) ? base : base * 0.65;
+      // A blow just thrown carries the body: no skipping off while it plays out.
+      if (a.swing && away <= 1) speed *= ctx.content.rules.combat.plan.spent;
       break;
     }
     case 'flee':
@@ -257,7 +260,7 @@ function lead(ctx: SimContext, e: Creature, night: boolean): void {
       // Never quite the same angle twice: up to half-way to the next way (melee keeps it to what the weapon can do).
       a.wantSwing = dirAngle(pick) + (lean - 0.5) * 0.7;
       const ch = ctx.content.rules.combat.charge;
-      if (wp?.charge && rng.chance(wp.charge)) a.wantCharge = ch.tap + 3 + rng.int(Math.max(1, ch.full - ch.tap - 2));
+      if (windsUp(ctx, e, target, wp?.charge ?? 0)) a.wantCharge = ch.tap + 3 + rng.int(Math.max(1, ch.full - ch.tap - 2));
       e.vel.x *= 0.5;
       e.vel.y *= 0.5;
       const rule = brain.behaviours.find((b) => b.do === ai.doing);

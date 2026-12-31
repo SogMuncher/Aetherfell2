@@ -85,6 +85,9 @@
   effect (rest, bandage, draught). The HUD's body figure is `render/ui/bodyFigure.ts`. A second draught while one works (`status.again`) turns the stomach.
 - Moods aloud (`sim/ai/temper.ts`, numbers `content/temper.ts`, event `mood`): wary, hailing a mark, roused, lost, afraid, let out a breath after the mind turns (stun or silence it first and nobody hears). The first of several who
   talk raises a war cry; `sim/rally.ts` brings mates to it and has fighters answer. War horns too (`ItemDef.blown`, `RaidDef.horn`): a bearer blows the charge and the call-off, villages turn out at it, and a taken horn works in your hands. Check: `warnSmoke`.
+- Duels (check `duelSmoke`): a creature's blow at a foe shows at least `combat.tell` ticks before it lands (heavier weapons longer), so anyone can parry it on sight; a plain hit under `poise.through` does not
+  stop a blow already let go. Minds (`sim/ai/tactics.ts`): a fighter keeps to a plan (`ai.bout`: circle or go in, `combat.plan`), sees a foe's blow only after its style's `react` ticks and answers it once
+  (`ai.answer`: guard, back off, or come on). `boldness.ts` sways those chances by the odds, its health and breath, an opening, its own nerve and how the last blows went (`sim/morale.ts`); at a foe behind a guard one who reads fights winds up a heavy blow.
 - Charges (behaviour `charge`, `sim/ai/charging.ts`, check `chargeSmoke`): warn (posture, growl), then run straight; step aside, hold a guard toward it, back off, or let it hit a wall. Heavy bodies shrug off light stuns
   (`combat.poise`). Packs ring their prey first (`hunt.pack`, `ringed`).
 - Fight length: health is high (people 170) and limb `share`s small (arms .08), so limbs usually go first

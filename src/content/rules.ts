@@ -29,13 +29,18 @@ export const RULES: RulesDef = {
   temperature: { perHeat: 150, perChill: 60, jitter: 15, meltPerDegree: 4, dryPerDegree: 1.5, burns: 80, freezes: -30, thaws: -5, relax: 1, every: 15, limit: 400 },
   frost: { wetNeeded: 60, fade: 12 },
   combat: {
-    parry: { status: 'staggered', ticks: 26, shove: 4, window: 4, perLevel: 0.5, miss: 0.35 },
+    parry: { status: 'staggered', ticks: 26, shove: 4, window: 6, perLevel: 0.5, miss: 0.35 },
+    // On purpose slower than a traveller's: anyone can see a creature's blow coming in time to answer it (duelSmoke).
+    tell: { quick: 10, loosed: 8, share: 0.4, read: 24 },
+    // A fighter picks a plan and sticks to it: circling or stepping in, for so many ticks.
+    plan: { circle: [12, 28], press: 40, spent: 0.5, patience: 0.12, bold: { odds: 0.8, hurt: 0.5, breath: 0.6, fresh: 0.6, opening: 0.4, nerve: 1.5, morale: 0.35 }, heavy: 0.8 },
+    morale: { hit: 0.12, harm: 1, blocked: 0.06, parried: 0.3, fades: 240 },
     // Guard toward the side the blow comes from (drag the view that way as the guard goes up): the right way stops most of it.
     block: { status: 'staggered', ticks: 3, damage: 0.15, wrong: 0.75, still: 0.45, stamina: 10 },
     practice: { harm: 0.3, block: 2, parry: 5, fleeing: 0 },
     skill: { windup: 0.03, most: 0.25 },
     // Kilograms up to which a blow staggers in full, and the ticks below which a heavier body shrugs it off.
-    poise: { mass: 120, least: 4 },
+    poise: { mass: 120, least: 4, through: 7 },
     heavyHit: { damage: 8, status: 'staggered', ticks: 6 },
     // A near fully charged blow on a limb with little left nearly always takes it off; edges sever best. Limb blows pass
     // `core` of their harm to the body; losing a limb costs `shock` of full health (so limbs usually go before the body).

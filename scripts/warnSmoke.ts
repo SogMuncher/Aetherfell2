@@ -81,7 +81,8 @@ for (const up of [false, true]) {
   check(`a robber coming for a toll hails you first (${where})`, moods(go(20)).some((m) => m.mood === 'hail'));
   if (r.ai) delete r.ai.demand;
   check(`and turns on you aloud when it comes to blows (${where})`, moods(go(60)).some((m) => m.mood === 'roused'));
-  // Gone from its sight, it gives you up aloud.
+  // Gone from its sight, it gives you up aloud (one that takes fright at something else on the way lets that out instead).
+  if (r.ai) r.ai.likes = { ...r.ai.likes, panic: 0, retreat: 0 };
   evs = go(400, () => { place(me, 75, 0, false, Math.PI); });
   check(`a foe lost is given up aloud (${where})`, moods(evs).some((m) => m.mood === 'lost'));
 

@@ -26,6 +26,8 @@ const { wound, strain, cut, strike, follow } = MOVE_AT;
 const HOME: readonly (readonly [number, number])[] = [[0.1, strike], [0.15, follow], [0.21, follow + 1], [0.28, follow + 2], [0.5, follow + 3], [0.58, follow + 4], [0.66, follow + 5], [0.75, follow + 6], [0.86, follow + 7]];
 /** Share of a full wind-up in which the body is wound right up (the rest it holds and strains: that is the warning). */
 const WOUND_BY = 0.45;
+/** The cut itself, as long as it takes to be seen (ticks). */
+const CUT_TICKS = 3;
 /** A blow all but full trembles this many times a second. */
 const TREMBLE = 7;
 
@@ -43,7 +45,10 @@ export function moveFrame(e: Entity, threwAt: number | undefined, time: number, 
   if (sw) {
     if (sw.t < sw.strikeAt) {
       const u = (sw.t + more) / (sw.strikeAt + 1);
-      return [sw.dir, sw.power > 0 ? ((sw.t + more) / sw.strikeAt < 0.6 ? cut : cut + 1) : step(u, [[0.18, 1], [0.34, 2], [0.5, 3], [0.7, wound], [0.85, cut]], cut + 1)];
+      // A wound-up blow let go stays at full stretch, straining, until the cut itself.
+      const left = sw.strikeAt - sw.t - more;
+      if (sw.power > 0 && left > CUT_TICKS) return [sw.dir, (sw.t + more) % 2 < 1 ? strain : wound];
+      return [sw.dir, sw.power > 0 ? (left / Math.min(sw.strikeAt, CUT_TICKS) > 0.4 ? cut : cut + 1) : step(u, [[0.18, 1], [0.34, 2], [0.5, 3], [0.7, wound], [0.85, cut]], cut + 1)];
     }
     return [sw.dir, step(((sw.t + more - sw.strikeAt) / Math.max(1, sw.recover - sw.strikeAt)) ** wieldOf(CONTENT, a?.weapon).heft, HOME, MOVE_FRAMES - 1)];
   }

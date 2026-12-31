@@ -53,7 +53,7 @@ export interface RulesDef {
     /** Each Blade level above the first winds a blow up `windup` quicker, at most `most`. */
     skill: { windup: number; most: number };
     /** Bodies heavier than `mass` kg are stunned for less; a stun left shorter than `least` ticks does nothing to them. */
-    poise: { mass: number; least: number };
+    poise: { mass: number; least: number; /** A stagger shorter than this does not stop a blow already let go. */ through: number };
     /** A hit at least this strong staggers an actor. */
     heavyHit: { damage: number; status: StatusId; ticks: number };
     /**
@@ -64,6 +64,18 @@ export interface RulesDef {
     sever: { chance: number; curve: number; core: number; shock: number; fatalUnder: number; /** Share of what it can take each hurt limb knits by itself in an hour. */ knit: number; kinds: Partial<Record<DamageKind, number>> };
     /** Armour against a physical blow: each point takes off `flat` and also `share` of what is left, at most `most` of it. */
     armour: { flat: number; share: number; most: number; /** Share of the armour's points a blow of this kind slips past (a point between plates, a hammer's jolt). */ pass: Partial<Record<DamageKind, number>> };
+    /**
+     * What a creature's blow at a foe shows before it lands (ticks): at least `quick` for a plain one, `loosed` once a wound-up one is let go,
+     * plus `share` of what the weapon takes anyway, so a knife is still quicker than a maul. `read`: how long it keeps to its answer
+     * to a blow being wound up at it (guard, back off or come on), before it thinks again.
+     */
+    tell: { quick: number; loosed: number; share: number; read: number };
+    /** Fighters keep to a plan: `circle` ticks of sizing the foe up from one distance, or up to `press` of going in to strike. `spent`: their pace while a blow just thrown still plays out. `patience`: what each wait in a row adds to the chance of going in.
+     * `bold`: how much each thing sways the risks they take (sim/ai/boldness.ts): the odds, their own hurts, breath under `fresh` of full, an opening in the foe, their own nerve, how the last blows went.
+     * `heavy`: how often one who reads a fight perfectly winds up a heavy blow at a foe behind its guard or reeling. */
+    plan: { circle: [number, number]; press: number; spent: number; patience: number; bold: { odds: number; hurt: number; breath: number; fresh: number; opening: number; nerve: number; morale: number }; heavy: number };
+    /** Spirits in a fight (sim/morale.ts): what a clean blow (plus `harm` x the share of health it took), a blocked and a parried one lift one side and shake the other by; gone after `fades` ticks. */
+    morale: { hit: number; harm: number; blocked: number; parried: number; fades: number };
     /** What each way of swinging does. */
     swings: Record<SwingDir, SwingDef>;
     /** Holding the button winds a blow up: more stamina, more damage and knockback. Lengths in ticks. */
