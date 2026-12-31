@@ -122,7 +122,11 @@ spider.hp = spider.maxHp;
 spider.ai!.spun = { at: -1e6 };
 spider.ai!.mode = 'idle';
 spider.ai!.goal = null;
-ev = until(700, () => webs().length > n);
+ev = until(700, () => {
+  // One look round may find no gap: it looks again without its long rest between.
+  if (spider.ai?.spun && !spider.ai.spun.next) spider.ai.spun.at = -1e6;
+  return webs().length > n;
+});
 check('it lays again what was torn down', webs().length > n && acts(ev, 'spin') > 0, `${n} -> ${webs().length}`);
 // A heavy beast goes straight through one; so does fire.
 const w2 = webs()[0]!;
