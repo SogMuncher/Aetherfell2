@@ -71,9 +71,9 @@ export interface RulesDef {
      */
     tell: { quick: number; loosed: number; share: number; read: number };
     /** Fighters keep to a plan: `circle` ticks of sizing the foe up from one distance, or up to `press` of going in to strike. `spent`: their pace while a blow just thrown still plays out. `patience`: what each wait in a row adds to the chance of going in.
-     * `bold`: how much each thing sways the risks they take (sim/ai/boldness.ts): the odds, their own hurts, breath under `fresh` of full, an opening in the foe, their own nerve, how the last blows went.
+     * `bold`: how much each thing sways the risks they take (sim/ai/boldness.ts): the odds, their own hurts, breath under `fresh` of full, an opening in the foe, their own nerve, how the last blows went; `least`: as shy as any of that makes one who still stands and fights.
      * `heavy`: how often one who reads a fight perfectly winds up a heavy blow at a foe behind its guard or reeling. */
-    plan: { circle: [number, number]; press: number; spent: number; patience: number; bold: { odds: number; hurt: number; breath: number; fresh: number; opening: number; nerve: number; morale: number }; heavy: number };
+    plan: { circle: [number, number]; press: number; spent: number; patience: number; bold: { odds: number; hurt: number; breath: number; fresh: number; opening: number; nerve: number; morale: number; least: number }; heavy: number };
     /** Spirits in a fight (sim/morale.ts): what a clean blow (plus `harm` x the share of health it took), a blocked and a parried one lift one side and shake the other by; gone after `fades` ticks. */
     morale: { hit: number; harm: number; blocked: number; parried: number; fades: number };
     /** What each way of swinging does. */

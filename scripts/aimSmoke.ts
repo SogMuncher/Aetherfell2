@@ -94,6 +94,8 @@ for (const raised of [false, true]) {
   // Creatures aim theirs too, and not always at one spot.
   const parts = new Set<string>();
   const r = foe('raider', 2);
+  // (A match for you: one hopelessly outdone hardly strikes.)
+  r.hp = r.maxHp = me.maxHp;
   if (r.actor) r.actor.lastAttacker = me.id;
   if (r.ai) r.ai.think = 0;
   let aimed = 0;

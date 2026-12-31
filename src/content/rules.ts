@@ -33,7 +33,7 @@ export const RULES: RulesDef = {
     // On purpose slower than a traveller's: anyone can see a creature's blow coming in time to answer it (duelSmoke).
     tell: { quick: 10, loosed: 8, share: 0.4, read: 24 },
     // A fighter picks a plan and sticks to it: circling or stepping in, for so many ticks.
-    plan: { circle: [12, 28], press: 40, spent: 0.5, patience: 0.12, bold: { odds: 0.8, hurt: 0.7, breath: 0.8, fresh: 0.6, opening: 0.4, nerve: 1.5, morale: 0.35 }, heavy: 0.8 },
+    plan: { circle: [12, 28], press: 40, spent: 0.5, patience: 0.2, bold: { odds: 0.8, hurt: 0.7, breath: 0.8, fresh: 0.6, opening: 0.4, nerve: 1.5, morale: 0.35, least: 0.75 }, heavy: 0.8 },
     morale: { hit: 0.12, harm: 1, blocked: 0.06, parried: 0.3, fades: 240 },
     // Guard toward the side the blow comes from (drag the view that way as the guard goes up): the right way stops most of it.
     block: { status: 'staggered', ticks: 3, damage: 0.15, wrong: 0.75, still: 0.45, stamina: 10 },

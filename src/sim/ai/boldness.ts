@@ -11,7 +11,7 @@ export function openTo(ctx: SimContext, me: Entity, foe: Entity): boolean {
   return isDisabled(content, foe.status) || (foe.status[content.rules.wind.status] ?? 0) > 0 || !!foe.actor?.swing?.struck || (foe.ai != null && foe.ai.target !== null && foe.ai.target !== me.id);
 }
 
-/** -1 (nothing it can help) .. 0 (as its kind usually fights) .. 1 (sure of itself). Reads only what it could tell by looking. */
+/** -`least` (nothing it can help) .. 0 (as its kind usually fights) .. 1 (sure of itself). Reads only what it could tell by looking. */
 export function boldness(ctx: SimContext, me: Creature, foe: Entity): number {
   const w = ctx.content.rules.combat.plan.bold;
   const sheet = me.actor.sheet;
@@ -23,7 +23,7 @@ export function boldness(ctx: SimContext, me: Creature, foe: Entity): number {
     (openTo(ctx, me, foe) ? w.opening : 0) +
     w.nerve * nerveOf(ctx, me) +
     w.morale * moraleOf(ctx, me);
-  return Math.max(-1, Math.min(1, b));
+  return Math.max(-w.least, Math.min(1, b));
 }
 
 /** A chance `p` leaned on by how bold it feels: toward certain when `b` is above 0, toward never below. */
