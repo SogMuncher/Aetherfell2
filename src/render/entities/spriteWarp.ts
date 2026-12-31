@@ -1,18 +1,16 @@
 // A held item's picture warped to read as 3D in first person: tilted, foreshortened, slanted and tapered
 import { paintItem } from './itemArt';
-import type { HeldCover } from './heldCover';
+import { type ItemSolid, VIEW_ART, itemSolid } from './itemSolid';
 import { CONTENT } from '../../content';
 
-/** First-person pictures are finer: near the eye, their pixels match a person standing close by. */
-/** Pixels across a held picture. */
-export const VIEW_ART = 56;
+export { VIEW_ART };
 import type { ItemDef } from '../../types';
 import type { Surface } from '../vfx/glow';
 
 /**
- * Flat sprites made to read as 3D motion. A held item is just its item picture (itemArt.ts); a
- * `Warp` tilts it, foreshortens it along its length, narrows its flat, shears it and shrinks its
- * far end, so one picture can swing, thrust and chop with perspective. Used for every held item.
+ * Flat pictures made to read as 3D: a `Warp` tilts one, foreshortens it along its length, narrows its
+ * flat, shears it and shrinks its far end (the runebook's pages). A held item is placed by the same sums
+ * from its item picture (itemArt.ts) but drawn as its own solid pixels (itemSolid.ts).
  * Item pictures are painted with the grip at the lower left and the tip at the upper right.
  */
 
@@ -23,6 +21,8 @@ export interface HeldSprite {
   tipLen: number;
   /** Where the hand closes round it, in picture widths along it (`GEAR.hand.hold.grip` of the way from its foot to its tip). */
   hold: number;
+  /** An item as it is really drawn, placed as this picture is (none: a flat thing, as a page of the runebook). */
+  solid?: ItemSolid | null;
 }
 
 const GRIP_U = 0.1;
@@ -54,7 +54,7 @@ export function heldSprite(id: string, def: ItemDef | undefined): HeldSprite {
       }
     }
     if (!Number.isFinite(foot)) foot = 0;
-    s = { px, tipLen, hold: foot + (tipLen - foot) * (def?.look?.grip ?? CONTENT.gear.hand.hold.grip) };
+    s = { px, tipLen, hold: foot + (tipLen - foot) * (def?.look?.grip ?? CONTENT.gear.hand.hold.grip), solid: itemSolid(id, def) };
     sprites.set(id, s);
   }
   return s;
@@ -127,29 +127,8 @@ function place(s: HeldSprite, w: Warp, out?: WarpPoints): Place {
   return fwd;
 }
 
-/** Does the picture `s` laid by `w` (as `blitWarped` left it in the cover) show at this pixel? */
-export function warpHit(s: HeldSprite, w: Warp, x: number, y: number): boolean {
-  const ax = Math.sin(w.angle);
-  const ay = -Math.cos(w.angle);
-  const dx = x + 0.5 - w.x;
-  const dy = y + 0.5 - w.y;
-  const dl = dx * ax + dy * ay;
-  const dc = dy * ax - dx * ay;
-  let a = 0;
-  let c = 0;
-  let p = 1;
-  for (let i = 0; i < 3; i++) {
-    a = dl / (w.side * p * w.along);
-    c = (dc / (w.side * p) - a * w.shear) / w.across;
-    p = 1 / (1 + w.taper * Math.max(0, Math.min(1.2, a / s.tipLen)));
-  }
-  const u = GRIP_U + (a + c) * R2;
-  const v = GRIP_V + (c - a) * R2;
-  return u >= 0 && v >= 0 && u < 1 && v < 1 && (s.px[Math.floor(v * VIEW_ART) * VIEW_ART + Math.floor(u * VIEW_ART)] as number) >>> 24 >= 128;
-}
-
 /** Paints a sprite warped by `w` over the frame and says where its middle and tip landed. */
-export function blitWarped(vp: Surface, s: HeldSprite, w: Warp, out: WarpPoints, cover?: HeldCover): void {
+export function blitWarped(vp: Surface, s: HeldSprite, w: Warp, out: WarpPoints): void {
   const fwd = place(s, w, out);
   const ax = Math.sin(w.angle);
   const ay = -Math.cos(w.angle);
@@ -175,7 +154,6 @@ export function blitWarped(vp: Surface, s: HeldSprite, w: Warp, out: WarpPoints,
   const by1 = Math.min(vp.height - 1, Math.ceil(y1) + 1);
   const along = Math.abs(w.along) < 0.12 ? (w.along < 0 ? -0.12 : 0.12) : w.along;
   const across = Math.abs(w.across) < 0.12 ? (w.across < 0 ? -0.12 : 0.12) : w.across;
-  if (cover) cover.item = { s, w: { ...w, along, across } };
   const flare = w.flare * 70;
   const side = Math.round(Math.sqrt(s.px.length));
   if (vp.warped) {

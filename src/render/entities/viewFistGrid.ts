@@ -1,7 +1,7 @@
 // A finished picture of your hand: its painted cells edged dark, and laid on the view turned and sized as a held item's picture is
 import type { Surface } from '../vfx/glow';
 import type { HeldCover } from './heldCover';
-import { warpHit } from './spriteWarp';
+
 import { OWN } from './viewFistTone';
 
 export const ch = (c: number, s: number): number => (c >>> s) & 255;
@@ -45,7 +45,7 @@ export function rimmed(bx: number, by: number, bw: number, bh: number, col: Uint
   return { x: bx, y: by, w: bw, h: bh, px, z };
 }
 
-/** How a hand's picture is laid on screen: the point held at (`x`, `y`) px, `cell` px a cell, turned `turn` rad clockwise, lit `r` `g` `b`; that point `z` m ahead, the thing held running off deeper by `zx`, `zy` m a cell. */
+/** How a hand's picture is laid on screen: the point held at (`x`, `y`) px, `cell` px a cell, turned `turn` rad clockwise, lit `r` `g` `b`; that point `z` m ahead. */
 export interface HandLay {
   x: number;
   y: number;
@@ -55,8 +55,6 @@ export interface HandLay {
   g: number;
   b: number;
   z: number;
-  zx: number;
-  zy: number;
 }
 
 /** Lays `p` on the view. Of a held item (`cover`) whatever lies nearer than the hand there keeps its pixels. */
@@ -75,7 +73,6 @@ export function layHand(vp: Surface, p: HandPic, l: HandLay, cover?: HeldCover):
   }
   const W = vp.width;
   const grid = cover?.on ? cover.grid : null;
-  const item = cover?.on && !grid ? cover.item : null;
   const lit = (q: number): number => (q >>> 24 === OWN ? (q | 0xff000000) >>> 0 : (0xff000000 | (Math.min(255, ch(q, 16) * l.b) << 16) | (Math.min(255, ch(q, 8) * l.g) << 8) | Math.min(255, ch(q, 0) * l.r)) >>> 0);
   for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(vp.height - 1, Math.ceil(y1)); y++) {
     const dy = y + 0.5 - l.y;
@@ -113,8 +110,6 @@ export function layHand(vp: Surface, p: HandPic, l: HandLay, cover?: HeldCover):
         if (grid) {
           const gy = Math.floor(y / grid.g) * grid.w;
           for (let xx = x; xx < e; xx++) if ((grid.z[gy + Math.floor(xx / grid.g)] as number) >= l.z + z) vp.pixels[row + xx] = k;
-        } else if (item && z > (cu + 0.5 + p.x) * l.zx + (cv + 0.5 + p.y) * l.zy) {
-          for (let xx = x; xx < e; xx++) if (!warpHit(item.s, item.w, xx, y)) vp.pixels[row + xx] = k;
         } else vp.pixels.fill(k, row + x, row + e);
       }
       x = e;

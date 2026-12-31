@@ -1,8 +1,8 @@
 // Paints the bag held open in your hand, what lies in it and both hands on a sheet of its own pixels, so things in it read at any game resolution
-import { CONTENT, itemDef } from '../../content';
+import { CONTENT } from '../../content';
 import { HELD_BAG as S } from '../../content/heldBag';
 import { BAG_PIC, bagArt, type BagPic } from '../entities/bagArt';
-import { paintItem } from '../entities/itemArt';
+import { solidPicture } from '../entities/itemSolid';
 import { drawHand } from '../entities/viewArm';
 import type { BagLayout, BagThing } from '../entities/viewBag';
 import { ViewSheet } from './viewSheet';
@@ -19,6 +19,9 @@ function canvasOf(w: number, h: number, px?: Uint32Array, k = 1): HTMLCanvasElem
   }
   return c;
 }
+
+/** Ways round a thing is painted from: near enough together that it seems to turn. */
+const TURNS = 32;
 
 export class BagSheet {
   private readonly sheet: ViewSheet;
@@ -84,9 +87,13 @@ export class BagSheet {
       this.things.clear();
     }
     const k = Math.round(t.k * 8) / 8;
-    const key = `${t.id}|${k}`;
+    const turn = ((Math.round((t.turn / (Math.PI * 2)) * TURNS) % TURNS) + TURNS) % TURNS;
+    const key = `${t.id}|${k}|${turn}`;
     let img = this.things.get(key);
-    if (!img) this.things.set(key, (img = canvasOf(n, n, paintItem(itemDef(CONTENT, t.id), n), k)));
+    if (!img) {
+      if (this.things.size > 600) this.things.clear();
+      this.things.set(key, (img = canvasOf(n, n, solidPicture(t.id, n, (turn / TURNS) * Math.PI * 2, -S.look.tip), k)));
+    }
     const s = t.size * H;
     g.save();
     g.translate(Math.round(t.x * H), Math.round(t.y * H));

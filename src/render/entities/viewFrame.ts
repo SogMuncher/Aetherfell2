@@ -1,6 +1,8 @@
 // What the first-person view is told each frame: where you look and stand, the time and the wind.
 import type { BagView, RuneDrawView, SpellPagesView } from '../../types';
 
+type Spot = { x: number; y: number; z: number };
+
 export interface ViewFrame {
   yaw: number;
   pitch: number;
@@ -25,6 +27,6 @@ export interface ViewFrame {
   tick?: number;
   /** Where a place in the world is seen: right and up of the middle (screen heights) and m ahead, with the world's focal length (screen heights); null behind you. */
   place?: (x: number, y: number, z: number) => { x: number; y: number; depth: number; focal: number } | null;
-  /** The big thing carried in both arms, where it is drawn. */
-  load?: { x: number; y: number; z: number; radius: number; height: number } | null;
+  /** The thing carried, where it is drawn: its left and right edge in the world, its foot, and whether `one` hand holds it; `item`: it is in that hand already, which draws it. */
+  load?: { left: Spot; right: Spot; foot: Spot; one: boolean; item: string | null } | null;
 }

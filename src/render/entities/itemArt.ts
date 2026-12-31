@@ -15,7 +15,7 @@ import { scarPicture, wearSolids, wornShare } from './itemWear';
  * tint give the colours, quality a gilded guard and a gem, an enchantment a glowing rune, wear
  * rust, reach and damage stretch it longer and heavier. Nothing here names an item id.
  *
- * Every item has exactly one picture: the bag and the hand use it (on the ground it lies as a solid thing, itemLying.ts), never mirrored,
+ * Every item has exactly one picture, for menus and bodies seen from outside (in your hand and bag it is solid, itemSolid.ts; on the ground too, itemLying.ts), never mirrored,
  * so the edge (painted on the left) stays on the left.
  */
 
@@ -145,9 +145,9 @@ export function itemRecipe(def: ItemDef): { art: ArtDef; dress: DressDef; colour
 /**
  * Builds and paints one item `n` pixels square: posed, its colours baked in, centred and fitted to the
  * picture. `bare` leaves off its 'lit' parts (a torch's fire, drawn live in first person) but keeps the
- * fit, so the rest sits exactly where it does with them. `upright` (features to add): stood on its foot, unedged, to be read row by row (stripPic.ts).
+ * fit, so the rest sits exactly where it does with them. `upright` (features to add): stood on its foot, unedged, to be read row by row (stripPic.ts). `scars`: with its nicks and cracks.
  */
-export function paintItem(def: ItemDef | undefined, n = ITEM_ART, bare = false, upright?: readonly string[]): Uint32Array {
+export function paintItem(def: ItemDef | undefined, n = ITEM_ART, bare = false, upright?: readonly string[], scars = true): Uint32Array {
   const out = new Uint32Array(n * n);
   const L = def ? resolveLook(def) : null;
   const r = def ? itemRecipe(def) : null;
@@ -165,9 +165,8 @@ export function paintItem(def: ItemDef | undefined, n = ITEM_ART, bare = false, 
   // Fit the picture: the middle of what was built goes to the middle. Stretched things (weapons) keep
   // their length, shrunk only if they would not fit; everything else fills the picture by its size.
   const box = solidBox(whole);
-  // A thing shown as itself stands turned a little, so its front and its side both show.
-  const turn = L?.form.startsWith('@') ? -0.75 : 0;
-  const span = turn ? Math.max(0.01, box.max[1] - box.min[1], (box.max[0] - box.min[0]) * Math.cos(turn) - (box.max[2] - box.min[2]) * Math.sin(turn)) : spanOf(whole);
+  const turn = L ? turnOf(L) : 0;
+  const span = turn ? turnedSpan(box.min, box.max, turn) : spanOf(whole);
   const k = fitOf(dress, span, L?.size);
   const cx = (box.max[0] + box.min[0]) / 2;
   const cy = (box.max[1] + box.min[1]) / 2;
@@ -180,11 +179,32 @@ export function paintItem(def: ItemDef | undefined, n = ITEM_ART, bare = false, 
   }
   // Seen from the front (+side faces the viewer), forward to the right, never mirrored.
   const pic = paintSolids(solids, n, turn, -1, 0.45, 0.95);
-  scarPicture(pic, art, worn, seed, n / ITEM_ART);
+  if (scars) scarPicture(pic, art, worn, seed, n / ITEM_ART);
   for (let y = 0; y < Math.min(n, pic.h); y++) for (let x = 0; x < Math.min(n, pic.w); x++) out[y * n + x] = pic.px[y * pic.w + x] ?? 0;
   if (!upright) ring(out, n);
   return out;
 }
+
+/** A thing shown as itself stands turned a little, so its front and its side both show. */
+const turnOf = (L: Look): number => (L.form.startsWith('@') ? -0.75 : 0);
+
+/** An item's pieces standing upright, coloured and bare (`paintItem`), and how its picture has them: leaned by `tilt` and turned by `turn` (rad), then `k` the size about `mid`. */
+export function pieceSolids(def: ItemDef): { solids: Solid[]; k: number; tilt: number; turn: number; mid: [number, number, number]; salt: number } | null {
+  const L = resolveLook(def);
+  const { art, dress, colours } = itemRecipe(def);
+  const seed = seedOf(def);
+  const posed = (tilt: number, d: DressDef): Solid[] => poseSolids({ ...buildArt(art, seed, d), def: { ...art, tilt } }, 'idle', 0);
+  const whole = posed(art.tilt ?? 0, dress);
+  const solids = posed(0, { ...dress, without: [...(dress.without ?? []), 'lit'] });
+  if (!solids.length) return null;
+  bake(solids, art, colours, wornShare(def), seed);
+  const { min, max } = solidBox(whole);
+  const turn = turnOf(L);
+  const span = turn ? turnedSpan(min, max, turn) : spanOf(whole);
+  return { solids, k: fitOf(dress, span, L.size), tilt: ((art.tilt ?? 0) * Math.PI) / 180, turn, mid: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, turn ? (min[2] + max[2]) / 2 : 0], salt: seed % 61 };
+}
+const turnedSpan = (min: readonly number[], max: readonly number[], turn: number): number =>
+  Math.max(0.01, (max[1] ?? 0) - (min[1] ?? 0), ((max[0] ?? 0) - (min[0] ?? 0)) * Math.cos(turn) - ((max[2] ?? 0) - (min[2] ?? 0)) * Math.sin(turn));
 
 /** Wear on its pieces, and their colours painted in. */
 function bake(solids: Solid[], art: ArtDef, colours: Uint32Array, worn: number, seed: number): void {

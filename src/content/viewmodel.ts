@@ -81,6 +81,7 @@ export const VIEWMODEL: ViewmodelDef = {
     },
     shapeRate: 14,
     hold: { y: 0.2, z: -0.66 },
+    thing: { turn: 0.5, look: -0.6, tip: -0.35 },
     grips: {
       default: { slant: 1, bend: 0.35, shape: 'grip' },
       bow: { slant: 0.5, bend: 0.6, shape: 'grip' },

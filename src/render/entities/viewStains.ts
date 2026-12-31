@@ -2,6 +2,7 @@
 import type { SimEvent, SimState } from '../../types';
 import { CONTENT, thingDef } from '../../content';
 import { VIEW_STAINS as V } from '../../content/viewStains';
+import { repainted } from './itemSolid';
 import { VIEW_ART, acrossOf, alongOf, type HeldSprite } from './spriteWarp';
 
 interface Dirt { blood: number; grime: number }
@@ -98,7 +99,7 @@ export class ViewStains {
       const px = clean.px.slice();
       stain(px, clean, g, V.grime, 3);
       stain(px, clean, b, V.blood, 11);
-      made.set(key, (s = { ...clean, px }));
+      made.set(key, (s = { ...clean, px, solid: clean.solid ? repainted(clean.solid, clean.px, px) : null }));
     }
     return s;
   }

@@ -352,6 +352,8 @@ export class ArtSprites {
       tr.off = e.actor && !e.actor.onGround && e.vz !== 0 ? tr.off + dt : 0;
     }
     tr.z = e.z;
+    // In someone's hands it is as they turn it.
+    if (e.heldBy !== null) tr.spin = Math.atan2(Math.sin(tr.spin), Math.cos(tr.spin)) * Math.exp(-14 * dt);
     const facing = turned ? turned.facing : moving ? Math.atan2(e.vel.y, e.vel.x) : e.angle + tr.spin;
 
     // Downed, then a blow or throw, then a body state (content/postures.ts), then walking or resting; a state laid `over` goes on top.

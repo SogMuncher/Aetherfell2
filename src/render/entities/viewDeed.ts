@@ -60,6 +60,10 @@ export class ViewDeeds {
   /** Hands on a big thing carried (0..1), and how far apart they are (m). */
   private load = 0;
   private apart = 0.2;
+  /** What is (or was last) carried lies in one hand. */
+  private one = false;
+  /** What lies in that hand, and its size there (m a picture width). */
+  private small: { item: string; size: number } | null = null;
   private readonly heart: Point = { x: 0, y: -0.2, z: 0.6 };
   private readonly spot = { x: 0, y: 0, seen: false };
   /** For the judge: whether the hand has hold and has something in it, the hand (m from the eye), and the very place it is after (screen heights off the middle). */
@@ -123,7 +127,7 @@ export class ViewDeeds {
       this.tasks.shift();
       this.begin(next, off, hand, f);
     }
-    this.carry(f, dt, wide);
+    this.carry(f, dt);
     const c = this.cur;
     const F = HAND_FEEL;
     const want = still();
@@ -261,8 +265,10 @@ export class ViewDeeds {
   /** Fingers, wrist and what is held follow the key they are on their way to. */
   private hold(c: Task, k: HandKey, dt: number, def: ViewmodelDef['hands']): void {
     const F = HAND_FEEL;
-    mixShape(this.shape, this.shape, def.shapes[k.shape], 1 - Math.exp(-F.close * dt));
-    this.turnTo(def.gestures[k.way], 1 - Math.exp(-F.turn * dt));
+    // A small thing is scooped up on the palm, not clapped between two.
+    const palm = c.def.both && this.one && k.spot;
+    mixShape(this.shape, this.shape, def.shapes[palm ? 'cup' : k.shape], 1 - Math.exp(-F.close * dt));
+    this.turnTo(def.gestures[palm ? 'offer' : k.way], 1 - Math.exp(-F.turn * dt));
     this.twist += ((k.turn ?? 0) - this.twist) * (1 - Math.exp(-F.turn * dt));
     if (!c.item) return;
     this.size += (this.shown(c.item) - this.size) * (1 - Math.exp(-F.take * dt));
@@ -283,19 +289,27 @@ export class ViewDeeds {
     }
   }
 
-  /** Both hands stay on a big thing for as long as it is carried. */
-  private carry(f: ViewFrame, dt: number, wide: number): void {
+  /** The hands stay on the edges of what is carried, or the one under it, for as long as it is. */
+  private carry(f: ViewFrame, dt: number): void {
     const F = HAND_FEEL;
     const L = f.load;
     this.load += ((L ? 1 : 0) - this.load) * (1 - Math.exp(-F.load.rate * dt));
     const focal = CONTENT.viewmodel.focal;
+    if (!L?.item) this.small = null;
     if (!L) return;
-    const s = f.place?.(L.x, L.y, L.z + L.height * F.load.up);
-    if (!s) return;
-    const z = clamp(s.depth, F.near, F.arm);
+    this.one = L.one;
+    const [l, r] = L.one ? [f.place?.(L.foot.x, L.foot.y, L.foot.z), null] : [f.place?.(L.left.x, L.left.y, L.left.z), f.place?.(L.right.x, L.right.y, L.right.z)];
+    if (!l || (!r && !L.one)) return;
+    const to = r ?? l;
+    const z = clamp((l.depth + to.depth) / 2, F.near, F.arm);
     const k = 1 - Math.exp(-F.load.rate * dt);
-    this.apart += (clamp(((L.radius * s.focal) / s.depth / focal) * z, F.load.apart[0], F.load.apart[1] * wide) - this.apart) * k;
-    Object.assign(this.heart, { x: (s.x * z) / focal, y: (clamp(s.y, -F.within.down, F.within.up) * z) / focal, z });
+    if (L.item) {
+      const own = this.shown(L.item);
+      if (this.small?.item !== L.item) this.small = { item: L.item, size: (itemWorldSize(itemDef(CONTENT, L.item)) * l.focal * (z / l.depth)) / focal };
+      this.small.size += (own - this.small.size) * (1 - Math.exp(-F.take * dt));
+    }
+    this.apart += ((Math.abs(to.x - l.x) / 2 / focal) * z - this.apart) * k;
+    Object.assign(this.heart, { x: ((l.x + to.x) / 2 / focal) * z, y: ((l.y + to.y) / 2 / focal) * z - (L.one ? F.load.one.palm : 0), z });
   }
 
   draw(vp: Surface, lit: HandLit, def: ViewmodelDef['hands'], focal: number, moved: Point, hand: number): void {
@@ -308,6 +322,7 @@ export class ViewDeeds {
     }
     const c = this.cur;
     const both = c?.def.both;
+    const thing = this.one && this.small ? { thing: { id: this.small.item, size: this.small.size, over: HAND_FEEL.load.one.over, near: HAND_FEEL.load.one.near + this.small.size * 0.3, lean: HAND_FEEL.load.one.lean * hand } } : {};
     if (c && this.key < c.def.keys.length) {
       const held = c.def.item;
       const has = c.item !== null && (held === 'keeps' || (held === 'takes' ? this.met : held === 'brings' && !this.met));
@@ -317,14 +332,15 @@ export class ViewDeeds {
       const gesture = this.twisted();
       if (both) {
         const y = at.y;
-        for (const s of [1, -1]) drawFree(vp, { at: { x: (c.def.keys[this.key]?.spot ? this.heart.x : 0) + this.at.x * s, y, z: at.z }, side: s, gesture, shape: this.shape }, lit, def, focal);
+        for (const s of this.one ? [-hand] : [1, -1]) drawFree(vp, { at: { x: (c.def.keys[this.key]?.spot ? this.heart.x : 0) + this.at.x * s, y, z: at.z }, side: s, gesture, shape: this.shape, ...thing }, lit, def, focal);
       } else drawFree(vp, { at, side: -hand, gesture, shape: this.shape, ...(has && c.item ? { thing: { id: c.item, size: this.size, lean: this.lean } } : {}) }, lit, def, focal);
       this.seen = { met: this.met, item: has, hand: at, spot: this.spot.seen ? this.spot : null };
     } else if (this.load > 0.02) {
       const k = smooth(this.load);
-      mixShape(this.shape, this.shape, def.shapes.press, 0.3);
-      this.turnTo(def.gestures.side, 0.3);
-      for (const s of [1, -1]) drawFree(vp, { at: { x: (this.heart.x + (this.apart + 0.012 + (1 - k) * 0.12) * s), y: this.heart.y - (1 - k) * 0.4, z: this.heart.z }, side: s, gesture: { ...this.way }, shape: this.shape }, lit, def, focal);
+      const one = this.one;
+      mixShape(this.shape, this.shape, one ? def.shapes.cup : def.shapes.press, 0.3);
+      this.turnTo(one ? def.gestures.offer : def.gestures.side, 0.3);
+      for (const s of one ? [-hand] : [1, -1]) drawFree(vp, { at: { x: (this.heart.x + (this.apart + (one ? 0 : 0.012) + (1 - k) * 0.12) * s), y: this.heart.y - (1 - k) * 0.4, z: this.heart.z }, side: s, gesture: { ...this.way }, shape: this.shape, ...thing }, lit, def, focal);
     }
   }
 

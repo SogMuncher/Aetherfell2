@@ -102,6 +102,7 @@ export const EFFECTS: Record<string, BurstDef> = {
   pieceGhost: { kind: 'magic', count: 1, speed: 0, colour: 0xc8dcff, colourTo: 0xf0f6ff, glow: true, life: 0.14, size: 0.09 },
   pieceGhostBad: { kind: 'magic', count: 1, speed: 0, colour: 0xff7a64, colourTo: 0xffb4a0, glow: true, life: 0.14, size: 0.09 },
   glideTrail: { kind: 'magic', count: 1, speed: 0, colour: 0x3cf0ff, colourTo: 0xc8ffff, glow: true, life: 1.6, size: 0.24 },
+  itemWisp: { kind: 'wisp', count: 1, speed: 0, colour: 0xbfe4ff, colourTo: 0xfff4d0, glow: true, life: 2.3, size: 0.035, fine: true },
   torchFlame: { kind: 'flame', count: 1, speed: 0, colour: 0xff9632, colourTo: 0xffdc32, glow: true, life: 0.35, size: 0.14 },
   petals: { kind: 'leaf', count: 5, speed: 0.5, colour: 0xd87a9a, colourTo: 0xf0d0dc, life: 1.4, size: 0.05 },
   eyeShine: { kind: 'spark', count: 1, speed: 0, colour: 0xc8f07a, glow: true, life: 0.09, size: 0.045 },

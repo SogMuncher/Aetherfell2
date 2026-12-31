@@ -55,8 +55,11 @@ export interface HandFeelDef {
   swing: { drag: number; stiff: number; damp: number; most: number };
   /** The other shoulder goes back as one arm goes out: how far the held item draws off, and how fast. */
   brace: { x: number; y: number; z: number; rate: number };
-  /** Hands on a big thing carried: how high up its sides (share of its height), how far apart at least and most (m). */
-  load: { up: number; apart: readonly [number, number]; rate: number };
+  /**
+   * Hands on a thing carried: on its edges `up` its sides (share of its height), `hand` m of it above and below being what a hand meets. One no longer
+   * than `one.wide` and no taller than `one.high` (m) lies in the `one` left hand instead: so far ahead, left and down of the eye, brought there at `rate`/s, `palm` m under it, the thing's middle `over` m up it and its back `near` m before it, leaning `lean` rad.
+   */
+  load: { up: number; hand: number; rate: number; one: { wide: number; high: number; ahead: number; left: number; down: number; rate: number; palm: number; over: number; near: number; lean: number } };
   /** The eye's spring under all of it, and the furthest it is moved (m) or turned (rad). */
   lunge: { stiff: number; damp: number; ahead: number; turn: number };
   /** How long what one hand still holds takes to go in the pack when it is already off for the next thing (s). */

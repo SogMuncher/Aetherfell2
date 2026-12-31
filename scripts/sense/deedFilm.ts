@@ -4,7 +4,7 @@ import { HAND_DEEDS } from '../../src/content/handDeeds';
 import { HandLag } from '../../src/handLag';
 import { computeEnv, LightMap } from '../../src/render/lighting';
 import { project, type Projection } from '../../src/render/raycaster/camera';
-import { loadOf, placer } from '../../src/render/handPlace';
+import { HeldLoad, placer } from '../../src/render/handPlace';
 import { handSeen } from '../../src/render/entities/viewArm';
 import { ViewModel } from '../../src/render/entities/viewModel';
 import type { ViewFrame } from '../../src/render/entities/viewFrame';
@@ -36,6 +36,8 @@ export const DEED_SCENES: Readonly<Record<string, Scene>> = {
   sword: loose('gear:sword:iron:common'),
   pluck: { how: 'pluck', set: (s) => (s.put(kindOf((t) => handTaken(t) && !t.yield?.turn), 1), { d: 1, z: 0.4 }), press: E, secs: 1.2 },
   crate: big('crate'),
+  handful: { ...big('looseItem'), set: (s) => (s.spawn('looseItem', 1.3, { item: { id: 'coin', count: 3 } }), { d: 1.3, z: 0.1 }) },
+  bundle: { ...big('looseItem'), set: (s) => (s.spawn('looseItem', 1.3, { item: { id: 'log', count: 1 } }), { d: 1.3, z: 0.1 }) },
   door: { how: 'door', set: (s) => (s.put(Tile.Door as TileKind, 1), { d: 1, z: 1.1 }), press: E, secs: 1.8, then: { at: 0.8, press: E } },
   locked: { how: 'rattle', set: (s) => (s.put(kindOf((t) => !!t.lock), 1), { d: 1, z: 1.1 }), press: E, secs: 1.2 },
   unlock: { how: 'unlock', set: (s) => { const k = kindOf((t) => !!t.lock); addItem(s.me.actor!.inventory, CONTENT.tiles[k]!.lock!.key, 1); s.put(k, 1); return { d: 1, z: 1.1 }; }, press: E, secs: 1.5 },
@@ -81,6 +83,7 @@ export function filmDeed(name: string, o: { pictures?: boolean; weapon?: string 
   const [W, H] = o.pictures ? [FULL.w, FULL.h] : [FULL.w / 2, FULL.h / 2];
   const vm = new ViewModel();
   const lags = new HandLag();
+  const load = new HeldLoad();
   const lm = new LightMap();
   const vp = { width: W, height: H, pixels: new Uint32Array(W * H), clear: true };
   const out: DeedFilm = { how: sc.how, meets: -1, shots: [], pictures: [], events: [], thing: [] };
@@ -103,7 +106,8 @@ export function filmDeed(name: string, o: { pictures?: boolean; weapon?: string 
       const by = vm.lunge;
       const cam = { x: me.pos.x + by.ahead, y: me.pos.y, z: me.z + 1.62 + by.up, yaw: by.yaw, pitch: pitch + by.pitch / (1.24 * Math.tan((70 * Math.PI) / 360)), roll: by.roll };
       const p: Projection = project(cam, W, H, FOCAL);
-      const f: ViewFrame = { yaw: 0, pitch, bob: 0, bobAmp: 0, eye: { x: 0, y: 0, z: 0 }, alpha: q / 3, dt: 1 / 60, time: 1 + frame / 60, wind: { x: 0, y: 0 }, swim: false, runes: null, tick: sim.state.tick, place: placer(p), load: loadOf(sim.state, me, () => q / 3) };
+      load.step(sim.state, me, p, () => q / 3, 1 / 60);
+      const f: ViewFrame = { yaw: 0, pitch, bob: 0, bobAmp: 0, eye: { x: 0, y: 0, z: 0 }, alpha: q / 3, dt: 1 / 60, time: 1 + frame / 60, wind: { x: 0, y: 0 }, swim: false, runes: null, tick: sim.state.tick, place: placer(p), load: load.view };
       vm.draw(vp, me, computeEnv(sim.state, 0, me.pos.x, me.pos.y), lm, f);
       if (i < wait) continue;
       const free = (handSeen as { free: { x: number; y: number; bent: number } | null }).free;

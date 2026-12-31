@@ -12,12 +12,13 @@ type P2 = { x: number; y: number };
 type P3 = P2 & { z: number };
 type Rgb = { r: number; g: number; b: number };
 
-/** A thing's picture as it lies, hangs or flies: its middle and size (view heights), rad turned, how bright. */
+/** A thing as it lies, hangs or flies: its middle and size (view heights), rad leaned, how bright, and rad turned about its own upright. */
 export interface BagThing extends P2 {
   id: string;
   size: number;
   lean: number;
   k: number;
+  turn: number;
 }
 
 /** All there is to paint of it (vfx/bagSheet.ts). */
@@ -193,7 +194,7 @@ export class ViewBag {
         const spread = i ? T.size * T.spread : 0;
         const q = on(p.x + (own(t.id, i * 2) * 2 - 1) * spread + this.slideX.p * loose, p.y + (own(t.id, i * 2 + 1) * 1.6 - 0.8) * spread + this.slideY.p * loose - (top ? lift * T.lift : 0));
         const k = (1 - 0.13 * i) * (0.92 + 0.16 * (1 - t.y)) * (top ? 1 + (T.bright - 1) * lift : 1);
-        things.push({ id: t.id, ...q, size: T.size * scale * (top ? 1 + (T.grow - 1) * lift : 1) * Math.min(1, 0.35 + 0.65 * wide), lean: this.lean.p + (own(t.id, i + 9) - 0.5) * (i ? 0.9 : 0.16) + this.slideX.p * 5 * loose, k });
+        things.push({ id: t.id, ...q, size: T.size * scale * (top ? 1 + (T.grow - 1) * lift : 1) * Math.min(1, 0.35 + 0.65 * wide), lean: this.lean.p + (own(t.id, i + 9) - 0.5) * (i ? 0.9 : 0.16) + this.slideX.p * 5 * loose, k, turn: S.look.turn + (own(t.id, i + 5) - 0.5) * S.look.vary + this.slideX.p * S.look.slide * loose });
       }
     }
     if (view.things.length < this.lifts.size) for (const id of this.lifts.keys()) if (!view.things.some((t) => t.id === id)) this.lifts.delete(id);
@@ -203,7 +204,7 @@ export class ViewBag {
       const to = lies ? spot(lies.x, lies.y) : { x: 0, y: 0 };
       const q = on(to.x, to.y);
       const u = clamp(t.t, 0, 1);
-      return { id: t.id, x: t.x + (q.x - t.x) * u, y: t.y + (q.y - t.y) * u - Math.sin(Math.PI * u) * S.toss.up, size: t.size + (T.size * scale - t.size) * u, lean: (1 - u) * S.toss.turn, k: 1 };
+      return { id: t.id, x: t.x + (q.x - t.x) * u, y: t.y + (q.y - t.y) * u - Math.sin(Math.PI * u) * S.toss.up, size: t.size + (T.size * scale - t.size) * u, lean: (1 - u) * S.toss.turn, k: 1, turn: S.look.turn + (1 - u) * S.toss.turn };
     });
     const hands: BagLayout['hands'] = [];
     if (arms.hold) {
@@ -302,7 +303,7 @@ export class ViewBag {
     const spot = { x: pen.x + side * 0.22 * low, y: pen.y + 0.55 * low - go * S.throw.up };
     const grab = c ? C.size * C.low : 0;
     const at = { x: (spot.x * z) / focal - fr.x.x * off, y: (-(spot.y + grab) * z) / focal - fr.x.y * off, z: z - fr.x.z * off };
-    if (this.carried) over.push({ id: this.carried.id, x: spot.x, y: spot.y, size: (this.carried.size * H.z) / z, lean: this.tip.p * side, k: 1 });
+    if (this.carried) over.push({ id: this.carried.id, x: spot.x, y: spot.y, size: (this.carried.size * H.z) / z, lean: this.tip.p * side, k: 1, turn: S.look.turn + this.tip.p * S.look.carried });
     hands.push({ at, side, look, ...light, gesture: { ...this.way, fingers }, hook: { y: -2 + this.palm, z: 0 }, shape: this.shape, scale: H.scale });
   }
 

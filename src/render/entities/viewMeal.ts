@@ -5,6 +5,7 @@ import { actTime } from '../../content/beats';
 import { HAND_FEEL, MEAL } from '../../content/handDeeds';
 import type { Surface } from '../vfx/glow';
 import { mixShape } from './handRig';
+import { repainted } from './itemSolid';
 import { VIEW_ART, alongOf, heldSprite, type HeldSprite } from './spriteWarp';
 import { drawFree, type HandLit } from './viewThing';
 import { smooth } from './viewPose';
@@ -159,12 +160,14 @@ export class ViewMeal {
     return M.hold;
   }
 
+  /** Bitten through. */
   private bite(lunge: ViewLunge): void {
     this.sinceBite = 0;
     this.crumbs = true;
     lunge.jolt({ pitch: -MEAL.nod.bite, up: -0.1, ahead: 0.12 });
     const px = this.pic?.px;
-    if (!px) return;
+    if (!px || !this.pic) return;
+    const was = px.slice();
     // Out of what is left, off the end nearest the mouth: a round piece, never the last.
     let [n, best, bx, by] = [0, -9, 0, 0];
     for (let i = 0; i < px.length; i++) {
@@ -181,6 +184,7 @@ export class ViewMeal {
       const edge = r * (1 + 0.12 * Math.sin(Math.atan2(dy, dx) * 5 + this.bites));
       if (dx * dx + dy * dy < edge * edge) px[i] = 0;
     }
+    if (this.pic.solid) this.pic.solid = repainted(this.pic.solid, was, px);
   }
 
   draw(vp: Surface, lit: HandLit, def: ViewmodelDef['hands'], focal: number, moved: Point, hand: number, motes: ViewMotes): void {

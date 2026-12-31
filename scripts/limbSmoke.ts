@@ -11,7 +11,6 @@ import { outfitted } from '../src/render/entities/gearArt';
 import { isMirrored } from '../src/render/entities/spriteMirror';
 import { ArtSprites } from '../src/render/entities/artSprites';
 import { ViewModel } from '../src/render/entities/viewModel';
-import { warpHit } from '../src/render/entities/spriteWarp';
 import type { Projection } from '../src/render/raycaster/camera';
 import type { Surface } from '../src/render/vfx/glow';
 import { LightMap, computeEnv } from '../src/render/lighting';
@@ -327,13 +326,8 @@ for (const id of ['raider', 'wolf']) {
   const [whole, noOff, noMain, none] = [view([], false), view([0], false), view([1], false), view([0, 1], false)];
   check('in your own view the sword goes over to the other hand with the arm', whole.x > 10 && noOff.x > 10 && noMain.x < -10 && Math.abs(noMain.x + whole.x) < 3 && none.n === 0, `${whole.x.toFixed(1)} ${noOff.x.toFixed(1)} ${noMain.x.toFixed(1)} ${none.n}`);
   const queued = view([1], true).vp;
-  const sword = (queued.warped ?? [])[0];
-  let miss = 0;
-  if (sword) {
-    const [x0, y0, x1, y1] = sword.box;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (warpHit(sword.s, sword.w, x, y) && (noMain.vp.pixels[y * W + x] ?? 0) >>> 24 < 200) miss++;
-  }
-  check('and the graphics card is told the same', !!sword && (sword.box[0] + sword.box[2]) / 2 < W / 2 && miss < 25, `${miss} pixels off`);
+  const off = queued.pixels.reduce((n, c, i) => n + (c >>> 24 > 200 !== (noMain.vp.pixels[i] ?? 0) >>> 24 > 200 ? 1 : 0), 0);
+  check('and the graphics card is told the same', off === 0, `${off} pixels off`);
   const casting = [[0], [1]].map((l) => view(l, false, () => { a.sheet.channel = { spell: 'fire', t: 5 }; }));
   check('one hand puts the sword down to shape a spell, on its own side', (casting[0]?.x ?? 0) > 5 && (casting[1]?.x ?? 0) < -5, casting.map((c) => `${c.x.toFixed(1)} (${c.n})`).join(' '));
 }

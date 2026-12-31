@@ -363,6 +363,8 @@ export interface Entity {
   heldBy: number | null;
   /** Just lifted: ticks until the arms are round it, then until it is up in them (sim/physics); absent once it is. */
   hoist?: { wait: number; up: number };
+  /** How it is turned in its carrier's hands (rad off the way they face): it turns with them. */
+  grip?: number;
   /** Pulled behind this body (a hitched cart). */
   towedBy?: number;
   /** Who last threw it (credited for what it breaks). */
