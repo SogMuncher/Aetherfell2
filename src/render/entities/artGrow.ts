@@ -5,6 +5,7 @@ import { SLOT_SURFACE } from '../../content/spriteLooks';
 import { regionColours } from '../palette';
 import { inkRow } from '../spriteInk';
 import { type Curve, curveOf } from './bodyCurve';
+import { reshape } from './artForm';
 import { browse, type Growth, type Habit, growthOf, kindOf, likelier } from './wildHabit';
 import { IDENT, type M3, mul, rollM, tiltM, yawM } from './bodyMath';
 
@@ -330,7 +331,8 @@ export function buildArt(def: ArtDef, seed: number, dress?: DressDef, habit?: Ha
   const wide = b ? bp(b.wide) : 1;
   const ds = dress?.stretch ?? [1, 1, 1];
   const st = b || dress?.stretch ? ([ds[0] * wide, ds[1] * tall, ds[2] * wide] as const) : undefined;
-  if (st) {
+  if (dress?.form) reshape(solids, joints, dress.form, ds);
+  else if (st) {
     // Each solid keeps its place relative to the others; its own axes stretch by how they line up with the stretch.
     for (const s of solids) {
       s.c = [s.c[0] * st[0], s.c[1] * st[1], s.c[2] * st[2]];

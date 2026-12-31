@@ -108,6 +108,7 @@ try {
     return fail(`the cover did not go up and lift (${n})`, b);
   };
   await p.click('[data-a=solo]', { noWaitAfter: true });
+  await p.click('.making .stones button:last-child', { noWaitAfter: true });
   await p.click('[data-m=go]', { noWaitAfter: true });
   at = 'the first world';
   p.evaluate(() => window.noGrave.sim().state.seed).then((s) => { at = at.replace(/^the first world$/, `the first world, seed ${s}`); }, () => {});
@@ -143,6 +144,7 @@ try {
   await q.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : get.call(this, k, ...a); }; });
   await q.goto(`http://localhost:${PORT}/`);
   await q.click('[data-a=solo]');
+  await q.click('.making .stones button:last-child', { noWaitAfter: true });
   await q.click('[data-m=go]');
   await q.waitForFunction(() => (document.querySelector('.cover-line')?.textContent ?? '').includes('WebGL2'), null, { timeout: 60000 }).catch(() => undefined);
   await q.waitForTimeout(500);

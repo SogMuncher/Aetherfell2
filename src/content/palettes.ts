@@ -9,8 +9,8 @@ import type { PaletteDef, PaletteId } from '../types';
  */
 export const PALETTES: Record<PaletteId, PaletteDef> = {
   // Living things.
-  skin: { swatches: ['#e0b08a', '#c89070', '#a87050', '#7a5038', '#f0c8a8'], drift: { hue: 4, sat: 0.08, light: 0.05 } },
-  hair: { swatches: ['#3c2814', '#c8aa5a', '#1e1a18', '#8c4628', '#6e6a66', '#d8d0c0'], drift: { hue: 6, sat: 0.12, light: 0.08 } },
+  skin: { swatches: ['#f4d8c0', '#f0c8a8', '#e8b898', '#e0b08a', '#d8a878', '#c89070', '#b88058', '#a87050', '#946040', '#7a5038', '#64402c', '#4e3022', '#3a241a', '#b09a88'], drift: { hue: 4, sat: 0.08, light: 0.05 } },
+  hair: { swatches: ['#1e1a18', '#3c2814', '#5e3e22', '#86602e', '#c8aa5a', '#e4d08e', '#b0561e', '#8c4628', '#6e6a66', '#d8d0c0'], drift: { hue: 6, sat: 0.12, light: 0.08 } },
   'fur.grey': { swatches: ['#6a6a72', '#7c7870', '#4e4c50', '#8a8a8e'], drift: { hue: 10, sat: 0.2, light: 0.1 } },
   'fur.pale': { swatches: ['#a8a49c', '#94908a', '#b8b2a6'], drift: { hue: 8, sat: 0.15, light: 0.06 } },
   'fur.brown': { swatches: ['#966640', '#a8784a', '#87583a'], drift: { hue: 6, sat: 0.12, light: 0.1 } },

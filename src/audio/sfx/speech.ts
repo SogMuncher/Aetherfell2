@@ -25,9 +25,10 @@ export interface PersonVoice {
 
 export type Cry = 'hurt' | 'death' | 'growl' | 'call' | VoicedBeat;
 
-/** This person's own voice: one fixed value from each range, by their id. */
-export function personVoice(v: VoiceDef, id: number): PersonVoice {
-  return { pitch: at(v.pitch, id, 1), pace: paceOf(v, id), lilt: at(v.lilt, id, 3), breath: at(v.breath, id, 4), rasp: at(v.rasp, id, 5), throat: at(v.throat, id, 6), nasal: at(v.nasal, id, 7) };
+/** This person's own voice: one fixed value from each range, by their id. A big body has a long throat and a deep voice. */
+export function personVoice(v: VoiceDef, id: number, size?: { tall: number; wide: number }): PersonVoice {
+  const big = size ? (size.tall - 1) * 0.9 + (size.wide - 1) * 0.35 : 0;
+  return { pitch: at(v.pitch, id, 1) * (1 - big), pace: paceOf(v, id), lilt: at(v.lilt, id, 3), breath: at(v.breath, id, 4), rasp: at(v.rasp, id, 5), throat: at(v.throat, id, 6) * (1 + big * 0.5), nasal: at(v.nasal, id, 7) };
 }
 
 /** Mouth resonances (F1, F2) of each vowel letter for an average throat. */

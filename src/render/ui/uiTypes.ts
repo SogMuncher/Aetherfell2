@@ -1,5 +1,5 @@
 // The UI's shapes: what the title menu can ask for, the callbacks GameUI calls out with, and what it is given each frame.
-import type { BagPlace, BodyRegionId, CheatValue, Entity, HandAct, ItemId, ItemStack, Making, NetStatus, SimState, ThrowAim } from '../../types';
+import type { BagPlace, BodyRegionId, CheatValue, Entity, HandAct, ItemId, ItemStack, Making, NetStatus, RoadHeard, SimState, ThrowAim } from '../../types';
 import type { Projection } from '../raycaster/camera';
 import type { MiniLabel } from '../miniMap';
 
@@ -8,7 +8,9 @@ export type MenuAction = 'solo' | 'host' | 'join' | 'continue';
 export interface UiCallbacks {
   use(id: ItemId): void;
   /** Your hands at something no rule of the world hears of: a window opened or shut, goods laid on the table. */
-  hands(act: HandAct, item?: ItemId): void;
+  hands(act: HandAct, item?: ItemId, who?: Entity): void;
+  /** The making road is up (null: gone): its fire, wind and night are heard. */
+  road(h: RoadHeard | null): void;
   drop(id: ItemId): void;
   /** The bag: an item let go over the view, to be thrown toward that point. */
   throwItem(aim: ThrowAim): void;

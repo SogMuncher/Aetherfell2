@@ -242,7 +242,6 @@ export const LOOKS: Record<ArtId, ArtDef> = {
     styles: { hair: HAIR_STYLES, beard: BEARD_STYLES, hat: HAT_STYLES },
     gait: { stride: 1.5, bounce: 0.03, sway: 4 },
     attack: { lean: 10, lunge: 0.12 },
-    build: { tall: [0.97, 1.03], wide: [0.94, 1.08] },
   },
   toad: {
     ppm: 18,

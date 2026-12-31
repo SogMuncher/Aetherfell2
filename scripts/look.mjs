@@ -8,7 +8,7 @@
  *   point:<x>,<y>       move the freed pointer there (0..1 across and down the page); `down:click` first drags
  *   shot[:label]         one picture                       film:<count>,<secs> that many pictures, spread over the seconds
  *   title                (first step) stay on the title page: the steps after it are done there, on a clock of its own. Only these: press:<css> presses a
- *                        thing of the page, over:<css> points at it, key, wait, film, shot
+ *                        thing of the page, over:<css> points at it, grab:<css>|<x>,<y> puts the button down on it there (0..1 of it) and pull:<css>|<x>,<y> moves it, still down, drop lets go, key, wait, film, shot
  *   steady:<turn|walk>[,<pixels a frame, 0.25>]  how much the picture flickers as the view turns or steps aside in a halted world: the mean back-and-forth
  *                        of a pixel over 24 frames (0..255) and how many in 100 jump by over 8; adds the view and where it flickers (white) as pictures
  *   js:<code>            run in the page (window.noGrave: sim(), view(), input), e.g. to hold a moment still for its picture
@@ -184,6 +184,11 @@ try {
       const nums = arg.split(',').map(Number);
       if (kind === 'press') await p.evaluate((q) => { const e = document.querySelector(q); if (!e) throw new Error(`nothing is ${q}`); const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (!e.contains(top)) throw new Error(`the mouse cannot reach ${q}: ${top?.outerHTML.slice(0, 80)} is over it`); e.click(); }, arg);
       else if (kind === 'over') { const b = await p.locator(arg).first().boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); }
+      else if (kind === 'grab' || kind === 'pull') {
+        const [css, at] = arg.split('|'), [x, y] = at.split(',').map(Number), r = await p.locator(css).first().boundingBox();
+        await p.mouse.move(r.x + r.width * x, r.y + r.height * y, { steps: 6 });
+        if (kind === 'grab') await p.mouse.down();
+      } else if (kind === 'drop') await p.mouse.up();
       else if (kind === 'key') await p.keyboard.press(arg);
       else if (kind === 'wait') await run(nums[0]);
       else if (kind === 'shot') await shoot(arg || String(shots.length + 1));
@@ -195,6 +200,7 @@ try {
     quit(0);
   }
   await p.click('[data-a=solo]', { noWaitAfter: true });
+  await p.click('.making .stones button:last-child', { noWaitAfter: true });
   await p.click('[data-m=go]', { noWaitAfter: true });
   /** The world's step; goes in through the cover whenever it is up and asks for a key. */
   const inWorld = async () => {

@@ -1,7 +1,8 @@
 // People: one body and one sheet for everyone, magic from the runes they know, their own likes and their own feelings (ground and 3D cells)
-import { CONTENT, bodyOf, bodyPace, carryLimit, eyeHeight, itemDef } from '../src/content';
+import { CONTENT, bodyOf, bodyPace, bodyTrait, carryLimit, eyeHeight, itemDef } from '../src/content';
 import { ROAD } from '../src/content/makingRoad';
-import type { Entity, ThingDef } from '../src/types';
+import type { BodyTrait, Entity, ThingDef } from '../src/types';
+import { anyMaking, stylesOf } from '../src/render/ui/making/traveller';
 import { CUBE, STONE, check, failures, flatten, run, world } from './matterKit';
 import { tileCode } from '../src/content/tiles';
 import { hit, sheetOf, spawner } from './smokeKit';
@@ -21,6 +22,44 @@ check('every kind of person has the traveller\'s body', kinds.length >= 4 && kin
   const b = spawn('villager', me.pos.x + 24, me.pos.y + 20);
   check('two people of one kind like things a little differently', !!a.ai?.likes && JSON.stringify(a.ai.likes) !== JSON.stringify(b.ai?.likes));
   check('a creature and a traveller have the same sheet', JSON.stringify(Object.keys(sheetOf(a)).filter((k) => k !== 'needs').sort()) === JSON.stringify(Object.keys(sheetOf(me)).filter((k) => k !== 'channel').sort()) && !!sheetOf(a).needs);
+}
+
+// Sizes at work in the world: under a low lintel, off a height, with a blow.
+for (const raised of [false, true]) {
+  const where = raised ? ' on a 3D floor' : ' on the ground';
+  const mk = CONTENT.making;
+  const tried = (tall: number, wide: number): { through: number; hurt: number; blow: number } => {
+    const { sim, me } = world();
+    let [x, y] = [Math.floor(me.pos.x), Math.floor(me.pos.y)];
+    // As level as the land gets, and level with the cells, so the lintel is two metres up all the way through.
+    const level = (at: number): boolean => { const g = Array.from({ length: 9 }, (_, i) => sim.tiles.ground(at + i, y + 0.5)); return Math.max(...g) - Math.floor(Math.min(...g)) < 0.12; };
+    for (let n = 0; n < 4000 && !raised && !level(x); n++) if (++x % 200 === 0) (y += 3, x -= 199);
+    flatten(sim, x, y, 14, tileCode('grass'));
+    let seq = 0;
+    const base = Math.floor(sim.tiles.ground(x + 0.5, y + 0.5)) + (raised ? 6 : 0);
+    if (raised) for (let j = -6; j <= 6; j++) for (let i = -6; i <= 10; i++) sim.state.volume.set(x + i, y + j, base - 1, CUBE, STONE);
+    // A doorway two metres high, three deep.
+    for (let j = -4; j <= 4; j++) for (let i = 3; i <= 5; i++) for (let k = j === 0 ? 2 : 0; k < 4; k++) sim.state.volume.set(x + i, y + j, base + k, CUBE, STONE);
+    const p = me.player!;
+    p.look = { ...(p.look ?? { shape: 0, colors: {}, features: [] }), tall, wide };
+    sheetOf(me).frame = { tall, wide, build: 0 };
+    const put = (z: number): void => { Object.assign(me, { z, prevZ: z, vz: 0 }); me.pos.x = me.prev.x = x + 0.5; me.pos.y = me.prev.y = y + 0.5; me.vel.x = me.vel.y = 0; };
+    put(base);
+    me.angle = 0;
+    run(sim, 60, () => ({ seq: ++seq, forward: 1 }));
+    const through = me.pos.x - x;
+    let blow = 0;
+    run(sim, 60, (i) => { if (me.actor?.swing) blow++; return { seq: ++seq, attack: i === 2 }; });
+    put(base + 8);
+    me.hp = me.maxHp = 1000;
+    run(sim, 50, () => ({ seq: ++seq }));
+    const hurt = 1000 - me.hp;
+    return { through, hurt, blow };
+  };
+  const [small, big] = [tried(mk.tall[0], mk.wide[0]), tried(mk.tall[1], mk.wide[1])];
+  check(`the tallest and heaviest gets through a door two metres high${where}`, big.through > 6.5 && small.through > 6.5, `${small.through} ${big.through}`);
+  check(`the same drop hurts a big body far more${where}`, small.hurt > 0 && big.hurt > small.hurt * 1.4, `${small.hurt} ${big.hurt}`);
+  check(`a small body's blow is over sooner${where}`, small.blow > 0 && small.blow < big.blow, `${small.blow} ${big.blow}`);
 }
 
 for (const raised of [false, true]) {
@@ -110,18 +149,40 @@ for (const raised of [false, true]) {
   check('making: every origin\'s kit exists', Object.values(mk.origins).every((o) => o.kit.every((k) => itemDef(CONTENT, k.id))));
   check('making: unknown choices fall back to the plain kit', plain.actor?.weapon === CONTENT.rules.start.wield && !plain.actor?.inventory.some((s) => s.id === 'nope'), plain.actor?.weapon ?? '');
   const l = e.player?.look;
-  check('making: the look is kept, but only to what is offered', l?.shape === 3 && l.wide === mk.wide[mk.wide.length - 1] && l.colors.skin === mk.colors.skin?.[1] && !l.colors.hair && l.features.join() === 'hair.long,beard.full', JSON.stringify(l));
-  // Height and build are felt: how high the eye is, what a shove moves, what the back bears and how fast the legs go.
-  const as = (tall: number, wide: number): Entity => previewTraveller(CONTENT, { skills: [], weapon: mk.weapons[0] ?? '', armour, look: { ...look, tall, wide } });
-  const [small, big] = [as(mk.tall[0]!, mk.wide[0]!), as(mk.tall.at(-1)!, mk.wide.at(-1)!)];
+  check('making: the look is kept, but only to what is offered', l?.shape === 3 && l.wide === mk.wide[1] && l.colors.skin === mk.colors.skin?.[1] && !l.colors.hair && l.features.join() === 'hair.long,beard.full', JSON.stringify(l));
+  // Nothing picked yet is nothing in hand and nothing but the glider on.
+  const bare0 = previewTraveller(CONTENT, { skills: [], weapon: '', armour: '', look });
+  check('making: before a weapon or armour is picked they hold none and wear none', !bare0.actor?.weapon && Object.values(bare0.worn ?? {}).join() === mk.wornToo.join(), `${bare0.actor?.weapon} ${Object.values(bare0.worn ?? {}).join(' ')}`);
+  // Height, weight and build are felt, and none is simply best.
+  const as = (tall: number, wide: number, shape = 0): Entity => previewTraveller(CONTENT, { skills: [], weapon: mk.weapons[0] ?? '', armour, look: { ...look, shape, tall, wide } });
+  const F = CONTENT.rules.frame;
+  const TR = Object.keys(F.traits) as BodyTrait[];
+  /** How much better or worse than the middling body, trait by trait. */
+  const worth = (x: Entity): number[] => TR.map((t) => (bodyTrait(CONTENT, sheetOf(x), t) - bodyTrait(CONTENT, sheetOf(as(1, 1)), t)) * F.traits[t].better);
+  const mixed = (x: Entity): boolean => worth(x).filter((v) => v > 0.02).length >= 1 && worth(x).filter((v) => v < -0.02).length >= 1;
+  const ends = [as(mk.tall[0], 1), as(mk.tall[1], 1), as(1, mk.wide[0]), as(1, mk.wide[1]), as(mk.tall[0], mk.wide[0]), as(mk.tall[1], mk.wide[1])];
+  check('making: every size gains something and loses something', ends.every(mixed), ends.map((x) => worth(x).map((v) => v.toFixed(2)).join(' ')).join(' | '));
+  const builds = F.builds.map((_, i) => as(1, 1, i));
+  check('making: every build but the even one gains something and loses something, no two alike', builds.slice(1).every(mixed) && new Set(builds.map((x) => worth(x).join())).size === builds.length, builds.map((x) => worth(x).map((v) => v.toFixed(2)).join(' ')).join(' | '));
+  const forms = F.builds.map((b) => b.form);
+  const apart = (i: number, j: number): number => (['shoulders', 'chest', 'belly', 'hips', 'arms', 'legs'] as const).reduce((n, k) => Math.max(n, Math.abs((forms[i]?.[k] ?? 1) - (forms[j]?.[k] ?? 1))), 0);
+  const close = forms.flatMap((_, i) => forms.slice(i + 1).map((__, j) => apart(i, i + 1 + j)));
+  check('making: no two builds are drawn alike', Math.min(...close) >= 0.12, `closest ${Math.min(...close).toFixed(2)}`);
+  const [small, big] = [as(mk.tall[0], mk.wide[0]), as(mk.tall[1], mk.wide[1])];
   const pace = (x: Entity): number => bodyPace(CONTENT, { ...x, worn: {} }, { held: null, swimming: false });
-  check('making: a tall one sees from higher and is hit higher, a broad one is heavier, bears more and walks slower',
-    eyeHeight(CONTENT, big) > eyeHeight(CONTENT, small) + 0.2 && bodyOf(CONTENT, 0, big).height > bodyOf(CONTENT, 0, small).height && bodyOf(CONTENT, 0, big).mass > bodyOf(CONTENT, 0, small).mass * 1.4 && carryLimit(CONTENT, sheetOf(big)) > carryLimit(CONTENT, sheetOf(small)) * 1.2 && pace(big) < pace(small) * 0.92,
-    `${eyeHeight(CONTENT, big)} ${eyeHeight(CONTENT, small)}, ${carryLimit(CONTENT, sheetOf(big))} ${carryLimit(CONTENT, sheetOf(small))} kg, pace ${pace(big)} ${pace(small)}`);
+  check('making: a tall one sees from higher and is hit higher, a heavy one is harder to shove, bears more and walks slower',
+    eyeHeight(CONTENT, big) > eyeHeight(CONTENT, small) + 0.2 && bodyOf(CONTENT, 0, big).height > bodyOf(CONTENT, 0, small).height && bodyOf(CONTENT, 0, big).mass > bodyOf(CONTENT, 0, small).mass * 1.4 && carryLimit(CONTENT, sheetOf(big)) > carryLimit(CONTENT, sheetOf(small)) * 1.2 && pace(as(1, mk.wide[1])) < pace(as(1, mk.wide[0])) * 0.8,
+    `${carryLimit(CONTENT, sheetOf(big))} ${carryLimit(CONTENT, sheetOf(small))} kg, pace ${pace(as(1, mk.wide[1]))} ${pace(as(1, mk.wide[0]))}`);
   // Everything on offer has a place on the road.
   const L = ROAD.looks;
-  const heads = Object.entries(mk.styles).reduce((n, [g, w]) => n + w.length + (g === 'beard' ? 1 : 0), mk.features.length);
-  check('making: the road has room for every choice', Object.keys(CONTENT.rules.skills).length <= ROAD.skills.at.length && Object.keys(CONTENT.rules.skills).every((k) => k in ROAD.skills.hues) && Object.keys(mk.colors).length - 1 <= L.dyes.heights.length && heads <= L.busts.heights.length * 4, `${heads} heads`);
+  const rows = Object.keys(mk.styles).filter((g) => g !== 'hat').reduce((n, g) => n + Math.ceil(stylesOf(g).length / 4), 0);
+  const slots = Object.keys(mk.colors).filter((k) => k !== 'skin');
+  const widest = Math.max(...slots.map((k) => mk.colors[k]!.length));
+  check('making: the road has room for every choice', Object.keys(CONTENT.rules.skills).length <= ROAD.skills.at.length && Object.keys(CONTENT.rules.skills).every((k) => k in ROAD.skills.hues && k in ROAD.skills.signs) && slots.length <= L.dyes.heights.length && L.dyes.from + (widest - 1) * L.dyes.step < 1 && rows <= L.busts.heights.length, `${rows} rows of heads, ${slots.length} of dyes`);
+  const G = ROAD.body.gauge;
+  const m1 = (t: number): number => bodyOf(CONTENT, 0, as(t, 1)).height;
+  check('making: the shortest and tallest stand at the two ends of the measuring stick', Math.abs(m1(mk.tall[0]) - G.from) < 0.03 && Math.abs(m1(mk.tall[1]) - G.to) < 0.03, `${m1(mk.tall[0])} ${m1(mk.tall[1])}`);
+  check('making: chance rolls only what is offered, and always arms them', Array.from({ length: 40 }, (_, i) => anyMaking(i * 7919, true)).every((m) => mk.weapons.includes(m.weapon) && m.armour in mk.armours && m.look.tall >= mk.tall[0] && m.look.tall <= mk.tall[1] && m.look.wide >= mk.wide[0] && m.look.wide <= mk.wide[1] && !!F.builds[m.look.shape]));
   const def = CONTENT.art.player!;
   const bodies = [0, 1, 2, 3, 4, 5].map((v) => artFeatures(def, variantSeed('player', v), lookDress(l, undefined)));
   const bare = [0, 1, 2, 3, 4, 5].map((v) => artFeatures(def, variantSeed('player', v), lookDress({ ...l!, features: ['hair.bun'] }, undefined)));

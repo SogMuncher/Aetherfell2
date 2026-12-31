@@ -8,6 +8,9 @@ export interface LetterLine {
   /** Pictures at its head (image URLs), and the note a click on it shows. */
   icons?: readonly string[];
   tip?: string;
+  /** Written at the end of the line, and whether it helps or costs them. */
+  val?: string;
+  tone?: 'good' | 'bad';
 }
 
 interface Row {
@@ -26,7 +29,9 @@ export class Letter {
   /** `heard` as the pen starts on a line. */
   constructor(private readonly host: HTMLElement, private readonly heard: () => void) {}
 
-  write(lines: readonly LetterLine[]): void {
+  /** `now`: there at once, without the pen (while a slider moves). */
+  write(lines: readonly LetterLine[], now = false): void {
+    for (const r of this.rows.splice(lines.length)) r.el.remove();
     lines.forEach((l, i) => {
       let r = this.rows[i];
       if (!r) {
@@ -34,7 +39,7 @@ export class Letter {
         this.host.appendChild(el);
         this.rows.push((r = { el, key: '', chars: [], shown: 0, wait: 0 }));
       }
-      const key = `${l.look}|${l.text}|${l.icons?.length ?? 0}|${l.icons?.map((u) => u.length).join() ?? ''}`;
+      const key = `${l.look}|${l.text}|${l.val ?? ''}|${l.tone ?? ''}|${l.icons?.length ?? 0}|${l.icons?.map((u) => u.length).join() ?? ''}`;
       if (l.tip) r.el.dataset.tip = l.tip;
       else delete r.el.dataset.tip;
       if (r.key === key) return;
@@ -60,6 +65,18 @@ export class Letter {
           w.appendChild(s);
         }
         r.el.appendChild(w);
+      }
+      if (l.val !== undefined) {
+        const v = document.createElement('i');
+        v.className = `val ${l.tone ?? ''}`;
+        v.textContent = l.val;
+        r.chars.push(v);
+        r.el.appendChild(v);
+      }
+      if (now) {
+        for (const c of r.chars) c.classList.add('wet', 'dry');
+        r.shown = r.chars.length;
+        r.wait = 0;
       }
     });
   }
