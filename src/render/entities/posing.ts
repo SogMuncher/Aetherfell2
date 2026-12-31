@@ -368,7 +368,7 @@ function poseBody(asm: Pick<Assembled, 'solids' | 'joints' | 'def' | 'manner'>, 
       const top = s.c[1] + s.size[1];
       if (top - 2 * s.size[1] < 0.02 && top > 0.1) (s.size = [s.size[0], (top - 0.02) / 2, s.size[2]]), (s.c[1] = (top + 0.02) / 2);
     }
-  } else if (base === 'down' || rise || (move && free && !legs)) {
+  } else if (base === 'down' || rise || (move && free && asm.joints.some((j) => FEET.has(j.part.act ?? '')))) {
     // Down on the ground, or rearing on legs that do not bend: kneeling, sitting or lying, whatever the size of the body, it neither hovers nor sinks in.
     let low = 0;
     if (rise <= 0 && !post?.hangs) {
