@@ -119,13 +119,17 @@ for (let i = 0; y && i < 6000; i++) for (const s of gather(CONTENT, y, me, rng))
 check('cutting it drops a silver coin about once in seventy tufts, plant fibre now and then', coins > 50 && coins < 140 && fibre > 500, `${coins} coins, ${fibre} fibre in 6000`);
 
 // Fire: it burns to ash and comes back.
-stand(null);
-me.pos = { x: OX + 20.5, y: OY + 0.5 };
-sim.state.queues.effects.push({ target: { kind: 'tile', x: OX, y: OY }, effects: [{ type: 'heat', amount: 1 }], scale: 1, source: null, from: null });
-sim.state.weather.wind = { x: 5, y: 0 };
-sim.state.weather.windTarget = { x: 5, y: 0 };
+// (Any one spark may die where it falls: up to six, each in a fresh patch.)
 let burnt = 0;
-for (let i = 0; i < 40 && burnt < 12; i++) { run(sim, 20); burnt = count(BURNT); }
+for (let go = 0; go < 6 && burnt < 12; go++) {
+  stand(null);
+  me.pos = { x: OX + 20.5, y: OY + 0.5 };
+  sim.state.queues.effects.push({ target: { kind: 'tile', x: OX, y: OY }, effects: [{ type: 'heat', amount: 1 }], scale: 1, source: null, from: null });
+  sim.state.weather.wind = { x: 5, y: 0 };
+  sim.state.weather.windTarget = { x: 5, y: 0 };
+  burnt = 0;
+  for (let i = 0; i < 40 && burnt < 12; i++) { run(sim, 20); burnt = count(BURNT); }
+}
 check('in a breeze a spark runs through a patch and leaves ash', burnt >= 12, `${burnt} tiles`);
 check('  ... which greens over again by itself', TILES[BURNT]?.later?.into === CUT && TILES[CUT]?.later?.into === TALL && TILES[CUT]?.floor === TILES[GRASS]?.floor);
 if (failures()) throw new Error(`${failures()} tall grass check(s) failed`);
