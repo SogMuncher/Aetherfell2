@@ -94,7 +94,7 @@ if (mild) {
     return seen;
   };
   const before = drawn(0.375);
-  artPaintOn({ workers: 1, ask: () => undefined });
+  artPaintOn({ workers: 1, ask: () => undefined, drop: () => undefined });
   const turning = Array.from({ length: 12 }, () => drawn(0.9)).every((v) => v);
   artPaintOn(null);
   check('a tree turning bare keeps its old picture until the new one is painted', before && turning);
