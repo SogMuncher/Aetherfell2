@@ -107,7 +107,7 @@ export class GpuLightSpread {
     gl.uniform2f(loc(gl, p, 'uSize'), w, h);
     gl.uniform2i(loc(gl, p, 'uLow'), lw, lh);
     gl.uniform1i(loc(gl, p, 'uS'), scale);
-    gl.uniform4fv(loc(gl, p, 'uSquares'), grid.now);
+    gl.uniform2fv(loc(gl, p, 'uSquares'), grid.now);
     gl.uniform1f(loc(gl, p, 'uNear'), near);
     gl.uniform1f(loc(gl, p, 'uFar'), far);
     gl.uniform1f(loc(gl, p, 'uFogDist'), env.fogDist);

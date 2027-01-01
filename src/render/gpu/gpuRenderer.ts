@@ -381,7 +381,7 @@ export class GpuRenderer {
     // Walls near the eye first, then the land, then what lies farther: little is painted that something nearer hides.
     this.blocks.draw(vp, f.eye, f.env, f.tiles, f.time, f.moss, f.doors);
     if (this.pause(5)) return;
-    this.grid.step(cam, h, f.post.fx.squares);
+    this.grid.step(h, f.post.fx.squares);
     this.sprites.drawSolid(vp, cam, f.eye, f.env, f.billboards, this.sway, { depth: this.post.depthTexture, w, h, back: this.post.sceneTarget }, this.give.pass, this.grid);
     this.structures.scene = this.post.sceneTarget;
     const land = (): void => {
