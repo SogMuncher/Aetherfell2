@@ -9,7 +9,7 @@ import { POINT_BYTES } from '../src/render/entities/bodyPoints';
 import { lyingItem } from '../src/render/entities/itemLying';
 import { solidBox } from '../src/render/entities/posing';
 import { evenPoints } from '../src/render/entities/evenPoints';
-import { GRID, PixelGrid } from '../src/render/gpu/gpuPixelGrid';
+import { GRID, PixelGrid, SQUARES_PLACE } from '../src/render/gpu/gpuPixelGrid';
 import { makePoints } from '../src/render/entities/paintJob';
 import { check, failures, world } from './smokeKit';
 
@@ -115,22 +115,19 @@ for (let turn = 2; turn <= 4; turn += 0.002) {
   was = s;
 }
 check('far off one side of it melts into the next with no jump', jump < 0.02, `most ${jump.toFixed(3)} at a step`);
-// In whole squares (gpu/gpuPixelGrid.ts): only trees, every size a half of the one above, and the grid goes with the view.
+// In whole squares (gpu/gpuPixelGrid.ts): only trees, every size a half of the one above, and the grid lies still.
 const wild = Object.entries(CONTENT.art).filter(([, d]) => (d as ArtDef).squares).map(([id]) => id);
 check('only things that keep still are drawn in whole squares, the oak one of them', wild.length > 0 && wild.length < 40 && !!still?.squares && wild.every((id) => (CONTENT.art[id] as ArtDef).still), wild.join(' '));
-const cam = (yaw: number): never => ({ fwd: [Math.cos(yaw), 0, Math.sin(yaw)], right: [-Math.sin(yaw), 0, Math.cos(yaw)], up: [0, 1, 0], tanX: 1.24, tanY: 0.7 }) as never;
 const grid = new PixelGrid();
-grid.step(cam(0), 270, 67);
-check('on a view of 270 lines, 67 to the height are 4 pixels wide, with halves of 2', grid.now[2] === 4 && grid.now[3] === 2, grid.now.join(' '));
-grid.step(cam(0), 1080, 67);
-check('on one four times as fine they are 16 wide: the same size to the eye', grid.now[2] === 16 && grid.now[3] === 4, grid.now.join(' '));
-const g0 = grid.now[0];
-for (let i = 1; i <= 20; i++) grid.step(cam(i * 0.002), 1080, 67);
-// What stood straight ahead is now this far to the left; the grid has gone with it.
-const slid = (((-Math.tan(0.04) * 540) / 0.7 - (grid.now[0] - g0)) / 16 + 100) % 1;
-check('as the view turns, the grid keeps to what stands ahead', Math.min(slid, 1 - slid) < 0.05, `${slid.toFixed(3)} of a square off`);
-grid.step(cam(0), 270, 0);
-check('off, there is no grid', grid.now[2] === 0 && grid.now[3] === 0);
+grid.step(270, 67);
+check('on a view of 270 lines, 67 to the height are 4 pixels wide, with halves of 2', grid.now[0] === 4 && grid.now[1] === 2, grid.now.join(' '));
+grid.step(1080, 67);
+check('on one four times as fine they are 16 wide: the same size to the eye', grid.now[0] === 16 && grid.now[1] === 4, grid.now.join(' '));
+const sizes = [200, 12, 6, 3, 1.5, 0.3].map((px) => grid.size(px));
+check('what shows smaller gets smaller squares, each a half of one above and told apart by its number, and far off single pixels', sizes.every(([s, no], i) => (no ? s === 16 / 2 ** (no - 1) : s === 1) && (!i || s <= (sizes[i - 1]?.[0] as number))) && sizes[0]?.[0] === 16 && sizes[5]?.[1] === 0, sizes.join(' '));
+check('where its squares go asks nothing of which way you look, but once for the whole of it', !/uVP|uUp|uView|uTan/.test(SQUARES_PLACE.slice(0, SQUARES_PLACE.indexOf('onScreen'))));
+grid.step(270, 0);
+check('off, there is no grid', grid.now[0] === 0 && grid.size(9)[1] === 0);
 const size = (d: number): number => { const b = seen(0, d)?.still; return b ? b.held * d : 0; };
 size(8);
 const [far, back] = [size(8.3), size(8)];
@@ -138,7 +135,9 @@ check('a step to and fro never changes the size of its squares', Math.abs(far - 
 if (still?.points) {
   const even = evenPoints(still.points);
   const tones = (d: Uint8Array): number => new Set(Array.from({ length: d.length / POINT_BYTES }, (_, i) => d.slice(i * POINT_BYTES, i * POINT_BYTES + 12).slice(3, 11).join())).size;
-  check('evened out for that, it is the same cells in fewer colours', even.length === still.points.data.length && tones(even) < tones(still.points.data) * 0.6, `${tones(still.points.data)} to ${tones(even)}`);
+  const inks = (d: Uint8Array): string[] => Array.from({ length: d.length / POINT_BYTES }, (_, i) => d.slice(i * POINT_BYTES + 4, i * POINT_BYTES + 8).join());
+  const own = new Set(inks(still.points.data));
+  check('in broad patches for that, it is the same cells in fewer colours, every one of them its own', even.length === still.points.data.length && tones(even) < tones(still.points.data) * 0.6 && inks(even).every((c) => own.has(c)), `${tones(still.points.data)} to ${tones(even)}`);
 }
 if (failures()) throw new Error(`${failures()} still-tree check(s) failed`);
 console.log('all still-tree checks passed');

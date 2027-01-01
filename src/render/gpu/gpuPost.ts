@@ -63,7 +63,9 @@ vec3 flare(vec2 uv){
 }
 void main(){
   ivec2 px = warpPx(ivec2(gl_FragCoord.xy));
-  vec2 q = gl_FragCoord.xy - uSize * 0.5; float r2 = dot(q, q) / dot(uSize * 0.5, uSize * 0.5);
+  // A whole square stays one colour: what goes by the place on the screen asks for its middle.
+  int level = uSquares.x > 0.0 ? squareLevel(texelFetch(uAlb, px, 0), texelFetch(uNrm, px, 0)) : 0; bool square = level > 0;
+  vec2 spot = square ? squareAt(px, level) : gl_FragCoord.xy, uv = spot / uSize, q = spot - uSize * 0.5; float r2 = dot(q, q) / dot(uSize * 0.5, uSize * 0.5);
   vec3 c = texelFetch(uScene, px, 0).rgb;
   // Colour fringe: red and blue drift apart toward the edges, like a cheap lens.
   if (uFringe > 0.0){
@@ -74,8 +76,8 @@ void main(){
   if (uTone.x < 0.5) c = min(c, vec3(1.0));
   // As bright as it looks to eyes used to more or less light (gpuEyes.ts); the glow already is.
   c *= vEye;
-  if (uBloomK > 0.0) c += texture(uBloom, vUv).rgb * uBloomK;
-  if (uSun.z > 0.0) c += flare(vUv) * vEye;
+  if (uBloomK > 0.0) c += texture(uBloom, uv).rgb * uBloomK;
+  if (uSun.z > 0.0) c += flare(uv) * vEye;
   if (uTone.x > 0.5) c = tonemap(c, uTone);
   // Colour grading: saturation, contrast round mid grey, a lift for the shadows and a tint.
   float l = dot(c, LUM); c = mix(vec3(l), c, uGrade.x); c = max(vec3(0.0), ((c - 0.5) * uGrade.y + 0.5 + uLift) * uTint);
@@ -90,17 +92,15 @@ void main(){
   }
   // Freezing: frost grows in from the edges and corners, crystals first, then a pale sheet.
   if (uFrost.x > 0.0){
-    vec2 fu = gl_FragCoord.xy / uSize.y * uFrost.y; float n = fn(fu) * 0.65 + fn(fu * 3.7) * 0.35;
-    vec2 ed = abs(vUv - 0.5) * 2.0; float e = mix(max(ed.x, ed.y), sqrt(r2), 0.5);
+    vec2 fu = spot / uSize.y * uFrost.y; float n = fn(fu) * 0.65 + fn(fu * 3.7) * 0.35;
+    vec2 ed = abs(uv - 0.5) * 2.0; float e = mix(max(ed.x, ed.y), sqrt(r2), 0.5);
     float m = smoothstep(1.05 - uFrost.x, 1.25 - uFrost.x, e + (n - 0.5) * 0.45);
     c = mix(c, uFrostCol * (0.82 + 0.3 * n), m * uFrost.z);
   }
   float step_ = 255.0 / (uLevels - 1.0);
   float d = (BAYER[(px.y & 3) * 4 + (px.x & 3)] / 16.0 - 0.5) * step_;
-  // A whole square stays one colour, and its plant's own: its brightness alone goes in steps, with no dither or grain.
-  bool square = uSquares.z > 0.0 && squareLevel(texelFetch(uAlb, px, 0), texelFetch(uNrm, px, 0)) > 0;
-  if (square) { l = dot(c, LUM) + 0.01; step_ *= 0.5; c *= max(floor(l / step_ + 0.5), 0.5) * step_ / l; }
-  else c = floor((c + d) / step_ + 0.5) * step_;
+  // Its light already goes in steps, so here it gets none, nor dither or grain: they would change as it moves over the screen.
+  if (!square) c = floor((c + d) / step_ + 0.5) * step_;
   // Film grain, after the colour steps so it never flips a pixel into the next step (that strobed the sky in rings).
   if (uGrain > 0.0 && !square) c += (fract(sin(dot(vec2(px) + fract(uTime * 7.13) * vec2(113.0, 71.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain * 40.0;
   c = clamp(c, 0.0, 255.0) / 255.0;
@@ -288,7 +288,7 @@ export class GpuPost {
     tex(4, 'uEyes', x.eyes?.state ?? this.tex);
     tex(5, 'uAlb', this.alb);
     tex(6, 'uNrm', this.nrm);
-    gl.uniform4fv(loc(gl, pr, 'uSquares'), grid.now);
+    gl.uniform2fv(loc(gl, pr, 'uSquares'), grid.now);
     gl.uniform1f(loc(gl, pr, 'uEyesK'), x.eyes?.k ?? 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform2f(loc(gl, pr, 'uSize'), this.w, this.h);

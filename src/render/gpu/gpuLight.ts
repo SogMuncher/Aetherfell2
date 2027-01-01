@@ -137,7 +137,7 @@ export class GpuLight {
     gl.uniform2f(loc(gl, p, 'uTan'), cam.tanY * cam.aspect, cam.tanY);
     gl.uniform2f(loc(gl, p, 'uSize'), w, h);
     gl.uniform2f(loc(gl, p, 'uBin0'), this.ox, this.oy);
-    gl.uniform4fv(loc(gl, p, 'uSquares'), grid.now);
+    gl.uniform2fv(loc(gl, p, 'uSquares'), grid.now);
     gl.uniform1f(loc(gl, p, 'uNear'), near);
     gl.uniform1f(loc(gl, p, 'uFar'), far);
     gl.uniform1f(loc(gl, p, 'uFogDist'), env.fogDist);
