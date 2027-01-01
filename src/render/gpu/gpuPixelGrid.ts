@@ -5,11 +5,11 @@ import { FAR, NEAR } from './glUtil';
  * `sizes`: the widest squares it may have (pixels of the frame): the one nearest to what the setting asks for is taken, and the smaller ones are its halves, so all of them line up.
  * `fit`: a thing's own pixel, as big as it shows, takes the least square at least this many times as wide. `lag`: how much farther or nearer (times) it must be before its size follows, so none flips to and fro;
  * `rise`: one this share of its height farther off, so that what stands right before you keeps its detail. `clump`: cells to a clump, each way; one sways as a whole.
- * `round`: a thing that reaches this share of the way to you goes in blocks of `block` cells, halved till each lies `apart` times its own width from you. `tilt`: steps (radians) of looking up or down in which its squares change.
+ * `round`: a thing that reaches this share of the way to you goes in blocks of `block` cells, halved till each lies `apart` times its own width from you, but for what lies less than acos(`ahead`) beside its stem. `tilt`: steps (radians) of looking up or down in which its squares change.
  * `thin`: from this much smaller on, the leaves of a bigger crown stand for those left out. `firm`: a clump lies up to this many cells nearer than it is, always the same, so the same one always wins a square.
  * `tones`: steps of brightness each time it doubles.
  */
-export const GRID = { sizes: [2, 3, 4, 6, 8, 12, 16, 24, 32, 48], fit: 1.1, lag: 1.07, rise: 0.3, clump: 8, round: 0.75, block: 32, apart: 3, tilt: 0.25, thin: 0.8, firm: 0.7, tones: 7 } as const;
+export const GRID = { sizes: [2, 3, 4, 6, 8, 12, 16, 24, 32, 48], fit: 1.1, lag: 1.07, rise: 0.3, clump: 8, round: 0.75, block: 32, apart: 3, ahead: 0.7, tilt: 0.25, thin: 0.8, firm: 0.7, tones: 7 } as const;
 /** Added to a sprite's number (gpuSurfaces.ts), times 1 for the widest squares, 2 for the next: which size of square its pixel is part of (0: none, or a single pixel). */
 export const LEVEL = 4096;
 const f = (v: number): string => v.toFixed(3);
@@ -39,6 +39,9 @@ export const SQUARES_HOP = `  // Its place in the thing, in its clump and the sw
   tilt_ = vec2(cos(uTilt), sin(uTilt));
   vec3 rest = iAt.xyz; rest.z += clamp(length(rest.xy) * tilt_.y / tilt_.x, 0.0, iHow.x * scale);
   float far = length(rest.xy); bool one = iGrid.x < 0.0;
+  // Of one in blocks, all that stands about its stem still goes as one while that is in view.
+  vec2 stem = normalize(iAt.xy), side2 = vec2(-uLook.y, uLook.x), seen = vec2(dot(stem, uLook.xy), dot(stem, side2)); bool in_ = abs(seen.y) < uLook.z * seen.x;
+  one = one || (in_ && aside == 1.0 && facing(stood, stem).z > ${f(GRID.ahead)} * near);
   for (float n = one ? 0.0 : iGrid.x; n > 1.5; n *= 0.5) {
     vec3 m = uGrid.xyz + ((floor(vec3(aCell.xyz) / n) + 0.5) * n - 0.5) * uGrid.w; float r_ = m.z * iTurn.z;
     rest = iAt.xyz + vec3(iTurn.x * m.x - iTurn.y * r_, iTurn.y * m.x + iTurn.x * r_, m.y) * scale;
@@ -46,7 +49,7 @@ export const SQUARES_HOP = `  // Its place in the thing, in its clump and the sw
   }
   vec2 d_ = normalize(rest.xy + vec2(1e-4, 0.0)), a_ = vec2(-d_.y, d_.x);
   // Its foot out of view to the side: held where the view ends instead, or the boughs still in view would be drawn out of it too.
-  vec2 side2 = vec2(-uLook.y, uLook.x), edge = uLook.xy + side2 * sign(dot(d_, side2)) * uLook.z;
+  vec2 edge = uLook.xy + side2 * sign(dot(d_, side2)) * uLook.z;
   if (one && abs(dot(d_, side2)) > uLook.z * dot(d_, uLook.xy)) rest.xy += a_ * clamp(dot(edge, a_) / max(dot(edge, d_), 0.05) * far, iGrid.x, -iGrid.x);
   vec3 f1 = facing(stood, d_), f0 = facing(rest, d_), on = onScreen(rest);
   // What is right by you, over you or too far aside goes each cell by itself: held, it would grow huge.
